@@ -9,6 +9,8 @@ model-policies:
     override: {effort: medium}
   - match: {alias: deepseek}
     override: {effort: low}
+  - match: {alias: hydrogen}
+    override: {effort: medium}
   - match: {alias: haiku}
     override: {effort: medium}
 skills: []

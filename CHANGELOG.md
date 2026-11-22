@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `explorer`, `cold-reader`: fall back to `hydrogen` before `haiku`, so agy can run them.
+
 ## [0.18.4] - 2026-11-22
 
 ### Changed
