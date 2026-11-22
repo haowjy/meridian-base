@@ -11,6 +11,8 @@ model-policies:
     override: {effort: high}
   - match: {alias: sol}
     override: {effort: high}
+  - match: {alias: hydrogen}
+    override: {effort: medium}
   - match: {alias: sonnet}
     override: {effort: medium}
 sandbox: danger-full-access

@@ -11,6 +11,8 @@ model-policies:
     override: {effort: high}
   - match: {alias: deepseek}
     override: {effort: high}
+  - match: {alias: hydrogen}
+    override: {effort: medium}
   - match: {alias: sonnet}
     override: {effort: medium}
   - match: {alias: grok}

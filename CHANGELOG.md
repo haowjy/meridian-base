@@ -4,6 +4,13 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/llm-writing`: Write for the Reader opens by naming the reader and what they have and lack, covers replies in chat (the person who asked didn't see your work), and revises as that reader. `cold-reader` briefs say what each reader already knows.
+- `session-miner`, `subagent`, `kb-maintainer`: fall back to `hydrogen` before `sonnet` when their own models can't run, as on agy.
+
+### Added
+- `neon` alias: Gemini 4 Neon, which agy serves.
+
 ## [0.18.3] - 2026-11-21
 
 ### Changed

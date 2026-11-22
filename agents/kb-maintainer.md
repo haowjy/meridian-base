@@ -11,6 +11,8 @@ model-policies:
     override: {effort: high}
   - match: {alias: astra}
     override: {effort: low}
+  - match: {alias: hydrogen}
+    override: {effort: medium}
   - match: {alias: sonnet}
     override: {effort: medium}
 skills:

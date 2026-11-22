@@ -133,6 +133,17 @@ exclude = [
     "*contributor*",
 ]
 
+[models.neon]
+description = "Gemini 4 Neon, Google's model on Antigravity (agy)."
+match = ["*gemini*neon*"]
+exclude = [
+    "*image*",
+    "*tts*",
+    "*live*",
+    "*contributor*",
+    "*orchestrator*",
+]
+
 [models.argon-contributor]
 harness = "opencode"
 description = "`argon` on a free endpoint that may train on your prompts; never for manuscripts the author hasn't cleared."
