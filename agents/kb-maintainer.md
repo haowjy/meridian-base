@@ -2,19 +2,13 @@
 name: kb-maintainer
 description: "Spawn to restructure a documentation tree (KB, .context/, docs/, design/): pass the target root. Splits, merges, renames, and repairs cross-references; returns changed paths and flagged content issues. Never decides content truth."
 mode: subagent
-model: terra
+models:
+  - terra
+  - {model: deepseek, effort: high}
+  - {model: astra, effort: low}
+  - hydrogen
+  - sonnet
 effort: medium
-model-policies:
-  - match: {alias: terra}
-    override: {effort: medium}
-  - match: {alias: deepseek}
-    override: {effort: high}
-  - match: {alias: astra}
-    override: {effort: low}
-  - match: {alias: hydrogen}
-    override: {effort: medium}
-  - match: {alias: sonnet}
-    override: {effort: medium}
 skills:
   load: [knowledge-layers, qi-layer, md-validation, shared-workspace]
   available: [llm-writing, shared-dao]

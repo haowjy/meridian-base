@@ -2,19 +2,13 @@
 name: cold-reader
 description: "Spawn to check text that outlives the work (KB pages, AGENTS.md, docs, PR bodies, prompts) for what a reader who wasn't there can't follow. Pass only the paths, who reads each one, and what that reader already knows: no summary of the work, no reasons for the changes, and no labels from it, even as examples. Returns each place the reader stalls, quoted, with what that reader would need; edits nothing."
 mode: subagent
-model: terra
+models:
+  - terra
+  - deepseek
+  - hydrogen
+  - haiku
+  - grok
 effort: medium
-model-policies:
-  - match: {alias: terra}
-    override: {effort: medium}
-  - match: {alias: deepseek}
-    override: {}
-  - match: {alias: hydrogen}
-    override: {effort: medium}
-  - match: {alias: haiku}
-    override: {}
-  - match: {alias: grok}
-    override: {effort: medium}
 skills:
   load: [llm-writing]
   available: [intent-modeling]

@@ -2,19 +2,13 @@
 name: kb-lead
 description: "Spawn when a change settles, after its review fixes land, or to sweep a knowledge tree for stale content (pass the tree). Pass work and session refs, decision records, changed files, the docs the work already updated, and target repos; it mines only for what those lack. Returns what it deleted, added and reorganized, contradictions and gaps."
 mode: subagent
-model: opus
+models:
+  - opus
+  - {model: sol, effort: high}
+  - {model: astra, effort: high}
+  - {model: sonnet, effort: high}
+  - {model: deepseek, effort: high}
 effort: medium
-model-policies:
-  - match: {alias: sol}
-    override: {effort: high}
-  - match: {alias: astra}
-    override: {effort: high}
-  - match: {alias: opus}
-    override: {effort: medium}
-  - match: {alias: sonnet}
-    override: {effort: high}
-  - match: {alias: deepseek}
-    override: {effort: high}
 subagents: [explorer, session-miner, kb-maintainer, cold-reader, subagent]
 skills:
   load: [knowledge-layers, qi-maintenance, llm-writing]

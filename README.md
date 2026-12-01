@@ -57,7 +57,7 @@ generated from them with `uv run scripts/models_table.py`.
 | `luna` | Cheap general worker for implementation, exploration and summaries; check its claims. |
 | `muse` | Coding and computer use on simpler and UI tasks. |
 | `muse-contributor` | `muse` on a free endpoint that may train on your prompts; use only when that's acceptable. |
-| `neon` | Gemini 4 Neon, Google's model on Antigravity (agy). |
+| `neon` | Google's Gemini 4 Neon: judging user-facing behavior and how an interaction feels, and frontend and UX work. Runs only in an `agy` session the user starts; Meridian never launches it. |
 | `opus` | Orchestration, conversation, writing, and judging code quality and direction. |
 | `sol` | Hard technical analysis, complex coding and long implementation. Slow. |
 | `sonnet` | Daily implementation, frontend polish, documents and bounded review. |

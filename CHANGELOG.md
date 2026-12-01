@@ -4,6 +4,12 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- Agent profiles use one `models:` list per agent (default first, backups, then `no-fallback` entries for on-request choices) instead of `model:` and `model-policies:`. Needs Mars 0.42.0 and Meridian 0.30.0 (`requires-mars`, `requires-meridian`).
+- If your config sets `model = "x"` for an agent, the package's default is no longer kept as a backup after `x`; write `models = ["x", "..."]` to keep it.
+- `neon` alias: a real description and a `note` (default effort high; avoid low).
+- `/handoff`: a lead is spawned only when nobody will steer it, or started in a terminal only when the user's instructions tell you to open one for it, and how; never through the harness's agent tool.
+
 ## [0.18.5] - 2026-11-22
 
 ### Changed
@@ -16,6 +22,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 - `session-miner`, `subagent`, `kb-maintainer`: fall back to `hydrogen` before `sonnet` when their own models can't run, as on agy.
 
 ### Added
+- If your config sets `model = "x"` for an agent, the package's default is no longer kept as a backup after `x`; write `models = ["x", "..."]` to keep it.
 - `neon` alias: Gemini 4 Neon, which agy serves.
 
 ## [0.18.3] - 2026-11-21

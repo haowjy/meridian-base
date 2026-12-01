@@ -86,11 +86,13 @@ opencode = "opencode-go/kimi-k2.6"   # specific default for opencode
 
 ```toml
 [agents.tech-lead]
-model = "gpt55"
+models = ["gpt55", "..."]   # "..." keeps the package's own list after it
 
 [agents.reviewer]
-model = "opus"
+models = ["opus", "..."]
 ```
+
+`model = "x"` replaces the default without keeping it as a backup; use `models` to keep the rest of the list.
 
 ### Override via model-policies (advanced)
 

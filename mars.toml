@@ -2,8 +2,8 @@
 name = "meridian-base"
 version = "0.18.5"
 description = "Core coordination primitives for Meridian — agent profiles and skills for spawning, state tracking, and session context."
-requires-mars = ">=0.30.0"
-requires-meridian = ">=0.21.0"
+requires-mars = ">=0.42.0"
+requires-meridian = ">=0.30.0"
 schema = 1
 
 [package.tools]
@@ -134,7 +134,8 @@ exclude = [
 ]
 
 [models.neon]
-description = "Gemini 4 Neon, Google's model on Antigravity (agy)."
+description = "Google's Gemini 4 Neon: judging user-facing behavior and how an interaction feels, and frontend and UX work. Runs only in an `agy` session the user starts; Meridian never launches it."
+note = "Default effort high; avoid low; xhigh is slow and verbose."
 match = ["*gemini*neon*"]
 exclude = [
     "*image*",

@@ -2,22 +2,14 @@
 name: session-miner
 description: "Spawn to find where earlier sessions discuss a question. Pass the question and any session or spawn refs. Returns the human's words from each passage, quoted, with a cursor that opens it, so you read around them yourself."
 mode: subagent
-model: terra
+models:
+  - terra
+  - {model: luna, effort: high}
+  - {model: deepseek, effort: high}
+  - hydrogen
+  - sonnet
+  - {model: grok, no-fallback: true}
 effort: medium
-model-policies:
-  - match: {alias: terra}
-    override: {effort: medium}
-  - match: {alias: luna}
-    override: {effort: high}
-  - match: {alias: deepseek}
-    override: {effort: high}
-  - match: {alias: hydrogen}
-    override: {effort: medium}
-  - match: {alias: sonnet}
-    override: {effort: medium}
-  - match: {alias: grok}
-    no-fallback: true
-    override: {effort: medium}
 tools:
   bash: allow
   edit: deny
