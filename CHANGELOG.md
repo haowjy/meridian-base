@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Changed
 - Agent profiles use one `models:` list per agent (default first, backups, then `no-fallback` entries for on-request choices) instead of `model:` and `model-policies:`. Needs Mars 0.42.0 and Meridian 0.30.0 (`requires-mars`, `requires-meridian`).
 - If your config sets `model = "x"` for an agent, the package's default is no longer kept as a backup after `x`; write `models = ["x", "..."]` to keep it.
