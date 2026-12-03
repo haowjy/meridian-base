@@ -4,6 +4,7 @@ description: "Spawn when a change settles, after its review fixes land, or to sw
 mode: subagent
 models:
   - opus
+  - neon
   - {model: sol, effort: high}
   - {model: astra, effort: high}
   - {model: sonnet, effort: high}
