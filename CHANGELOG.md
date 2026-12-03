@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-03
+
+- feat(atlas): add generic Standalone Walkthrough mode and tighten mode routing
+- kb-lead
+
 ## [0.19.0] - 2026-12-01
 
 ### Changed
