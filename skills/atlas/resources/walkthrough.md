@@ -56,15 +56,34 @@ node <skill-dir>/scripts/build-walkthrough.mjs --in my-explainer/walkthrough.jso
 Keep the output self-contained: no CDN scripts, external fonts, or `fetch()`
 calls, so `index.html` opens directly over `file://` with networking off.
 
-## Choose the Views
+## Choose the Views (Stay Flexible)
 
-Keep only the views the subject actually needs; omit unused nav entries and
-sections rather than padding them.
+Do **not** force every subject into a fixed 4-tab template. Start with the
+simplest shape the subject actually needs:
 
-- **Overview (first view):** States what the subject is, what version or date it
-  describes, and its main point without a click (`/structured-artifact`), paired
-  with a top-down clickable SVG map and sticky inspector.
-- **Step Sequence (`view-steps`):** Driven by `steps` in `walkthrough.json`.
+- **1 view (scrolling page):** Best for a focused walkthrough, a single
+  explainer, or one drill-down relationship map. When `nav` has 1 entry, the
+  top bar omits the tab strip automatically.
+- **2–N views:** Add tabs only when distinct reading modes genuinely help (e.g.,
+  `Timeline` + `Root Cause`, or `Cast Map` + `Key Scenes`). Delete unused
+  sections rather than padding them.
+
+Available building blocks you can combine freely on one view or across views:
+
+- **Overview / Lead:** States what the subject is, what version or date it
+  describes, and its main point without a click (`/structured-artifact`).
+- **Flow-style Mermaid Maps (`maps` + `<!-- MAP:<id> -->`):** Define maps in
+  `walkthrough.json` using plain Mermaid flowcharts (same syntax as Markdown
+  Atlas: `subgraph` frames, numbered/dotted arrows, `:::kind` box styles,
+  optional `%% at id x y`) or point `page` at an existing Markdown Atlas `.md`
+  page (which auto-populates `inspectors` and recursively loads relative
+  `- Opens:` `.md` child maps). Use `opens: { "<node>": "<child-map>" }` to
+  override or declare stacked-card drill-down with breadcrumbs and zoom/fit
+  controls. Drop `<!-- MAP:<id> -->` anywhere in `views.html` —
+  `build-walkthrough.mjs` compiles the map with `assets/atlas/js/`'s layout and
+  collision-free orthogonal router and renders its own `.map-inspector` beside
+  it (no hand-coded SVG coordinates or `<aside>` needed).
+- **Step Sequence (`#stepper`):** Driven by `steps` in `walkthrough.json`.
   Each step shows either a single annotated image (`type: "callout"`, `shot`),
   an inline video clip (`type: "video"`, `video`), or multiple items in order
   via `media: [{ type: "callout" | "video", shot | video, label? }]`, plus one
@@ -72,12 +91,12 @@ sections rather than padding them.
   `ArrowLeft`/`ArrowRight`, a **Step by step | All steps** scroll toggle, and
   optional `diagramLink` (`"<group>/<node>"` string or
   `{ target: "<group>/<node>", label }`).
-- **Deep dives / States & Phases (optional):** Clickable SVG + sticky inspector,
-  or tabbed switcher (`role="tablist"`). Keep edge labels to a few words
+- **States / Phases (optional):** Tabbed switcher (`role="tablist"`) with
+  compiled Mermaid maps or custom SVGs. Keep edge labels to a few words
   (`resources/diagrams.md`).
 - **Comparisons / Decisions (optional):** Side-by-side panels and a Decisions
   table (`Decision`, `Recommendation`, `Alternative / Tradeoff`).
-- **Evidence Gallery (`view-evidence`, optional):** Driven by `evidence` in
+- **Evidence Gallery (`#galleryGrid`, optional):** Driven by `evidence` in
   `walkthrough.json`. Category filter pills (counts computed automatically),
   responsive grid, and keyboard-accessible lightbox (`Esc` closes, pauses video,
   returns focus). Each entry sets `type: "image"` (`src`), `"callout"` (`shot`),
