@@ -4,6 +4,15 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-04
+
+### Changed
+- `/atlas`: reframe around walkthroughs, explanations, and relationship maps of any subject from a human reader's point of view, with progressive disclosure for software/codebase specifics (`resources/codebase.md`) and durable Markdown Atlas guidance in `resources/markdown-atlas.md`.
+
+### Added
+- `/atlas` walkthrough shell (`assets/walkthrough/index.html`): live SVG callout overlays over full images (sharing the `screens` manifest format and `"<group>/<node>"` `map` links), inline video with posters, chapter marks, and offline-safe captions over `file://`, and a keyboard-navigable step sequence (`STEPS`, including multi-media `step.media`).
+- `/atlas` media scripts (`skills/atlas/scripts/`): `capture-regions.mjs` to capture screenshots with pixel-accurate element boxes, `annotate-image.mjs` to validate `screens` manifests and render numbered SVG or baked PNG callouts, and `prep-video.mjs` to trim and encode browser-ready H.264 MP4 clips with posters (`resources/media.md`).
+
 ## [0.19.1] - 2026-12-03
 
 - feat(atlas): add generic Standalone Walkthrough mode and tighten mode routing
