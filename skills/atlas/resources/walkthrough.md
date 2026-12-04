@@ -27,8 +27,9 @@ sections rather than padding them.
   video clip (`type: "video"`, `video`), or multiple items in order via
   `media: [{ type: "callout" | "video", shot | video, label? }]`, plus one
   concise line of text (`caption`). Supports Previous/Next buttons, clickable
-  progress indicator, `ArrowLeft`/`ArrowRight` keyboard navigation, and an
-  optional `diagramLink` (`"<group>/<node>"` string, or
+  progress track, `ArrowLeft`/`ArrowRight` keyboard navigation, a **Step by step
+  / All steps** view toggle (for readers who prefer scrolling through every beat
+  at once), and an optional `diagramLink` (`"<group>/<node>"` string, or
   `{ target: "<group>/<node>", label }` for a custom button label) that jumps to
   and selects the corresponding box in a diagram.
 - **Deep dives (optional):** One view per major part, phase, or arc, each with
@@ -77,9 +78,13 @@ Uses the same `screens` region format as the Markdown Atlas and `scripts/`
 }
 ```
 
-The shell renders the `<img>` with an aligned `<svg viewBox="0 0 width height">`
-overlay drawing numbered boxes, arrows, and badges. Hovering, clicking, or
-keyboard-focusing a box or legend item highlights that callout in sync.
+The shell gives the image full stage width and renders an aligned
+`<svg viewBox="0 0 width height">` overlay with numbered boxes, leader arrows,
+and an `evenodd` spotlight cutout mask that dims the rest of the image when a
+region is hovered, focused, or selected. Clicking a callout reveals a **Zoom**
+button (whenever zooming would enlarge that region) to inspect small controls
+up close, and hover/click/keyboard-focus syncs with the compact legend grid
+below the image.
 
 ### Inline Video
 
@@ -88,6 +93,7 @@ keyboard-focusing a box or legend item highlights that callout in sync.
   src: "videos/example.mp4",
   poster: "videos/example.poster.jpg",
   vtt: "videos/example.vtt", // optional external WebVTT track
+  micro: true, // optional: muted inline loop with no native controls; skips autoplay under reduced motion
   alt: "Short description of what happens in the clip",
   chapters: [
     { time: 0, label: "Start" },
@@ -100,10 +106,15 @@ keyboard-focusing a box or legend item highlights that callout in sync.
 }
 ```
 
-Inline `captions` render as a synced caption bar below the player so captions
-work reliably over `file://` without browser CORS blocks on external `.vtt`
-files; `vtt` adds an optional `<track>` alongside it, and the Captions toggle
-controls both. Switching steps or closing the lightbox pauses any playing video.
+Use `micro: true` for short 2–10s silent clips that act like animated
+screenshots (they have no native controls, loop muted while visible, skip
+autoplay under `prefers-reduced-motion`, and toggle on click). Longer clips with
+`chapters` render a scrubbable segmented chapter timeline. Every video pauses
+automatically when less than 40% of it is on screen, when switching steps, or
+when opening/closing the lightbox. Inline `captions` render as a synced caption
+bar below the player so captions work reliably over `file://` without browser
+CORS blocks on external `.vtt` files; `vtt` adds an optional `<track>` alongside
+it, and the Captions toggle controls both.
 
 ## Wire Diagrams and Layout
 
@@ -112,9 +123,9 @@ controls both. Switching steps or closing the lightbox pauses any playing video.
   Add `selected` to one box per diagram (`class="node-g selected"`) so the
   script initializes its inspector on load and no inspector starts blank.
   Inspector entries take `refs` (or `paths` for codebases) for reference links.
-- **Hold the layout still:** Keep `min-width: 0` on `.main` and
-  `.atlas-stage > *` with `overflow-x: auto` on `.diagram-card` so wide SVGs
-  scroll inside their card with zero page-level horizontal overflow at `375px`.
+- **Hold the layout still:** Keep `min-width: 0` on `.atlas-stage > *` with
+  `overflow-x: auto` on `.diagram-card` so wide SVGs scroll inside their card
+  with zero page-level horizontal overflow at `375px`.
 - **Escape dynamic text:** Pass every string interpolated into `innerHTML`
   through `esc()` so angle brackets and quotes render literally.
 - **Visual and copy craft:** Keep the neutral surface palette, hairline borders,
@@ -130,9 +141,10 @@ Open the delivered `index.html` directly via `file://` in a browser
   errors, zero horizontal page overflow, readable contrast in both light and
   dark themes. Scroll the evidence gallery before checking `img.complete`
   because gallery thumbnails use `loading="lazy"`.
-- Exercise every control: left-rail and mobile `<select>` navigation, stepping
-  through the step sequence (buttons, progress dots, and `ArrowLeft`/`ArrowRight`),
-  activating callout boxes and legend items, jumping from a `diagramLink`,
-  playing a video and clicking chapter pills, clicking and keyboard-selecting
-  diagram nodes, switching tabs, filtering the gallery, opening and closing the
-  lightbox (`Esc` returns focus and pauses video), and toggling the theme.
+- Exercise every control: top-bar navigation at desktop and mobile (`375px`),
+  stepping through the step sequence (buttons, progress track, `ArrowLeft`/`ArrowRight`,
+  and the **All steps** scroll toggle), activating callout spotlights and the
+  **Zoom** toggle, jumping from a `diagramLink`, playing a video and scrubbing
+  chapter markers, clicking and keyboard-selecting diagram nodes, switching tabs,
+  filtering the gallery, opening and closing the lightbox (`Esc` returns focus
+  and pauses video), and toggling the theme.

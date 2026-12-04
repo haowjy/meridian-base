@@ -31,9 +31,12 @@
     --rose: #be123c;
     --rose-soft: #fff1f2;
     --rose-border: #fecdd3;
+    --co-dim: rgba(0, 0, 0, 0.42);
+    --scrim: rgba(12, 14, 18, 0.72);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
     --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
     --radius: 10px;
+    --topbar-h: 56px;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
@@ -64,6 +67,7 @@
     --rose: #fb7185;
     --rose-soft: #2e141c;
     --rose-border: #9f1239;
+    --co-dim: rgba(0, 0, 0, 0.58);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
@@ -79,94 +83,125 @@
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-
-  /* App Shell */
-  .shell {
-    display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
-    min-height: 100vh;
-  }
-
-  /* Left Navigation Rail */
-  .rail {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    padding: 20px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  .brand { padding: 0 8px; }
-  .brand-kicker {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-  }
-  .brand-title {
-    font-size: 16px;
-    font-weight: 650;
-    margin: 2px 0 4px;
-    letter-spacing: -0.015em;
-  }
-  .brand-meta {
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .nav-group {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .nav-label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    padding: 6px 8px 4px;
-  }
-
-  .nav-btn {
-    appearance: none;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--ink-2);
-    text-align: left;
-    padding: 8px 10px;
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
-  }
-  .nav-btn:hover {
-    background: var(--surface-2);
-    color: var(--ink);
-  }
-  .nav-btn[aria-current="page"] {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-color: var(--accent-border);
-    font-weight: 600;
-  }
   button:focus-visible,
   select:focus-visible,
   video:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+
+  /* Top bar: brand, section tabs, theme. One nav for every width. */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 32px;
+    height: var(--topbar-h);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand nav theme";
+    align-items: center;
+    gap: 20px;
+  }
+  .brand {
+    grid-area: brand;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-size: 14.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .brand-meta {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .topnav {
+    grid-area: nav;
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topnav::-webkit-scrollbar { display: none; }
+  /* Auto margins centre the tabs yet keep the first one reachable when they overflow. */
+  .nav-btn:first-child { margin-left: auto; }
+  .nav-btn:last-child { margin-right: auto; }
+  .nav-btn {
+    appearance: none;
+    flex: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 120ms ease;
+  }
+  .nav-btn::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+  }
+  .nav-btn:hover { color: var(--ink); }
+  .nav-btn[aria-current="page"] { color: var(--ink); }
+  .nav-btn[aria-current="page"]::after { background: var(--accent); }
+  .nav-btn:focus-visible { outline-offset: -4px; border-radius: 8px; }
+  .nav-count {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-btn[aria-current="page"] .nav-count { color: var(--accent); }
+  .theme-btn {
+    grid-area: theme;
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    padding: 5px 11px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .theme-btn:hover { border-color: var(--border-strong); color: var(--ink); }
 
   .pill {
     display: inline-flex;
@@ -206,85 +241,33 @@
   }
   .jump:hover { border-color: var(--accent); }
 
-  .rail-foot {
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .rail-note {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.4;
-  }
-  .theme-btn {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--ink);
-    padding: 7px 10px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    text-align: center;
-  }
-  .theme-btn:hover { border-color: var(--border-strong); }
-
-  /* Mobile top bar */
-  .mobile-bar {
-    display: none;
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 10px 14px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .mobile-select {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--ink);
-    font-size: 13px;
-  }
-
   /* Main content */
   .main {
-    min-width: 0;
-    padding: 28px 36px 64px;
-    max-width: 1320px;
-    width: 100%;
+    max-width: 1180px;
     margin: 0 auto;
+    padding: 40px 32px 96px;
   }
 
   .view { display: none; }
   .view.active { display: block; }
 
   .view-header {
-    max-width: 78ch;
-    margin-bottom: 22px;
+    max-width: 70ch;
+    margin-bottom: 28px;
   }
   h1 {
-    font-size: 26px;
+    font-size: 30px;
     font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
     margin: 0 0 10px;
+    text-wrap: balance;
   }
   h2 {
     font-size: 17px;
     font-weight: 650;
     letter-spacing: -0.015em;
-    margin: 28px 0 10px;
+    margin: 32px 0 10px;
   }
   h3 {
     font-size: 14px;
@@ -292,9 +275,10 @@
     margin: 0 0 6px;
   }
   .lead {
-    font-size: 15px;
+    font-size: 16px;
     color: var(--ink-2);
     margin: 0;
+    text-wrap: pretty;
   }
   code {
     font-family: var(--mono);
@@ -308,7 +292,7 @@
   /* Interactive Diagram + Sticky Inspector */
   .atlas-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: 16px;
     align-items: start;
     margin: 18px 0 24px;
@@ -343,7 +327,7 @@
     padding: 16px;
     box-shadow: var(--shadow-sm);
     position: sticky;
-    top: 20px;
+    top: calc(var(--topbar-h) + 16px);
     min-height: 280px;
   }
   .inspector-kicker {
@@ -382,11 +366,13 @@
     color: var(--muted);
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 4px;
   }
   .inspector-refs code {
     font-size: 11px;
-    word-break: break-all;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   /* Interactive SVG Styles */
@@ -455,31 +441,47 @@
     font-family: var(--sans);
   }
 
-  /* Annotated image: SVG callouts over the image, numbered legend beside it */
+  /* Annotated image: full-width image, spotlight mask and zoom, numbered notes below */
   .co-figure {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-    gap: 16px;
-    align-items: start;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
   }
   .co-frame {
     position: relative;
+    width: min(100%, calc(72vh * var(--co-ar, 1.6)));
+    margin: 0 auto;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
+    border-radius: var(--radius);
+    overflow: clip;
     background: var(--surface-2);
+    box-shadow: var(--shadow-sm);
   }
-  .co-frame img {
+  .co-canvas {
+    --co-zoom: 1;
+    position: relative;
+    transform-origin: 0 0;
+    transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .co-canvas img {
     display: block;
     width: 100%;
     height: auto;
   }
-  .co-frame svg {
+  .co-canvas svg {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
   }
+  .co-mask {
+    fill: var(--co-dim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+  .co-figure.has-lit .co-mask { opacity: 1; }
   .co-box {
     fill: var(--co-color, var(--accent));
     fill-opacity: 0.06;
@@ -487,58 +489,88 @@
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
     cursor: pointer;
-    transition: opacity 120ms ease, stroke-width 120ms ease, fill-opacity 120ms ease;
+    transition: opacity 160ms ease, stroke-width 160ms ease, fill-opacity 160ms ease;
   }
   .co-arrow {
     stroke: var(--co-color, var(--accent));
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
-    transition: opacity 120ms ease;
+    transition: opacity 160ms ease;
   }
   .co-head { fill: var(--accent); }
+  .co-region { transition: opacity 160ms ease; }
+  .co-figure.has-lit .co-region:not(.is-lit) { opacity: 0.25; }
+  .co-region.is-lit .co-box { stroke-width: 2.5; fill-opacity: 0; }
   .co-badge {
     appearance: none;
     position: absolute;
-    transform: translate(-50%, -50%);
-    width: 22px;
-    height: 22px;
+    /* Badges sit inside the zoomed canvas; dividing by the zoom keeps them their normal size. */
+    transform: translate(-50%, -50%) scale(calc(1 / var(--co-zoom)));
+    width: 24px;
+    height: 24px;
     padding: 0;
     border-radius: 999px;
-    border: 2px solid var(--surface);
+    border: 2px solid #ffffff;
     background: var(--accent);
     color: var(--on-accent);
-    font: 700 11px/1 var(--sans);
+    font: 700 11.5px/1 var(--sans);
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
-    transition: opacity 120ms ease, transform 120ms ease;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    transition: opacity 160ms ease, transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  .co-figure.has-lit .co-region:not(.is-lit),
-  .co-figure.has-lit .co-badge:not(.is-lit) { opacity: 0.35; }
-  .co-figure.has-lit .co-legend li:not(.is-lit) { opacity: 0.55; }
-  .co-region.is-lit .co-box { stroke-width: 3; fill-opacity: 0.14; }
-  .co-badge.is-lit { transform: translate(-50%, -50%) scale(1.15); }
+  .co-figure.has-lit .co-badge:not(.is-lit) { opacity: 0.45; }
+  .co-badge.is-lit { transform: translate(-50%, -50%) scale(calc(1.15 / var(--co-zoom))); }
+  .co-zoom {
+    appearance: none;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+  }
+  /* Kept in the corner away from the chosen region so it never covers it. */
+  .co-zoom.at-left { right: auto; left: 10px; }
+  .co-zoom.at-bottom { top: auto; bottom: 10px; }
+  .co-zoom[hidden] { display: none; }
+  .co-zoom svg { width: 14px; height: 14px; }
 
   .co-legend {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
   }
   .co-legend li {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
+    min-width: 0;
+    border: 1px solid transparent;
+    border-radius: 9px;
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
-    transition: opacity 120ms ease, border-color 120ms ease;
+    transition: opacity 160ms ease, border-color 160ms ease, background 160ms ease;
   }
-  .co-legend li.is-lit { border-color: var(--accent); }
+  .co-figure.has-lit .co-legend li:not(.is-lit) { opacity: 0.55; }
+  .co-legend li.is-lit {
+    background: var(--surface);
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-sm);
+  }
   .co-item {
     appearance: none;
     border: none;
@@ -550,7 +582,7 @@
     cursor: pointer;
     display: grid;
     grid-template-columns: 22px minmax(0, 1fr);
-    gap: 8px;
+    gap: 10px;
     width: 100%;
   }
   .co-num {
@@ -562,63 +594,162 @@
     font: 700 11px/22px var(--sans);
     text-align: center;
   }
-  .co-text { display: flex; flex-direction: column; min-width: 0; }
-  .co-label { font-size: 13px; font-weight: 600; color: var(--ink); }
-  .co-note { font-size: 12.5px; color: var(--ink-2); }
+  .co-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .co-label { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .co-note { font-size: 13px; color: var(--ink-2); }
   .co-code {
     display: inline-block;
+    max-width: 100%;
     font-size: 11px;
     color: var(--muted);
     margin-top: 4px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
-  .co-legend .jump { margin-left: 30px; }
+  .co-legend .jump { margin-left: 32px; }
 
-  /* Video: player, live caption strip, chapter pills */
-  .vid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  /* Video: frame sized to the clip, chapter timeline, live caption strip */
+  /* The figure takes the clip's width at 70vh tall, so timeline and captions line up with it. */
+  .vid {
+    --vid-ar: 1.6;
+    width: min(100%, calc(70vh * var(--vid-ar)));
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .vid-stage { position: relative; }
   .vid video {
     display: block;
     width: 100%;
-    max-height: 60vh;
-    background: #000;
-    border-radius: 8px;
+    height: auto;
+    aspect-ratio: var(--vid-ar);
+    background: transparent;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
   }
+  .vid.is-micro video { cursor: pointer; }
+  .vid-play {
+    appearance: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 56px;
+    height: 56px;
+    transform: translate(-50%, -50%);
+    border: 0;
+    border-radius: 999px;
+    background: var(--scrim);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .vid-state {
+    appearance: none;
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px 4px 7px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--scrim);
+    color: #ffffff;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0.85;
+  }
+  .vid-play svg { width: 22px; height: 22px; margin-left: 3px; }
+  .vid-state svg { width: 12px; height: 12px; }
+  .vid-play[hidden], .vid-state[hidden] { display: none; }
+  .vid-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 14px;
+  }
+  .vid-timeline {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .vid-track { display: flex; gap: 3px; }
+  .vid-chapters { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .vid-track {
+    height: 16px;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .vid-seg, .vid-gap { flex: 1 1 0; min-width: 0; }
+  .chapter { flex: 0 1 auto; min-width: 0; }
+  .vid-seg {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+    transition: height 120ms ease;
+  }
+  .vid-track:hover .vid-seg { height: 9px; }
+  .vid-seg-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    background: var(--accent);
+  }
+  .chapter {
+    appearance: none;
+    display: flex;
+    gap: 6px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .chapter:hover { color: var(--ink); }
+  .chapter .t { font-family: var(--mono); font-size: 11px; flex: none; }
+  .chapter-label { overflow: hidden; text-overflow: ellipsis; }
+  .chapter[aria-current="true"] { color: var(--ink); font-weight: 600; }
+  .chapter[aria-current="true"] .t { color: var(--accent); }
+  .cc-btn {
+    appearance: none;
+    margin-left: auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    padding: 3px 10px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .cc-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .vid-caption {
     margin: 0;
     min-height: calc(2 * 1.45em + 16px);
     padding: 8px 12px;
     border-radius: 8px;
     background: var(--surface-2);
-    border: 1px solid var(--border);
     font-size: 14px;
     line-height: 1.45;
     color: var(--ink);
   }
-  .vid-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .chapters { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-  .chapter, .cc-btn {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink-2);
-    padding: 4px 10px;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .chapter .t { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-right: 6px; }
-  .chapter[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-  .chapter[aria-current="true"] .t { color: var(--accent); }
-  .cc-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .vid-missing {
     margin: 0;
     font-size: 12.5px;
@@ -629,12 +760,11 @@
   .stepper {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 12px;
     box-shadow: var(--shadow-sm);
-    overflow: hidden;
   }
   .step-head {
-    padding: 12px 16px 10px;
+    padding: 12px 20px;
     border-bottom: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -642,11 +772,41 @@
   }
   .step-head-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 10px 14px;
   }
-  .step-count { font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .step-modes {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .mode-btn {
+    appearance: none;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    padding: 4px 11px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .mode-btn[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+  .step-count {
+    margin-left: auto;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
   .step-nav { display: flex; gap: 6px; }
   .step-btn {
     appearance: none;
@@ -663,11 +823,13 @@
   .step-btn:hover:not(:disabled) { border-color: var(--border-strong); }
   .step-btn:disabled { opacity: 0.45; cursor: default; }
   .step-dots { display: flex; gap: 4px; }
+  .stepper[data-mode="all"] .step-nav,
+  .stepper[data-mode="all"] .step-dots { display: none; }
   .step-dot {
     appearance: none;
     flex: 1;
     min-width: 0;
-    height: 18px;
+    height: 16px;
     padding: 0;
     border: none;
     background: none;
@@ -680,18 +842,40 @@
     left: 0;
     right: 0;
     top: 6px;
-    height: 6px;
+    height: 4px;
     border-radius: 999px;
     background: var(--border);
     pointer-events: none;
+    transition: background 160ms ease;
   }
+  .step-dot:hover::before { background: var(--border-strong); }
   .step-dot.done::before { background: var(--accent-border); }
   .step-dot[aria-current="step"]::before { background: var(--accent); }
-  .step-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .step-media-label { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .step-title { margin: 0; font-size: 18px; }
-  .step-caption { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 78ch; }
+  .step-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .step-media-label { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .step-title { margin: 0; font-size: 20px; letter-spacing: -0.018em; }
+  .step-title:focus { outline: none; }
+  .step-caption { margin: 0; color: var(--ink-2); font-size: 15px; max-width: 72ch; }
   .step-body .jump { align-self: flex-start; }
+  .step-item {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .step-item + .step-item {
+    margin-top: 28px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-right: 10px;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* Tables */
   .table-wrap {
@@ -749,6 +933,7 @@
   .panel p:last-child { margin-bottom: 0; }
   .panel ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); }
   .panel li { margin-bottom: 4px; }
+  .panel .jump { margin-top: 10px; }
 
   /* Evidence grid */
   .shot-grid {
@@ -797,7 +982,7 @@
     height: 52px;
     transform: translate(-50%, -50%);
     border-radius: 999px;
-    background: rgba(12, 14, 18, 0.72);
+    background: var(--scrim);
     display: grid;
     place-items: center;
   }
@@ -927,7 +1112,7 @@
   .lightbox-body {
     overflow: auto;
     background: var(--bg);
-    padding: 12px;
+    padding: 14px;
     min-height: 0;
   }
   .lightbox-body > img {
@@ -938,8 +1123,9 @@
     border-radius: 6px;
     border: 1px solid var(--border);
   }
-  /* Room under the player for its caption strip and chapters. */
-  .lightbox-body .vid video { max-height: calc(92vh - 260px); }
+  /* Room under the player for its timeline and caption strip. */
+  .lightbox-body .co-figure { width: min(100%, max(240px, calc((92vh - 300px) * var(--co-ar)))); margin: 0 auto; }
+  .lightbox-body .vid { width: min(100%, max(240px, calc((92vh - 260px) * var(--vid-ar)))); }
   .lightbox-cap {
     padding: 10px 14px;
     border-top: 1px solid var(--border);
@@ -948,16 +1134,29 @@
   }
 
   @media (max-width: 1080px) {
-    .atlas-stage, .co-figure { grid-template-columns: minmax(0, 1fr); }
+    .atlas-stage { grid-template-columns: minmax(0, 1fr); }
     .inspector { position: static; min-height: auto; }
   }
-  @media (max-width: 820px) {
-    .shell { grid-template-columns: minmax(0, 1fr); }
-    .rail { display: none; }
-    .mobile-bar { display: flex; }
-    .main { padding: 18px 16px 48px; }
-    .grid-2, .shot-grid { grid-template-columns: minmax(0, 1fr); }
-    .step-body { padding: 12px; }
+  @media (max-width: 720px) {
+    :root { --topbar-h: 96px; }
+    .topbar-inner {
+      height: auto;
+      padding: 0 16px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "brand theme" "nav nav";
+      row-gap: 0;
+    }
+    .brand { height: 50px; align-items: center; }
+    .topnav { height: 44px; margin: 0 -16px; padding: 0 4px; }
+    .main { padding: 24px 16px 64px; }
+    h1 { font-size: 24px; }
+    .lead { font-size: 15px; }
+    .grid-2, .shot-grid, .co-legend { grid-template-columns: minmax(0, 1fr); }
+    .step-head { padding: 12px 14px; }
+    .step-modes { flex: 1 0 100%; }
+    .mode-btn { flex: 1; }
+    .step-count { margin-left: 0; margin-right: auto; }
+    .step-body { padding: 16px 14px 20px; }
     .lightbox { padding: 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -976,317 +1175,291 @@
   </defs>
 </svg>
 
-<div class="mobile-bar">
-  <select id="mobileNav" class="mobile-select" aria-label="Walkthrough section"></select>
-  <button type="button" class="theme-btn" id="mobileThemeBtn">Dark</button>
-</div>
-
-<div class="shell">
-  <aside class="rail" aria-label="Walkthrough navigation">
+<header class="topbar">
+  <div class="topbar-inner">
     <div class="brand">
-      <div class="brand-kicker">Walkthrough</div>
-      <div class="brand-title">Topic Name</div>
-      <div class="brand-meta">Scope &middot; Date</div>
+      <span class="brand-title">Topic Name</span>
+      <span class="brand-meta">Scope &middot; Date</span>
+    </div>
+    <nav class="topnav" aria-label="Walkthrough sections">
+      <button type="button" class="nav-btn" data-view="overview" aria-current="page">Overview</button>
+      <button type="button" class="nav-btn" data-view="steps">Walkthrough <span class="nav-count" data-count="steps"></span></button>
+      <button type="button" class="nav-btn" data-view="machines">Phases <span class="nav-count">2</span></button>
+      <button type="button" class="nav-btn" data-view="decisions">Open decisions <span class="nav-count">2</span></button>
+      <button type="button" class="nav-btn" data-view="evidence">Evidence <span class="nav-count" data-count="evidence"></span></button>
+    </nav>
+    <button type="button" class="theme-btn" id="themeBtn">Dark theme</button>
+  </div>
+</header>
+
+<main class="main">
+  <!-- ==================== OVERVIEW ==================== -->
+  <section id="view-overview" class="view active">
+    <div class="view-header">
+      <h1>Topic Title: Main Point in One Line</h1>
+      <p class="lead">
+        State what this process or system does, or what changed, in plain words, so the reader gets the main point without a click.
+      </p>
     </div>
 
-    <div class="nav-group">
-      <div class="nav-label">Structure</div>
-      <button type="button" class="nav-btn" data-view="overview" aria-current="page">
-        <span>Overview</span>
-      </button>
-      <button type="button" class="nav-btn" data-view="steps">
-        <span>Walkthrough</span>
-        <span class="pill accent" data-count="steps"></span>
-      </button>
-    </div>
+    <div class="atlas-stage">
+      <div class="diagram-card">
+        <div class="diagram-caption">
+          <strong>Top-Down Map</strong>
+          <span>4 parts &middot; 2 boundaries</span>
+        </div>
+        <svg class="atlas-svg" viewBox="0 0 700 260" role="img" aria-label="Top-down map of the process">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
+            </marker>
+            <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+          </defs>
 
-    <div class="nav-group">
-      <div class="nav-label">Behavior &amp; Next</div>
-      <button type="button" class="nav-btn" data-view="machines">
-        <span>Phases</span>
-        <span class="pill">2</span>
-      </button>
-      <button type="button" class="nav-btn" data-view="decisions">
-        <span>Open Decisions</span>
-        <span class="pill amber">2</span>
-      </button>
-      <button type="button" class="nav-btn" data-view="evidence">
-        <span>Evidence</span>
-        <span class="pill" data-count="evidence"></span>
-      </button>
-    </div>
+          <rect class="frame-rect" x="14" y="14" width="430" height="232" />
+          <text class="frame-label" x="28" y="34">Working Area</text>
 
-    <div class="rail-foot">
-      <button type="button" class="theme-btn" id="themeBtn">Dark theme</button>
-      <div class="rail-note">Offline HTML &middot; No external assets</div>
-    </div>
-  </aside>
+          <rect class="frame-rect" x="466" y="14" width="220" height="232" />
+          <text class="frame-label" x="480" y="34">Hand-off</text>
 
-  <main class="main">
+          <path class="edge accent" d="M 196 102 L 254 102" marker-end="url(#arr-accent)" />
+          <text class="edge-label" x="202" y="94">checks</text>
 
-    <!-- ==================== OVERVIEW ==================== -->
-    <section id="view-overview" class="view active">
-      <div class="view-header">
-        <h1>Topic Title: Main Point in One Line</h1>
-        <p class="lead">
-          State what this process or system does, or what changed, in plain words, so the reader gets the main point without a click.
-        </p>
+          <path class="edge" d="M 426 102 L 486 102" marker-end="url(#arr)" />
+          <text class="edge-label" x="434" y="94">delivers</text>
+
+          <path class="edge dashed" d="M 340 134 L 340 170" marker-end="url(#arr)" />
+          <text class="edge-label" x="348" y="156">files</text>
+
+          <g class="node-g kind-accent selected" data-inspector="ov" data-node="entry" role="button" tabindex="0" aria-pressed="true">
+            <rect class="box" x="28" y="68" width="168" height="66" />
+            <text class="node-title" x="40" y="92">Intake</text>
+            <text class="node-sub" x="40" y="110">Receives new items</text>
+          </g>
+
+          <g class="node-g kind-blue" data-inspector="ov" data-node="core" role="button" tabindex="0" aria-pressed="false">
+            <rect class="box" x="254" y="68" width="172" height="66" />
+            <text class="node-title" x="266" y="92">Core Step</text>
+            <text class="node-sub" x="266" y="110">Applies the checklist</text>
+          </g>
+
+          <g class="node-g" data-inspector="ov" data-node="store" role="button" tabindex="0" aria-pressed="false">
+            <rect class="box" x="254" y="170" width="172" height="60" />
+            <text class="node-title" x="266" y="194">Archive</text>
+            <text class="node-sub" x="266" y="212">Every version kept</text>
+          </g>
+
+          <g class="node-g kind-violet" data-inspector="ov" data-node="output" role="button" tabindex="0" aria-pressed="false">
+            <rect class="box" x="486" y="68" width="184" height="66" />
+            <text class="node-title" x="498" y="92">Delivered Result</text>
+            <text class="node-sub" x="498" y="110">Fixed once sent</text>
+          </g>
+        </svg>
       </div>
 
+      <aside class="inspector" id="inspector-ov" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ==================== WALKTHROUGH (STEP SEQUENCE) ==================== -->
+  <section id="view-steps" class="view">
+    <div class="view-header">
+      <h1>One Item, Start to Finish</h1>
+      <p class="lead">
+        Follow a single item through the process in the order it happens.
+      </p>
+    </div>
+
+    <div class="stepper" id="stepper" data-mode="step" aria-roledescription="step sequence">
+      <div class="step-head">
+        <div class="step-head-row">
+          <div class="step-modes" role="group" aria-label="Show steps">
+            <button type="button" class="mode-btn" data-mode="step" aria-pressed="true">Step by step</button>
+            <button type="button" class="mode-btn" data-mode="all" aria-pressed="false">All steps</button>
+          </div>
+          <span class="step-count" id="stepCount" aria-live="polite"></span>
+          <div class="step-nav">
+            <button type="button" class="step-btn" id="stepPrev" aria-keyshortcuts="ArrowLeft" title="Previous step (Left arrow)">Previous</button>
+            <button type="button" class="step-btn" id="stepNext" aria-keyshortcuts="ArrowRight" title="Next step (Right arrow)">Next</button>
+          </div>
+        </div>
+        <div class="step-dots" id="stepDots" role="group" aria-label="Steps"></div>
+      </div>
+      <div class="step-body" id="stepBody"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PHASES ==================== -->
+  <section id="view-machines" class="view">
+    <div class="view-header">
+      <h1>Phases</h1>
+      <p class="lead">
+        Each lifecycle as it behaves now, with its checks and exits.
+      </p>
+    </div>
+
+    <div class="sm-tabs" role="tablist" aria-label="Phases">
+      <button type="button" class="sm-tab" role="tab" id="tab-sm1" aria-controls="sm-primary" data-sm="primary" aria-selected="true">1. Item Lifecycle</button>
+      <button type="button" class="sm-tab" role="tab" id="tab-sm2" aria-controls="sm-release" data-sm="release" aria-selected="false">2. Edition Lifecycle</button>
+    </div>
+
+    <div class="sm-pane" id="sm-primary" role="tabpanel" aria-labelledby="tab-sm1">
       <div class="atlas-stage">
         <div class="diagram-card">
           <div class="diagram-caption">
-            <strong>Top-Down Map</strong>
-            <span>4 parts &middot; 2 boundaries</span>
+            <strong>Item Lifecycle</strong>
+            <span>4 states</span>
           </div>
-          <svg class="atlas-svg" viewBox="0 0 700 260" role="img" aria-label="Top-down map of the process">
+          <svg class="atlas-svg" viewBox="0 0 700 220" role="img" aria-label="Item lifecycle">
             <defs>
-              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <marker id="arr-sm1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
               </marker>
-              <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
-              </marker>
             </defs>
+            <path class="edge" d="M 184 72 L 254 72" marker-end="url(#arr-sm1)" />
+            <text class="edge-label" x="192" y="64">submit</text>
+            <path class="edge accent" d="M 424 72 L 494 72" marker-end="url(#arr-sm1)" />
+            <text class="edge-label" x="434" y="64">accept</text>
+            <path class="edge dashed" d="M 339 106 L 339 144" marker-end="url(#arr-sm1)" />
+            <text class="edge-label" x="348" y="130">return</text>
 
-            <rect class="frame-rect" x="14" y="14" width="430" height="232" />
-            <text class="frame-label" x="28" y="34">Working Area</text>
-
-            <rect class="frame-rect" x="466" y="14" width="220" height="232" />
-            <text class="frame-label" x="480" y="34">Hand-off</text>
-
-            <path class="edge accent" d="M 196 102 L 254 102" marker-end="url(#arr-accent)" />
-            <text class="edge-label" x="202" y="94">checks</text>
-
-            <path class="edge" d="M 426 102 L 486 102" marker-end="url(#arr)" />
-            <text class="edge-label" x="434" y="94">delivers</text>
-
-            <path class="edge dashed" d="M 340 134 L 340 170" marker-end="url(#arr)" />
-            <text class="edge-label" x="348" y="156">files</text>
-
-            <g class="node-g kind-accent selected" data-inspector="ov" data-node="entry" role="button" tabindex="0" aria-pressed="true">
-              <rect class="box" x="28" y="68" width="168" height="66" />
-              <text class="node-title" x="40" y="92">Intake</text>
-              <text class="node-sub" x="40" y="110">Receives new items</text>
+            <g class="node-g selected" data-inspector="sm1" data-node="draft" role="button" tabindex="0" aria-pressed="true">
+              <rect class="box" x="18" y="40" width="166" height="64" />
+              <text class="node-title" x="30" y="64">Draft</text>
+              <text class="node-sub" x="30" y="82">Still being shaped</text>
             </g>
-
-            <g class="node-g kind-blue" data-inspector="ov" data-node="core" role="button" tabindex="0" aria-pressed="false">
-              <rect class="box" x="254" y="68" width="172" height="66" />
-              <text class="node-title" x="266" y="92">Core Step</text>
-              <text class="node-sub" x="266" y="110">Applies the checklist</text>
+            <g class="node-g kind-amber" data-inspector="sm1" data-node="pending" role="button" tabindex="0" aria-pressed="false">
+              <rect class="box" x="254" y="40" width="170" height="64" />
+              <text class="node-title" x="266" y="64">In Review</text>
+              <text class="node-sub" x="266" y="82">Checked by a reviewer</text>
             </g>
-
-            <g class="node-g" data-inspector="ov" data-node="store" role="button" tabindex="0" aria-pressed="false">
-              <rect class="box" x="254" y="170" width="172" height="60" />
-              <text class="node-title" x="266" y="194">Archive</text>
-              <text class="node-sub" x="266" y="212">Every version kept</text>
+            <g class="node-g kind-accent" data-inspector="sm1" data-node="active" role="button" tabindex="0" aria-pressed="false">
+              <rect class="box" x="494" y="40" width="180" height="64" />
+              <text class="node-title" x="506" y="64">Accepted</text>
+              <text class="node-sub" x="506" y="82">Ready to hand off</text>
             </g>
-
-            <g class="node-g kind-violet" data-inspector="ov" data-node="output" role="button" tabindex="0" aria-pressed="false">
-              <rect class="box" x="486" y="68" width="184" height="66" />
-              <text class="node-title" x="498" y="92">Delivered Result</text>
-              <text class="node-sub" x="498" y="110">Fixed once sent</text>
+            <g class="node-g kind-rose" data-inspector="sm1" data-node="failed" role="button" tabindex="0" aria-pressed="false">
+              <rect class="box" x="254" y="144" width="170" height="60" />
+              <text class="node-title" x="266" y="168">Returned</text>
+              <text class="node-sub" x="266" y="186">Comes back with notes</text>
             </g>
           </svg>
         </div>
-
-        <aside class="inspector" id="inspector-ov" aria-live="polite"></aside>
+        <aside class="inspector" id="inspector-sm1" aria-live="polite"></aside>
       </div>
-    </section>
+    </div>
 
-    <!-- ==================== WALKTHROUGH (STEP SEQUENCE) ==================== -->
-    <section id="view-steps" class="view">
-      <div class="view-header">
-        <h1>One Item, Start to Finish</h1>
-        <p class="lead">
-          Follow a single item through the process in the order it happens.
-        </p>
-      </div>
-
-      <div class="stepper" aria-roledescription="step sequence">
-        <div class="step-head">
-          <div class="step-head-row">
-            <span class="step-count" id="stepCount" aria-live="polite"></span>
-            <div class="step-nav">
-              <button type="button" class="step-btn" id="stepPrev" aria-keyshortcuts="ArrowLeft" title="Previous step (Left arrow)">Previous</button>
-              <button type="button" class="step-btn" id="stepNext" aria-keyshortcuts="ArrowRight" title="Next step (Right arrow)">Next</button>
-            </div>
+    <div class="sm-pane" id="sm-release" role="tabpanel" aria-labelledby="tab-sm2" hidden>
+      <div class="atlas-stage">
+        <div class="diagram-card">
+          <div class="diagram-caption">
+            <strong>Edition Lifecycle</strong>
+            <span>3 states</span>
           </div>
-          <div class="step-dots" id="stepDots" role="group" aria-label="Steps"></div>
+          <svg class="atlas-svg" viewBox="0 0 700 180" role="img" aria-label="Edition lifecycle">
+            <defs>
+              <marker id="arr-sm2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--violet)" />
+              </marker>
+            </defs>
+            <path class="edge violet" d="M 192 86 L 260 86" marker-end="url(#arr-sm2)" />
+            <text class="edge-label" x="200" y="78">fix edition 1</text>
+            <path class="edge violet" d="M 436 86 L 504 86" marker-end="url(#arr-sm2)" />
+            <text class="edge-label" x="444" y="78">reissue</text>
+
+            <g class="node-g kind-accent selected" data-inspector="sm2" data-node="source" role="button" tabindex="0" aria-pressed="true">
+              <rect class="box" x="18" y="54" width="174" height="64" />
+              <text class="node-title" x="30" y="78">Working Copy</text>
+              <text class="node-sub" x="30" y="96">Open to changes</text>
+            </g>
+            <g class="node-g kind-violet" data-inspector="sm2" data-node="v1" role="button" tabindex="0" aria-pressed="false">
+              <rect class="box" x="260" y="54" width="176" height="64" />
+              <text class="node-title" x="272" y="78">Edition 1</text>
+              <text class="node-sub" x="272" y="96">Fixed copy</text>
+            </g>
+            <g class="node-g kind-violet" data-inspector="sm2" data-node="v2" role="button" tabindex="0" aria-pressed="false">
+              <rect class="box" x="504" y="54" width="176" height="64" />
+              <text class="node-title" x="516" y="78">Edition 2</text>
+              <text class="node-sub" x="516" y="96">Edition 1 stays intact</text>
+            </g>
+          </svg>
         </div>
-        <div class="step-body" id="stepBody"></div>
+        <aside class="inspector" id="inspector-sm2" aria-live="polite"></aside>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ==================== PHASES ==================== -->
-    <section id="view-machines" class="view">
-      <div class="view-header">
-        <h1>Phases</h1>
-        <p class="lead">
-          Each lifecycle as it behaves now, with its checks and exits.
-        </p>
+  <!-- ==================== OPEN DECISIONS ==================== -->
+  <section id="view-decisions" class="view">
+    <div class="view-header">
+      <h1>Current vs. Proposed &amp; Open Calls</h1>
+      <p class="lead">
+        How it works today beside the open tradeoffs that need a call.
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel highlight">
+        <h2>Today</h2>
+        <p><span class="pill accent">In place</span></p>
+        <ul>
+          <li>Describe how it currently works and what limits it holds to.</li>
+          <li>Name the concrete limit that motivates the next change.</li>
+        </ul>
+        <button type="button" class="jump" data-open-evidence="full-pass">Watch a full pass →</button>
       </div>
-
-      <div class="sm-tabs" role="tablist" aria-label="Phases">
-        <button type="button" class="sm-tab" role="tab" id="tab-sm1" aria-controls="sm-primary" data-sm="primary" aria-selected="true">1. Item Lifecycle</button>
-        <button type="button" class="sm-tab" role="tab" id="tab-sm2" aria-controls="sm-release" data-sm="release" aria-selected="false">2. Edition Lifecycle</button>
+      <div class="panel decision">
+        <h2>Proposed</h2>
+        <p><span class="pill amber">Open</span></p>
+        <ul>
+          <li>Describe the proposed change and what it makes possible.</li>
+          <li>Call out what moving over costs, how to go back, and what stays incompatible.</li>
+        </ul>
       </div>
+    </div>
 
-      <div class="sm-pane" id="sm-primary" role="tabpanel" aria-labelledby="tab-sm1">
-        <div class="atlas-stage">
-          <div class="diagram-card">
-            <div class="diagram-caption">
-              <strong>Item Lifecycle</strong>
-              <span>4 states</span>
-            </div>
-            <svg class="atlas-svg" viewBox="0 0 700 220" role="img" aria-label="Item lifecycle">
-              <defs>
-                <marker id="arr-sm1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
-                </marker>
-              </defs>
-              <path class="edge" d="M 184 72 L 254 72" marker-end="url(#arr-sm1)" />
-              <text class="edge-label" x="192" y="64">submit</text>
-              <path class="edge accent" d="M 424 72 L 494 72" marker-end="url(#arr-sm1)" />
-              <text class="edge-label" x="434" y="64">accept</text>
-              <path class="edge dashed" d="M 339 106 L 339 144" marker-end="url(#arr-sm1)" />
-              <text class="edge-label" x="348" y="130">return</text>
+    <h2>Decisions to Settle</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Decision</th>
+            <th>Recommendation</th>
+            <th>Alternative / Tradeoff</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Example structural call</strong><br/><span class="pill amber">Needs call</span></td>
+            <td>State the recommended option and why it wins on the project's constraints.</td>
+            <td>State the main alternative and the concrete cost or benefit it trades off.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Example sequencing call</strong><br/><span class="pill accent">Ready</span></td>
+            <td>Do the self-contained part first, then layer the follow-up on top.</td>
+            <td>Hold everything for one combined change: fewer hand-offs, more to undo if it goes wrong.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-              <g class="node-g selected" data-inspector="sm1" data-node="draft" role="button" tabindex="0" aria-pressed="true">
-                <rect class="box" x="18" y="40" width="166" height="64" />
-                <text class="node-title" x="30" y="64">Draft</text>
-                <text class="node-sub" x="30" y="82">Still being shaped</text>
-              </g>
-              <g class="node-g kind-amber" data-inspector="sm1" data-node="pending" role="button" tabindex="0" aria-pressed="false">
-                <rect class="box" x="254" y="40" width="170" height="64" />
-                <text class="node-title" x="266" y="64">In Review</text>
-                <text class="node-sub" x="266" y="82">Checked by a reviewer</text>
-              </g>
-              <g class="node-g kind-accent" data-inspector="sm1" data-node="active" role="button" tabindex="0" aria-pressed="false">
-                <rect class="box" x="494" y="40" width="180" height="64" />
-                <text class="node-title" x="506" y="64">Accepted</text>
-                <text class="node-sub" x="506" y="82">Ready to hand off</text>
-              </g>
-              <g class="node-g kind-rose" data-inspector="sm1" data-node="failed" role="button" tabindex="0" aria-pressed="false">
-                <rect class="box" x="254" y="144" width="170" height="60" />
-                <text class="node-title" x="266" y="168">Returned</text>
-                <text class="node-sub" x="266" y="186">Comes back with notes</text>
-              </g>
-            </svg>
-          </div>
-          <aside class="inspector" id="inspector-sm1" aria-live="polite"></aside>
-        </div>
-      </div>
+  <!-- ==================== EVIDENCE ==================== -->
+  <section id="view-evidence" class="view">
+    <div class="view-header">
+      <h1>Captures &amp; Verification</h1>
+      <p class="lead">
+        Images, annotated captures and recordings of the real thing, grouped by area.
+      </p>
+    </div>
 
-      <div class="sm-pane" id="sm-release" role="tabpanel" aria-labelledby="tab-sm2" hidden>
-        <div class="atlas-stage">
-          <div class="diagram-card">
-            <div class="diagram-caption">
-              <strong>Edition Lifecycle</strong>
-              <span>3 states</span>
-            </div>
-            <svg class="atlas-svg" viewBox="0 0 700 180" role="img" aria-label="Edition lifecycle">
-              <defs>
-                <marker id="arr-sm2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--violet)" />
-                </marker>
-              </defs>
-              <path class="edge violet" d="M 192 86 L 260 86" marker-end="url(#arr-sm2)" />
-              <text class="edge-label" x="200" y="78">fix edition 1</text>
-              <path class="edge violet" d="M 436 86 L 504 86" marker-end="url(#arr-sm2)" />
-              <text class="edge-label" x="444" y="78">reissue</text>
+    <div class="filter-bar" id="filterBar" role="group" aria-label="Filter evidence"></div>
+    <div class="shot-grid" id="galleryGrid"></div>
+  </section>
 
-              <g class="node-g kind-accent selected" data-inspector="sm2" data-node="source" role="button" tabindex="0" aria-pressed="true">
-                <rect class="box" x="18" y="54" width="174" height="64" />
-                <text class="node-title" x="30" y="78">Working Copy</text>
-                <text class="node-sub" x="30" y="96">Open to changes</text>
-              </g>
-              <g class="node-g kind-violet" data-inspector="sm2" data-node="v1" role="button" tabindex="0" aria-pressed="false">
-                <rect class="box" x="260" y="54" width="176" height="64" />
-                <text class="node-title" x="272" y="78">Edition 1</text>
-                <text class="node-sub" x="272" y="96">Fixed copy</text>
-              </g>
-              <g class="node-g kind-violet" data-inspector="sm2" data-node="v2" role="button" tabindex="0" aria-pressed="false">
-                <rect class="box" x="504" y="54" width="176" height="64" />
-                <text class="node-title" x="516" y="78">Edition 2</text>
-                <text class="node-sub" x="516" y="96">Edition 1 stays intact</text>
-              </g>
-            </svg>
-          </div>
-          <aside class="inspector" id="inspector-sm2" aria-live="polite"></aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== OPEN DECISIONS ==================== -->
-    <section id="view-decisions" class="view">
-      <div class="view-header">
-        <h1>Current vs. Proposed &amp; Open Calls</h1>
-        <p class="lead">
-          How it works today beside the open tradeoffs that need a call.
-        </p>
-      </div>
-
-      <div class="grid-2">
-        <div class="panel highlight">
-          <h2>Today</h2>
-          <p><span class="pill accent">In place</span></p>
-          <ul>
-            <li>Describe how it currently works and what limits it holds to.</li>
-            <li>Name the concrete limit that motivates the next change.</li>
-          </ul>
-        </div>
-        <div class="panel decision">
-          <h2>Proposed</h2>
-          <p><span class="pill amber">Open</span></p>
-          <ul>
-            <li>Describe the proposed change and what it makes possible.</li>
-            <li>Call out what moving over costs, how to go back, and what stays incompatible.</li>
-          </ul>
-        </div>
-      </div>
-
-      <h2>Decisions to Settle</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Decision</th>
-              <th>Recommendation</th>
-              <th>Alternative / Tradeoff</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>1. Example structural call</strong><br/><span class="pill amber">Needs call</span></td>
-              <td>State the recommended option and why it wins on the project's constraints.</td>
-              <td>State the main alternative and the concrete cost or benefit it trades off.</td>
-            </tr>
-            <tr>
-              <td><strong>2. Example sequencing call</strong><br/><span class="pill accent">Ready</span></td>
-              <td>Do the self-contained part first, then layer the follow-up on top.</td>
-              <td>Hold everything for one combined change: fewer hand-offs, more to undo if it goes wrong.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ==================== EVIDENCE ==================== -->
-    <section id="view-evidence" class="view">
-      <div class="view-header">
-        <h1>Captures &amp; Verification</h1>
-        <p class="lead">
-          Images, annotated captures and recordings of the real thing, grouped by area.
-        </p>
-      </div>
-
-      <div class="filter-bar" id="filterBar" role="group" aria-label="Filter evidence"></div>
-      <div class="shot-grid" id="galleryGrid"></div>
-    </section>
-
-  </main>
-</div>
+</main>
 
 <!-- Lightbox -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
@@ -1496,6 +1669,15 @@ const VIDEO_PASS = {
   // vtt: "videos/walkthrough.vtt"  optional external track, shown alongside the live strip
 };
 
+// A short silent clip that plays like an animated screenshot: `micro: true`
+// loops it muted while on screen and leaves it paused under reduced motion.
+const VIDEO_MARK = {
+  src: PLACEHOLDER_VIDEO,
+  poster: placeholderImg("Marking a check", "#eff6ff"),
+  alt: "A check being marked as passed",
+  micro: true
+};
+
 const STEPS = [
   {
     title: "Pick up the next item",
@@ -1507,8 +1689,10 @@ const STEPS = [
   {
     title: "Run the checklist",
     caption: "Every item gets the same checks, whoever reviews it.",
-    type: "callout",
-    shot: SHOT_CHECK,
+    media: [
+      { type: "callout", shot: SHOT_CHECK, label: "The checklist" },
+      { type: "video", video: VIDEO_MARK, label: "Marking a check" }
+    ],
     diagramLink: "ov/core"
   },
   {
@@ -1528,6 +1712,7 @@ const STEPS = [
 ];
 
 // Evidence cards. type: "image" (src), "callout" (shot) or "video" (video).
+// An `id` lets any button with data-open-evidence="<id>" open the card.
 const EVIDENCE = [
   {
     cat: "core",
@@ -1548,6 +1733,7 @@ const EVIDENCE = [
     desc: "The same capture with its parts numbered and explained."
   },
   {
+    id: "full-pass",
     cat: "handoff",
     tag: "Hand-off",
     pill: "violet",
@@ -1557,6 +1743,7 @@ const EVIDENCE = [
     desc: "One item from queue to hand-off, with chapters and captions."
   }
 ];
+
 
 // ---------------------------------------------------------------------------
 // BEHAVIOR: generic; no edits needed for new content.
@@ -1574,6 +1761,13 @@ const fmtTime = (s) => {
 };
 const nodeEl = (group, node) =>
   document.querySelector(`.node-g[data-inspector="${CSS.escape(group)}"][data-node="${CSS.escape(node)}"]`);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const ICON = {
+  play: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12.5-7.5z"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4h4.5v16H6zm7.5 0H18v16h-4.5z"/></svg>`,
+  zoomIn: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg>`,
+  zoomOut: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/></svg>`
+};
 
 function renderInspector(group, nodeId) {
   const data = INSPECTORS[group] && INSPECTORS[group][nodeId];
@@ -1615,33 +1809,24 @@ document.querySelectorAll(".node-g").forEach(node => {
 
 document.querySelectorAll(".node-g.selected").forEach(selectNode);
 
-// Views: populate mobile <select> from the left rail so the list lives in one place.
+// Views
 const views = document.querySelectorAll(".view");
 const navBtns = document.querySelectorAll(".nav-btn");
-const mobileNav = document.getElementById("mobileNav");
-mobileNav.innerHTML = [...navBtns].map(b => {
-  const label = b.querySelector("span")?.textContent || b.textContent.trim();
-  return `<option value="${esc(b.dataset.view)}">${esc(label)}</option>`;
-}).join("");
 const activeView = () => document.querySelector(".view.active");
-
-function pauseVideos(root) {
-  root.querySelectorAll("video").forEach(v => v.pause());
-}
 
 function showView(id) {
   pauseVideos(document.querySelector(".main"));
   views.forEach(v => v.classList.toggle("active", v.id === "view-" + id));
   navBtns.forEach(b => {
-    if (b.dataset.view === id) b.setAttribute("aria-current", "page");
-    else b.removeAttribute("aria-current");
+    if (b.dataset.view === id) {
+      b.setAttribute("aria-current", "page");
+      b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    } else b.removeAttribute("aria-current");
   });
-  mobileNav.value = id;
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 navBtns.forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
-mobileNav.addEventListener("change", e => showView(e.target.value));
 
 // Phase tabs
 const smTabs = document.querySelectorAll(".sm-tab");
@@ -1709,18 +1894,24 @@ function jumpButton(ref) {
   return btn;
 }
 
-// Annotated image: SVG boxes and leader arrows over the image, HTML badges and a numbered legend.
+// Annotated image. Inside one zoomable canvas: the image, an SVG with an evenodd
+// spotlight mask plus each region's box and leader arrow, and HTML number badges.
+// Below it, the numbered notes.
 function calloutFigure(shot) {
   const W = Number(shot.width);
   const H = Number(shot.height);
-  const regions = shot.regions || [];
+  const regions = (shot.regions || []).map(r => ({
+    ...r, x: Number(r.x), y: Number(r.y), w: Number(r.w), h: Number(r.h)
+  }));
+  const byId = Object.fromEntries(regions.map(r => [r.id, r]));
   const fig = document.createElement("div");
   fig.className = "co-figure";
+  fig.style.setProperty("--co-ar", W / H);
 
   const shapes = [];
   const badges = [];
   regions.forEach((r, i) => {
-    const x = Number(r.x), y = Number(r.y), w = Number(r.w), h = Number(r.h);
+    const { x, y, w, h } = r;
     let bx = x, by = y, line = "";
     if (Array.isArray(r.arrow)) {
       const fx = Number(r.arrow[0]), fy = Number(r.arrow[1]);
@@ -1744,9 +1935,12 @@ function calloutFigure(shot) {
 
   fig.innerHTML = `
     <div class="co-frame">
-      <img src="${esc(shot.image)}" alt="${esc(shot.title)}" width="${W}" height="${H}" />
-      <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${shapes.join("")}</svg>
-      ${badges.join("")}
+      <div class="co-canvas">
+        <img src="${esc(shot.image)}" alt="${esc(shot.title)}" width="${W}" height="${H}" />
+        <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="co-mask" fill-rule="evenodd" d="" />${shapes.join("")}</svg>
+        ${badges.join("")}
+      </div>
+      <button type="button" class="co-zoom" aria-pressed="false" hidden></button>
     </div>
     <ol class="co-legend">
       ${regions.map((r, i) => `
@@ -1763,18 +1957,73 @@ function calloutFigure(shot) {
     if (btn) fig.querySelector(`li[data-co="${CSS.escape(r.id)}"]`).append(btn);
   });
 
+  const canvas = fig.querySelector(".co-canvas");
+  const mask = fig.querySelector(".co-mask");
+  const zoomBtn = fig.querySelector(".co-zoom");
+
+  // The image outside the region's padded, rounded rectangle; evenodd cuts the hole.
+  const maskPath = (r) => {
+    const pad = Math.max(4, W * 0.006);
+    const x1 = Math.max(0, r.x - pad), y1 = Math.max(0, r.y - pad);
+    const x2 = Math.min(W, r.x + r.w + pad), y2 = Math.min(H, r.y + r.h + pad);
+    const k = Math.min(W * 0.01, (x2 - x1) / 2, (y2 - y1) / 2);
+    return `M0 0H${W}V${H}H0Z` +
+      `M${x1 + k} ${y1}H${x2 - k}A${k} ${k} 0 0 1 ${x2} ${y1 + k}V${y2 - k}A${k} ${k} 0 0 1 ${x2 - k} ${y2}` +
+      `H${x1 + k}A${k} ${k} 0 0 1 ${x1} ${y2 - k}V${y1 + k}A${k} ${k} 0 0 1 ${x1 + k} ${y1}Z`;
+  };
+  // Scale that frames the region with some margin, capped at 2.2x, and a
+  // translate (in % of the canvas) that centres it without showing past the edges.
+  const zoomFor = (r) => {
+    const s = clamp(Math.min(W / (r.w * 1.4), H / (r.h * 1.4)), 1, 2.2);
+    const cx = (r.x + r.w / 2) / W, cy = (r.y + r.h / 2) / H;
+    return {
+      s,
+      tx: clamp(0.5 - s * cx, 1 - s, 0) * 100,
+      ty: clamp(0.5 - s * cy, 1 - s, 0) * 100
+    };
+  };
+
   // The pointer wins over keyboard focus, which wins over the last click.
-  let hovered = null, focused = null, chosen = null;
+  // Zoom follows the clicked callout and resets when it is cleared.
+  let hovered = null, focused = null, chosen = null, zoomed = false;
   const idOf = (t) => { const el = t.closest("[data-co]"); return el ? el.dataset.co : null; };
   const light = () => {
     const lit = hovered || focused || chosen;
     fig.classList.toggle("has-lit", Boolean(lit));
+    if (lit) mask.setAttribute("d", maskPath(byId[lit]));
     fig.querySelectorAll("[data-co]").forEach(el => el.classList.toggle("is-lit", el.dataset.co === lit));
     fig.querySelectorAll(".co-badge, .co-item").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.co === chosen)));
+
+    const z = chosen ? zoomFor(byId[chosen]) : null;
+    const canZoom = Boolean(z && z.s > 1.05);
+    if (!canZoom) zoomed = false;
+    zoomBtn.hidden = !canZoom;
+    if (canZoom) {
+      const n = regions.indexOf(byId[chosen]) + 1;
+      const state = zoomed ? "out" : `in-${n}`;
+      // Rewriting on every hover would swap the node under the pointer and eat the click.
+      if (zoomBtn.dataset.state !== state) {
+        zoomBtn.dataset.state = state;
+        zoomBtn.innerHTML = zoomed ? `${ICON.zoomOut}<span>Zoom out</span>` : `${ICON.zoomIn}<span>Zoom to ${n}</span>`;
+      }
+      zoomBtn.setAttribute("aria-pressed", String(zoomed));
+      const r = byId[chosen];
+      zoomBtn.classList.toggle("at-left", r.x + r.w / 2 > W / 2);
+      zoomBtn.classList.toggle("at-bottom", r.y + r.h / 2 < H / 2);
+    }
+    canvas.style.transform = zoomed ? `translate(${z.tx}%, ${z.ty}%) scale(${z.s})` : "";
+    canvas.style.setProperty("--co-zoom", zoomed ? z.s : 1);
   };
-  fig.addEventListener("mouseover", e => { hovered = idOf(e.target); light(); });
-  fig.addEventListener("mouseleave", () => { hovered = null; light(); });
-  fig.addEventListener("focusin", e => { focused = idOf(e.target); light(); });
+  fig.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch") return;
+    hovered = idOf(e.target);
+    light();
+  });
+  fig.addEventListener("pointerleave", () => { hovered = null; light(); });
+  fig.addEventListener("focusin", e => {
+    focused = e.target.matches(":focus-visible") ? idOf(e.target) : null;
+    light();
+  });
   fig.addEventListener("focusout", () => { focused = null; light(); });
   fig.addEventListener("click", e => {
     const target = e.target.closest(".co-badge, .co-item, .co-region");
@@ -1782,90 +2031,196 @@ function calloutFigure(shot) {
     chosen = chosen === target.dataset.co ? null : target.dataset.co;
     light();
   });
+  zoomBtn.addEventListener("click", () => { zoomed = !zoomed; light(); });
   return fig;
 }
 
-// Video with a live caption strip (works over file://, where <track> files may be blocked)
-// and chapter pills that seek and play.
+// Videos pause when they leave the screen; micro clips also start when they come
+// back, unless the reader paused them or prefers reduced motion.
+const videoObserver = new IntersectionObserver(entries => entries.forEach(entry => {
+  const video = entry.target;
+  if (entry.intersectionRatio < 0.4) { video.pause(); return; }
+  if (video.dataset.micro === "true" && video.dataset.userPaused !== "true" && !reduceMotion.matches) playVideo(video);
+}), { threshold: [0, 0.4] });
+
+function playVideo(video) {
+  const playing = video.play();
+  if (playing) playing.catch(() => {});
+}
+function pauseVideos(root) {
+  root.querySelectorAll("video").forEach(v => v.pause());
+}
+// Call before removing a subtree that may hold videos.
+function dropVideos(root) {
+  root.querySelectorAll("video").forEach(v => { v.pause(); videoObserver.unobserve(v); });
+}
+
+// Video sized to the clip's own shape, with a chapter timeline under it and a
+// live caption strip (works over file://, where <track> files may be blocked).
+// `micro: true` makes a muted loop that plays like an animated screenshot.
 function videoFigure(v) {
   const fig = document.createElement("div");
-  fig.className = "vid";
-  const chapters = v.chapters || [];
+  const micro = v.micro === true;
+  fig.className = micro ? "vid is-micro" : "vid";
+  const chapters = (v.chapters || []).map(c => ({ time: Number(c.time), label: c.label }));
   const captions = v.captions || [];
   const hasCaptions = captions.length > 0 || Boolean(v.vtt);
+  // A segment before the first chapter keeps the timeline true to time.
+  const lead = chapters.length && chapters[0].time > 0;
   fig.innerHTML = `
-    <video controls playsinline preload="metadata" ${v.poster ? `poster="${esc(v.poster)}"` : ""} aria-label="${esc(v.alt || "")}">
-      <source src="${esc(v.src)}" type="video/mp4" />
-      ${v.vtt ? `<track kind="captions" src="${esc(v.vtt)}" srclang="en" label="Captions" default />` : ""}
-    </video>
-    ${captions.length ? `<p class="vid-caption"></p>` : ""}
+    <div class="vid-stage">
+      <video playsinline preload="metadata" ${micro ? "muted loop" : "controls"} ${v.poster ? `poster="${esc(v.poster)}"` : ""} aria-label="${esc(v.alt || "")}">
+        <source src="${esc(v.src)}" type="video/mp4" />
+        ${v.vtt ? `<track kind="captions" src="${esc(v.vtt)}" srclang="en" label="Captions" default />` : ""}
+      </video>
+      ${micro ? `
+        <button type="button" class="vid-play" aria-label="Play clip">${ICON.play}</button>
+        <button type="button" class="vid-state" aria-label="Pause clip" hidden>${ICON.pause}<span>Pause</span></button>` : ""}
+    </div>
     <p class="vid-missing" hidden>Video not found: <code>${esc(v.src)}</code></p>
     ${chapters.length || hasCaptions ? `
       <div class="vid-bar">
-        <div class="chapters" role="group" aria-label="Chapters">
-          ${chapters.map(c => `<button type="button" class="chapter" data-time="${Number(c.time)}"><span class="t">${fmtTime(Number(c.time))}</span>${esc(c.label)}</button>`).join("")}
-        </div>
+        ${chapters.length ? `
+          <div class="vid-timeline">
+            <div class="vid-track" aria-hidden="true">
+              ${lead ? `<span class="vid-seg" data-start="0"><span class="vid-seg-fill"></span></span>` : ""}
+              ${chapters.map(c => `<span class="vid-seg" data-start="${c.time}"><span class="vid-seg-fill"></span></span>`).join("")}
+            </div>
+            <div class="vid-chapters" role="group" aria-label="Chapters">
+              ${lead ? `<span class="vid-gap"></span>` : ""}
+              ${chapters.map(c => `<button type="button" class="chapter" data-time="${c.time}" title="${fmtTime(c.time)} ${esc(c.label)}"><span class="t">${fmtTime(c.time)}</span><span class="chapter-label">${esc(c.label)}</span></button>`).join("")}
+            </div>
+          </div>` : ""}
         ${hasCaptions ? `<button type="button" class="cc-btn" aria-pressed="true">Captions</button>` : ""}
       </div>` : ""}
+    ${captions.length ? `<p class="vid-caption"></p>` : ""}
   `;
   const video = fig.querySelector("video");
   const strip = fig.querySelector(".vid-caption");
   const ccBtn = fig.querySelector(".cc-btn");
+  const track = fig.querySelector(".vid-track");
+  const segs = [...fig.querySelectorAll(".vid-seg")];
+  const fills = segs.map(s => s.firstElementChild);
   const chapterBtns = [...fig.querySelectorAll(".chapter")];
+  const spacer = fig.querySelector(".vid-gap");
+  const segEnd = (i) => (i + 1 < segs.length ? Number(segs[i + 1].dataset.start) : video.duration);
 
+  // Each chapter's share of the track is its share of the clip.
+  const layout = () => {
+    if (video.videoWidth && video.videoHeight) fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
+    if (!Number.isFinite(video.duration)) return;
+    segs.forEach((s, i) => {
+      const span = Math.max(0.001, segEnd(i) - Number(s.dataset.start));
+      s.style.flexGrow = span;
+    });
+  };
   const sync = () => {
     const t = video.currentTime;
     if (strip) {
       const cue = captions.find(c => t >= c.start && t < c.end);
       strip.textContent = cue ? cue.text : "";
     }
+    if (Number.isFinite(video.duration)) {
+      segs.forEach((s, i) => {
+        const start = Number(s.dataset.start);
+        fills[i].style.width = `${clamp((t - start) / (segEnd(i) - start), 0, 1) * 100}%`;
+      });
+    }
     let current = -1;
     chapterBtns.forEach((b, i) => { if (t >= Number(b.dataset.time)) current = i; });
     chapterBtns.forEach((b, i) => b.setAttribute("aria-current", String(i === current)));
   };
+  video.addEventListener("loadedmetadata", () => { layout(); sync(); });
   video.addEventListener("timeupdate", sync);
   video.addEventListener("seeked", sync);
   fig.querySelector("source").addEventListener("error", () => {
     fig.querySelector(".vid-missing").hidden = false;
   });
-  chapterBtns.forEach(b => b.addEventListener("click", () => {
-    video.currentTime = Number(b.dataset.time);
+
+  const seek = (t) => {
+    video.currentTime = t;
     sync();
-    const playing = video.play();
-    if (playing) playing.catch(() => {});
+  };
+  chapterBtns.forEach(b => b.addEventListener("click", () => {
+    seek(Number(b.dataset.time));
+    playVideo(video);
   }));
+  if (track) {
+    // Scrub: the pointer's spot within a segment maps to time within that chapter.
+    const seekTo = (x) => {
+      if (!Number.isFinite(video.duration)) return;
+      let i = segs.findLastIndex(s => s.getBoundingClientRect().left <= x);
+      if (i < 0) i = 0;
+      const box = segs[i].getBoundingClientRect();
+      const start = Number(segs[i].dataset.start);
+      seek(start + clamp((x - box.left) / box.width, 0, 1) * (segEnd(i) - start));
+    };
+    track.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      track.setPointerCapture(e.pointerId);
+      seekTo(e.clientX);
+    });
+    track.addEventListener("pointermove", e => {
+      if (track.hasPointerCapture(e.pointerId)) seekTo(e.clientX);
+    });
+  }
   if (ccBtn) ccBtn.addEventListener("click", () => {
     const on = ccBtn.getAttribute("aria-pressed") !== "true";
     ccBtn.setAttribute("aria-pressed", String(on));
     if (strip) strip.hidden = !on;
-    [...video.textTracks].forEach(track => { track.mode = on ? "showing" : "hidden"; });
+    [...video.textTracks].forEach(t => { t.mode = on ? "showing" : "hidden"; });
   });
+
+  if (micro) {
+    video.dataset.micro = "true";
+    const playBtn = fig.querySelector(".vid-play");
+    const stateBtn = fig.querySelector(".vid-state");
+    const toggle = () => {
+      if (video.paused) { video.dataset.userPaused = "false"; playVideo(video); }
+      else { video.dataset.userPaused = "true"; video.pause(); }
+    };
+    const showState = () => {
+      playBtn.hidden = !video.paused;
+      stateBtn.hidden = video.paused;
+    };
+    video.addEventListener("click", toggle);
+    playBtn.addEventListener("click", toggle);
+    stateBtn.addEventListener("click", toggle);
+    video.addEventListener("play", showState);
+    video.addEventListener("pause", showState);
+  }
+  videoObserver.observe(video);
   sync();
   return fig;
 }
 
-// Step sequence
+// Step sequence: one step at a time, or every step in one scroll.
+const stepper = document.getElementById("stepper");
 const stepBody = document.getElementById("stepBody");
 const stepCount = document.getElementById("stepCount");
 const stepDots = document.getElementById("stepDots");
 const stepPrev = document.getElementById("stepPrev");
 const stepNext = document.getElementById("stepNext");
+const modeBtns = stepper.querySelectorAll(".mode-btn");
 let stepIndex = 0;
+let stepMode = "step";
 
 stepDots.innerHTML = STEPS.map((s, i) =>
   `<button type="button" class="step-dot" data-step="${i}" aria-label="Step ${i + 1}: ${esc(s.title)}" title="${i + 1}. ${esc(s.title)}"></button>`
 ).join("");
 
-function renderStep(i) {
-  const focusInBody = stepBody.contains(document.activeElement);
-  stepIndex = clamp(i, 0, STEPS.length - 1);
-  const step = STEPS[stepIndex];
-  pauseVideos(stepBody);
-
+// Title, caption, media and related-part button for one step.
+function stepParts(step, number) {
   const title = document.createElement("h2");
   title.className = "step-title";
   title.tabIndex = -1;
-  title.textContent = step.title;
+  if (number) {
+    const num = document.createElement("span");
+    num.className = "step-num";
+    num.textContent = number;
+    title.append(num);
+  }
+  title.append(step.title);
   const caption = document.createElement("p");
   caption.className = "step-caption";
   caption.textContent = step.caption;
@@ -1887,15 +2242,22 @@ function renderStep(i) {
     if (m.type === "video" && m.video) parts.push(videoFigure(m.video));
     else if (m.shot) parts.push(calloutFigure(m.shot));
   });
-  if (step.diagramLink) {
-    const parsed = parseMapRef(step.diagramLink);
-    const btn = parsed && jumpButton(parsed);
-    if (btn) parts.push(btn);
-    // A diagram placed in this view highlights the step's part in place.
-    const node = parsed && nodeEl(parsed.group, parsed.node);
-    if (node && node.closest("#view-steps")) selectNode(node);
-  }
+  const btn = step.diagramLink && jumpButton(step.diagramLink);
+  if (btn) parts.push(btn);
+  return parts;
+}
+
+function renderStep(i) {
+  const focusInBody = stepBody.contains(document.activeElement);
+  stepIndex = clamp(i, 0, STEPS.length - 1);
+  const step = STEPS[stepIndex];
+  dropVideos(stepBody);
+  const parts = stepParts(step);
   stepBody.replaceChildren(...parts);
+  // A diagram placed in this view highlights the step's part in place.
+  const link = parseMapRef(step.diagramLink);
+  const node = link && nodeEl(link.group, link.node);
+  if (node && node.closest("#view-steps")) selectNode(node);
 
   stepCount.textContent = `Step ${stepIndex + 1} of ${STEPS.length}`;
   stepDots.querySelectorAll(".step-dot").forEach((d, n) => {
@@ -1908,9 +2270,29 @@ function renderStep(i) {
   stepNext.disabled = stepIndex === STEPS.length - 1;
   if (hadFocus === stepPrev && stepPrev.disabled) stepNext.focus();
   else if (hadFocus === stepNext && stepNext.disabled) stepPrev.focus();
-  else if (focusInBody) title.focus({ preventScroll: true });
+  else if (focusInBody) parts[0].focus({ preventScroll: true });
 }
 
+function renderAllSteps() {
+  dropVideos(stepBody);
+  stepBody.replaceChildren(...STEPS.map((step, i) => {
+    const item = document.createElement("article");
+    item.className = "step-item";
+    item.append(...stepParts(step, String(i + 1).padStart(2, "0")));
+    return item;
+  }));
+  stepCount.textContent = `${STEPS.length} steps`;
+}
+
+function setStepMode(mode) {
+  stepMode = mode;
+  stepper.dataset.mode = mode;
+  modeBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  if (mode === "all") renderAllSteps();
+  else renderStep(stepIndex);
+}
+
+modeBtns.forEach(b => b.addEventListener("click", () => setStepMode(b.dataset.mode)));
 stepPrev.addEventListener("click", () => renderStep(stepIndex - 1));
 stepNext.addEventListener("click", () => renderStep(stepIndex + 1));
 stepDots.addEventListener("click", e => {
@@ -1920,7 +2302,7 @@ stepDots.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (lb.classList.contains("open") || activeView().id !== "view-steps") return;
+  if (stepMode !== "step" || lb.classList.contains("open") || activeView().id !== "view-steps") return;
   if (e.target.closest("input, textarea, select, video, [contenteditable]")) return;
   e.preventDefault();
   renderStep(stepIndex + (e.key === "ArrowRight" ? 1 : -1));
@@ -1985,6 +2367,7 @@ const lbClose = document.getElementById("lbClose");
 let lastFocus = null;
 
 function openLightbox(item, trigger) {
+  pauseVideos(document.querySelector(".main"));
   lastFocus = trigger;
   let content;
   if (item.type === "video") content = videoFigure(item.video);
@@ -1999,13 +2382,10 @@ function openLightbox(item, trigger) {
   lbCap.textContent = item.desc;
   lb.classList.add("open");
   lbClose.focus();
-  if (item.type === "video") {
-    const playing = content.querySelector("video").play();
-    if (playing) playing.catch(() => {});
-  }
+  if (item.type === "video" && !item.video.micro) playVideo(content.querySelector("video"));
 }
 function closeLightbox(restoreFocus = true) {
-  pauseVideos(lbBody);
+  dropVideos(lbBody);
   lb.classList.remove("open");
   lbBody.replaceChildren();
   if (restoreFocus && lastFocus) lastFocus.focus();
@@ -2026,15 +2406,11 @@ document.addEventListener("keydown", e => {
 
 // Theme toggle
 const themeBtn = document.getElementById("themeBtn");
-const mobileThemeBtn = document.getElementById("mobileThemeBtn");
-function toggleTheme() {
+themeBtn.addEventListener("click", () => {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
   document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
   themeBtn.textContent = dark ? "Dark theme" : "Light theme";
-  mobileThemeBtn.textContent = dark ? "Dark" : "Light";
-}
-themeBtn.addEventListener("click", toggleTheme);
-mobileThemeBtn.addEventListener("click", toggleTheme);
+});
 
 renderGallery("all");
 renderStep(0);

@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-04
+
+### Changed
+- `/atlas` walkthrough shell: a slim sticky top bar replaces the side rail and mobile menu, giving media full stage width. Annotated images use an SVG `evenodd` spotlight cutout mask and optional zoom-to-callout. Video frames fit the clip's natural aspect ratio (no black pillarboxes), chapters form a scrubbable segmented timeline, and `micro: true` clips loop muted while on screen. Steps support both Step-by-step and All-steps scroll modes.
+
 ## [0.20.0] - 2026-12-04
 
 ### Changed
