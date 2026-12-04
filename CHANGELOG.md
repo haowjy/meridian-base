@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/atlas` walkthrough shell: a slim top bar replaces the side rail and mobile menu, so media gets the full width. Annotated images spotlight the active callout and can zoom to it. Video frames fit the clip's shape, chapters form a scrubbable timeline, and `micro: true` clips loop muted while on screen. Steps can be read one at a time or all at once.
+
 ## [0.20.0] - 2026-12-04
 
 ### Changed
