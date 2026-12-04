@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/atlas` engine (`assets/atlas/AGENTS.md`, `assets/atlas/.context/CONTEXT.md`): add `Start here` links and relative file links matching downstream context checks.
+
 ## [0.25.0] - 2026-12-04
 
 ### Added
