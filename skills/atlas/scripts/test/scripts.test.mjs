@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { parseImageSize, renderAnnotatedSvg, validateManifest } from "../annotate-image.mjs";
+import { compileWalkthrough, resolveShots, safeJsonForScript } from "../build-walkthrough.mjs";
 import { mergeManifest, parseRegionFlag, scaleRegionsToImage } from "../capture-regions.mjs";
 import { buildFfmpegArgs } from "../prep-video.mjs";
 
@@ -121,4 +127,87 @@ test("ffmpeg args trim to the end time and encode a browser-ready clip", () => {
   assert.equal(value(trimmed, "-crf"), "20");
   assert.equal(value(trimmed, "-c:a"), "aac");
   assert.ok(!trimmed.includes("-an") && trimmed.includes("0:a:0?"));
+});
+
+test("script JSON preserves text without exposing script endings, comments or line separators", () => {
+  const content = { text: "</ScRiPt><!-- text -->\u2028\u2029" };
+  const json = safeJsonForScript(content);
+  assert.doesNotMatch(json, /<|-->|\u2028|\u2029/);
+  assert.equal(json, '{"text":"\\u003c/ScRiPt>\\u003c!-- text --\\u003e\\u2028\\u2029"}');
+  assert.deepEqual(JSON.parse(json), content);
+});
+
+test("shot references resolve in steps, multi-media steps and evidence without editing the source", () => {
+  const screens = { overview: shot };
+  const source = {
+    steps: [
+      { shot: "overview" },
+      { media: [{ type: "video", video: { src: "clip.mp4" } }, { shot: { ref: "overview", title: "Detail" } }] },
+    ],
+    evidence: [{ shot: "overview" }, { shot }],
+  };
+  assert.deepEqual(resolveShots(source, screens), {
+    steps: [
+      { shot },
+      { media: [source.steps[1].media[0], { shot: { ...shot, title: "Detail" } }] },
+    ],
+    evidence: [{ shot }, { shot }],
+  });
+  assert.equal(source.steps[0].shot, "overview");
+  assert.equal(screens.overview.title, "A screen");
+  assert.throws(() => resolveShots({ steps: [{ media: [{ shot: "missing-shot" }] }] }, screens), /"missing-shot"/);
+  assert.throws(() => resolveShots({ evidence: [{ shot: { ref: "absent-shot" } }] }, screens), /"absent-shot"/);
+});
+
+const walkthroughAsset = (name) => new URL(`../../assets/walkthrough/${name}`, import.meta.url);
+const readWalkthrough = (name) => readFileSync(walkthroughAsset(name), "utf8");
+
+test("compilation inlines the runtime and author content with escaped labels and navigation", () => {
+  const source = {
+    title: "A <guide> & you",
+    brand: 'A "brand"',
+    stamp: "Draft <1>",
+    nav: [
+      { view: "overview", label: "Start & read" },
+      { view: "steps", label: "Steps", countKey: "steps" },
+      { view: "decisions", label: "Decisions", count: 2 },
+    ],
+    inspectors: { ov: { core: { body: "</script>" } } },
+  };
+  const assets = {
+    template: readWalkthrough("template.html"),
+    shellCss: readWalkthrough("shell.css"),
+    shellJs: readWalkthrough("shell.js"),
+    views: '<section class="view" id="view-overview"><h1>Keep $& here</h1></section>',
+    extraCss: "h1 { font-style: italic; }",
+  };
+  const html = compileWalkthrough(source, assets);
+  assert.match(html, /^<!doctype html>[\s\S]*<\/html>\n$/i);
+  assert.match(html, /<title>A &lt;guide&gt; &amp; you<\/title>/);
+  assert.match(html, /class="brand-title">A &quot;brand&quot;<\/span>/);
+  assert.match(html, /class="brand-meta">Draft &lt;1&gt;<\/span>/);
+  assert.match(html, /data-view="overview" aria-current="page">Start &amp; read<\/button>/);
+  assert.match(html, /data-view="steps">Steps <span class="nav-count" data-count="steps">/);
+  assert.match(html, /data-view="decisions">Decisions <span class="nav-count">2<\/span>/);
+  for (const content of [assets.views, assets.extraCss, assets.shellCss.trimEnd(), assets.shellJs.trimEnd()]) {
+    assert.ok(html.includes(content));
+  }
+  assert.match(html, /"body":"\\u003c\/script>"/);
+  assert.doesNotMatch(html, /<!-- SLOT:|<script\b[^>]*src=|<link\b[^>]*stylesheet/);
+  assert.doesNotMatch(compileWalkthrough({ ...source, stamp: "" }, assets), /<span class="brand-meta"/);
+});
+
+test("compiling the example reproduces the checked-in walkthrough preview", () => {
+  const directory = mkdtempSync(join(tmpdir(), "atlas-compiler-test-"));
+  try {
+    const out = join(directory, "index.html");
+    execFileSync(process.execPath, [
+      fileURLToPath(new URL("../build-walkthrough.mjs", import.meta.url)),
+      "--in", fileURLToPath(walkthroughAsset("example/walkthrough.json")),
+      "--out", out,
+    ]);
+    assert.equal(readFileSync(out, "utf8"), readWalkthrough("index.html"));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
