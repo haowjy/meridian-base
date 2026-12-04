@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-04
+
 ### Added
 - `/atlas` walkthrough shell: click-and-drag panning on zoomed `.map-viewport` diagrams with `grab`/`grabbing` cursors and post-drag click suppression.
 
