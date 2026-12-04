@@ -3,15 +3,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { parseImageSize, validateManifest } from "./annotate-image.mjs";
-import { runCli } from "./cli.mjs";
+import { escapeHtml, runCli } from "./cli.mjs";
+import { compileMaps } from "./walkthrough-maps.mjs";
 
 const runtime = new URL("../assets/walkthrough/", import.meta.url);
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isDataUri = (path) => typeof path === "string" && /^data:/i.test(path);
-const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-})[char]);
-
 export function safeJsonForScript(value) {
   return JSON.stringify(value).replace(/<|-->|\u2028|\u2029/g, (match) => ({
     "<": "\\u003c", "-->": "--\\u003e", "\u2028": "\\u2028", "\u2029": "\\u2029",
@@ -46,8 +43,9 @@ export function resolveShots(walkthrough, screens = {}) {
 }
 
 function renderNav(nav) {
-  if (!Array.isArray(nav) || nav.length === 0) throw new Error("Expected a non-empty nav array.");
-  return nav.map(({ view, label, countKey, count }, index) => {
+  if (!Array.isArray(nav)) throw new Error("Expected nav to be an array.");
+  if (nav.length < 2) return "";
+  const buttons = nav.map(({ view, label, countKey, count }, index) => {
     if (typeof view !== "string" || !view || typeof label !== "string" || !label) {
       throw new Error("Each nav entry needs a view and label.");
     }
@@ -60,23 +58,25 @@ function renderNav(nav) {
       : count === undefined ? "" : ` <span class="nav-count">${escapeHtml(count)}</span>`;
     return `      <button type="button" class="nav-btn" data-view="${escapeHtml(view)}"${current}>${escapeHtml(label)}${badge}</button>`;
   }).join("\n");
+  return `    <nav class="topnav" aria-label="Walkthrough sections">\n${buttons}\n    </nav>`;
 }
 
-export function compileWalkthrough(walkthrough, { template, shellCss, shellJs, views, extraCss = "" }) {
-  const { title, brand, stamp, nav, inspectors = {}, steps = [], evidence = [] } = walkthrough;
+export function compileWalkthrough(walkthrough, { template, shellCss, shellJs, views, extraCss = "", root = process.cwd() }) {
+  const { title, brand, stamp, nav = [], steps = [], evidence = [] } = walkthrough;
   if (typeof title !== "string" || !title.trim() || typeof brand !== "string" || !brand.trim()) {
     throw new Error("Expected a non-empty title and brand.");
   }
+  const compiled = compileMaps(walkthrough, views, root);
   const slots = {
     TITLE: escapeHtml(title),
     BRAND_TITLE: escapeHtml(brand),
     BRAND_META: stamp ? `\n      <span class="brand-meta">${escapeHtml(stamp)}</span>` : "",
-    NAV_BUTTONS: renderNav(nav),
+    TOPNAV: renderNav(nav),
     SHELL_CSS: shellCss.trimEnd(),
     EXTRA_CSS: extraCss.trimEnd(),
-    VIEWS_HTML: views.trimEnd(),
+    VIEWS_HTML: compiled.views.trimEnd(),
     DATA_JS: [
-      `const INSPECTORS = ${safeJsonForScript(inspectors)};`,
+      `const INSPECTORS = ${safeJsonForScript(compiled.inspectors)};`,
       `const STEPS = ${safeJsonForScript(steps)};`,
       `const EVIDENCE = ${safeJsonForScript(evidence)};`,
     ].join("\n"),
@@ -268,6 +268,7 @@ function main() {
     shellJs: readFileSync(new URL("shell.js", runtime), "utf8"),
     views: readFileSync(resolve(root, walkthrough.views ?? "views.html"), "utf8"),
     extraCss: readExtraCss(root, walkthrough.extraCss),
+    root,
   });
   writeAtomic(out, html);
   console.log(`Wrote ${flags.out}.`);

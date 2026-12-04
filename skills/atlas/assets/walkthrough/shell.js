@@ -25,9 +25,9 @@ const ICON = {
   zoomOut: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/></svg>`
 };
 
-function renderInspector(group, nodeId) {
-  const data = INSPECTORS[group] && INSPECTORS[group][nodeId];
-  const el = document.getElementById("inspector-" + group);
+function renderInspector(node, el, childTitle) {
+  const { inspector, node: id } = node.dataset;
+  const data = INSPECTORS[inspector]?.[id];
   if (!data || !el) return;
   const pillHtml = data.pill && data.pill[1]
     ? `<span class="pill ${esc(data.pill[0])}">${esc(data.pill[1])}</span>`
@@ -37,24 +37,120 @@ function renderInspector(group, nodeId) {
     ? `<div class="inspector-refs"><span>References</span>${refs.map(p => `<code>${esc(p)}</code>`).join("")}</div>`
     : "";
   el.innerHTML = `
-    <div class="inspector-kicker"><span>${esc(data.kicker)}</span>${pillHtml}</div>
+    <div class="inspector-kicker"><span>${esc(data.kicker ?? "")}</span>${pillHtml}</div>
     <h3 class="inspector-title">${esc(data.title)}</h3>
-    <p class="inspector-body">${esc(data.body)}</p>
-    <ul class="inspector-list">${(data.bullets || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+    ${data.body ? `<p class="inspector-body">${esc(data.body)}</p>` : ""}
+    ${data.bullets?.length ? `<ul class="inspector-list">${data.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
     ${refsHtml}
+    ${childTitle ? `<button type="button" class="jump" data-map-open="${esc(node.dataset.opens)}">Open ${esc(childTitle)} →</button>` : ""}
   `;
 }
 
 function selectNode(node) {
   const group = node.dataset.inspector;
-  document.querySelectorAll(`.node-g[data-inspector="${CSS.escape(group)}"]`).forEach(n => {
-    n.classList.remove("selected");
-    n.setAttribute("aria-pressed", "false");
+  const layer = node.closest(".map-layer");
+  const host = layer && maps.get(layer.closest(".map-host"));
+  const siblings = layer
+    ? layer.querySelectorAll(".node-g")
+    : document.querySelectorAll(`.node-g[data-inspector="${CSS.escape(group)}"]`);
+  siblings.forEach(n => {
+    n.classList.toggle("selected", n === node);
+    n.setAttribute("aria-pressed", String(n === node));
   });
-  node.classList.add("selected");
-  node.setAttribute("aria-pressed", "true");
-  renderInspector(group, node.dataset.node);
+  const details = layer?.querySelector(".map-inspector") ?? document.getElementById("inspector-" + group);
+  renderInspector(node, details, host?.title(node.dataset.opens));
 }
+
+// Each embedded map has its own trail, selection and zoom, even when two embeds share a level.
+function mapNavigator(host) {
+  const layers = new Map([...host.querySelectorAll(".map-layer")].map(layer => [layer.dataset.mapLayer, layer]));
+  const root = layers.keys().next().value;
+  const bar = host.querySelector(".map-bar");
+  const crumbs = bar.querySelector(".map-crumbs");
+  const zoomOut = host.querySelector('[data-map-zoom="-1"]');
+  const zoomIn = host.querySelector('[data-map-zoom="1"]');
+  const zooms = [1, 1.4, 2, 2.8, 4];
+  const title = id => layers.get(id)?.dataset.mapTitle;
+  let trail = [root];
+  const current = () => layers.get(trail.at(-1));
+  const viewport = () => current().querySelector(".map-viewport");
+  const zoom = () => Number(viewport().dataset.zoom ?? 0);
+
+  function syncZoomButtons() {
+    zoomOut.disabled = zoom() === 0;
+    zoomIn.disabled = zoom() === zooms.length - 1;
+  }
+
+  function show(path) {
+    trail = path;
+    for (const layer of layers.values()) layer.hidden = layer !== current();
+    crumbs.innerHTML = trail.map((id, index) => {
+      const label = esc(title(id));
+      return index === trail.length - 1 ? `<span aria-current="page">${label}</span>`
+        : `<button type="button" data-map-back="${index}">${label}</button>`;
+    }).join('<span aria-hidden="true">/</span>');
+    if (!current().querySelector(".node-g.selected")) selectNode(current().querySelector(".node-g"));
+    syncZoomButtons();
+  }
+
+  function open(id) {
+    const ancestor = trail.indexOf(id);
+    show(ancestor < 0 ? [...trail, id] : trail.slice(0, ancestor + 1));
+    bar.scrollIntoView({ block: "nearest" });
+    viewport().focus({ preventScroll: true });
+  }
+
+  function setZoom(action) {
+    const el = viewport();
+    const svg = el.firstElementChild;
+    const next = action === 0 ? 0 : clamp(zoom() + action, 0, zooms.length - 1);
+    const x = (el.scrollLeft + el.clientWidth / 2) / svg.clientWidth;
+    const y = (el.scrollTop + el.clientHeight / 2) / svg.clientHeight;
+    el.dataset.zoom = next;
+    svg.style.width = svg.style.height = `${zooms[next] * 100}%`;
+    el.scrollTo(next ? x * svg.clientWidth - el.clientWidth / 2 : 0,
+                next ? y * svg.clientHeight - el.clientHeight / 2 : 0);
+    syncZoomButtons();
+  }
+
+  host.addEventListener("click", e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    const { mapOpen, mapBack, mapZoom } = button.dataset;
+    if (mapOpen) open(mapOpen);
+    if (mapBack !== undefined) {
+      show(trail.slice(0, Number(mapBack) + 1));
+      current().querySelector(".node-g.selected").focus({ preventScroll: true });
+    }
+    if (mapZoom !== undefined) setZoom(Number(mapZoom));
+  });
+  host.addEventListener("dblclick", e => {
+    const id = e.target.closest(".node-g")?.dataset.opens;
+    if (id) open(id);
+  });
+  return {
+    title,
+    init: () => show(trail),
+    goTo(id) {
+      if (id === trail.at(-1)) return;
+      if (trail.includes(id)) return show(trail.slice(0, trail.indexOf(id) + 1));
+      const visited = new Set([root]);
+      const queue = [[root]];
+      for (const path of queue) {
+        if (path.at(-1) === id) return show(path);
+        for (const node of layers.get(path.at(-1)).querySelectorAll("[data-opens]")) {
+          const child = node.dataset.opens;
+          if (visited.has(child)) continue;
+          visited.add(child);
+          queue.push([...path, child]);
+        }
+      }
+    },
+  };
+}
+
+const maps = new Map([...document.querySelectorAll(".map-host")].map(host => [host, mapNavigator(host)]));
+for (const map of maps.values()) map.init();
 
 document.querySelectorAll(".node-g").forEach(node => {
   node.addEventListener("click", () => selectNode(node));
@@ -63,12 +159,10 @@ document.querySelectorAll(".node-g").forEach(node => {
   });
 });
 
-document.querySelectorAll(".node-g.selected").forEach(selectNode);
+document.querySelectorAll(".node-g.selected:not(.map-layer .node-g)").forEach(selectNode);
 
-// Views
 const views = document.querySelectorAll(".view");
-const navBtns = document.querySelectorAll(".nav-btn");
-const activeView = () => document.querySelector(".view.active");
+const navBtns = document.querySelectorAll(".topnav .nav-btn");
 
 function showView(id) {
   pauseVideos(document.querySelector(".main"));
@@ -82,7 +176,7 @@ function showView(id) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-views.forEach(v => v.classList.toggle("active", v.id === "view-" + navBtns[0]?.dataset.view));
+if (navBtns.length) views.forEach(v => v.classList.toggle("active", v.id === "view-" + navBtns[0].dataset.view));
 navBtns.forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
 // Phase tabs
@@ -119,11 +213,11 @@ function goToNode(ref) {
   if (!link) return;
   const node = nodeEl(link.group, link.node);
   const view = node ? node.closest(".view") : (link.view ? document.getElementById("view-" + link.view) : null);
-  if (!view) return;
-  if (!view.classList.contains("active")) showView(view.id.slice(5));
+  if (view && navBtns.length && !view.classList.contains("active")) showView(view.id.slice(5));
   if (!node) return;
   const pane = node.closest(".sm-pane");
   if (pane && pane.hidden) selectTab(pane.id.slice(3));
+  maps.get(node.closest(".map-host"))?.goTo(link.group);
   selectNode(node);
   node.scrollIntoView({ block: "center" });
   node.focus({ preventScroll: true });
@@ -668,8 +762,8 @@ if (stepper && STEPS.length) {
   document.addEventListener("keydown", e => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (stepMode !== "step" || lb.classList.contains("open") || activeView()?.id !== "view-steps") return;
-    if (e.target.closest("input, textarea, select, video, [contenteditable]")) return;
+    if (stepMode !== "step" || lb.classList.contains("open") || stepper.closest(".view")?.checkVisibility() === false) return;
+    if (e.target.closest("input, textarea, select, video, [contenteditable], .map-host")) return;
     e.preventDefault();
     renderStep(stepIndex + (e.key === "ArrowRight" ? 1 : -1));
   });

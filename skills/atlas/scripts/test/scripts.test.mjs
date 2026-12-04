@@ -211,3 +211,70 @@ test("compiling the example reproduces the checked-in walkthrough preview", () =
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+function compileMapFixture(walkthrough, content) {
+  return compileWalkthrough({ title: "Map guide", brand: "Map guide", ...walkthrough }, {
+    template: readWalkthrough("template.html"),
+    shellCss: readWalkthrough("shell.css"),
+    shellJs: readWalkthrough("shell.js"),
+    views: `<section class="view" id="view-overview">${content}</section>`,
+    root: fileURLToPath(new URL("../../assets/atlas/example/architecture/", import.meta.url)),
+  });
+}
+
+test("zero or one nav entry leaves a scrolling page without a tab strip", () => {
+  for (const nav of [undefined, [], [{ view: "overview", label: "Overview" }]]) {
+    const html = compileMapFixture({ nav }, "<h1>Read this first</h1>");
+    assert.doesNotMatch(html, /<nav class="topnav"|<button[^>]*class="nav-btn"/);
+    assert.match(html, /<h1>Read this first<\/h1>/);
+  }
+});
+
+test("inline maps compile to routed SVGs with a frame and a drill-down layer", () => {
+  const html = compileMapFixture({
+    maps: {
+      overview: {
+        title: "System Overview",
+        caption: "Numbers follow the main path",
+        mermaid: `flowchart LR
+  a["Intake<br/><small>receives items</small>"]:::person
+  subgraph core["Core"]
+    b["Engine<br/><small>applies rules</small>"]:::group
+  end
+  a -->|"1. sends"| b
+  b -.->|"receipt"| a`,
+        opens: { b: "core-detail" },
+      },
+      "core-detail": {
+        title: "Core Detail",
+        mermaid: 'flowchart TD\n  c["Rules"]:::module',
+      },
+    },
+  }, "<!-- MAP:overview -->");
+  assert.doesNotMatch(html, /<!-- MAP:|flowchart LR/);
+  assert.match(html, /<svg class="atlas-svg"/);
+  assert.match(html, /class="frame-rect"/);
+  assert.match(html, /class="frame-label"[^>]*>Core</);
+  assert.match(html, /class="edge accent" d="M [^"]+" marker-end="url\(#map-arrow-step\)"/);
+  assert.match(html, /class="edge dashed" d="M [^"]+"/);
+  assert.match(html, /class="map-edge-pill accent"/);
+  assert.match(html, /data-inspector="overview" data-node="b" data-opens="core-detail"/);
+  assert.match(html, /class="box map-stack"/);
+  assert.match(html, /data-map-layer="core-detail"[^>]* hidden/);
+  assert.match(html, /aria-label="Map breadcrumb"[\s\S]*aria-current="page">System Overview/);
+  assert.match(html, /Numbers follow the main path/);
+});
+
+test("Markdown maps include section inspectors and follow relative Opens links", () => {
+  const html = compileMapFixture({
+    maps: { overview: { page: "system.md" } },
+    inspectors: { overview: { db: { title: "Storage override" } } },
+  }, "<!-- MAP:overview -->");
+  const inspectors = JSON.parse(/^const INSPECTORS = (.+);$/m.exec(html)[1]);
+  assert.equal(inspectors.overview.writer.body, "The person using the service.");
+  assert.match(inspectors.overview.api.body, /Its routes take a request/);
+  assert.deepEqual(inspectors.overview.api.refs, ["services/api"]);
+  assert.deepEqual(inspectors.overview.db, { title: "Storage override" });
+  assert.equal(inspectors.api.routes.body, "One route today, `publish`.");
+  assert.match(html, /data-inspector="overview" data-node="api" data-opens="api"/);
+});

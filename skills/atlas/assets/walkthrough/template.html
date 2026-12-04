@@ -12,11 +12,17 @@
 </head>
 <body>
 
-<!-- Shared arrowhead for callout leader lines -->
+<!-- Arrowheads shared by callouts and diagrams -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <marker id="co-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
       <path class="co-head" d="M 0 1 L 10 5 L 0 9 z" />
+    </marker>
+    <marker id="map-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path class="map-arrowhead" d="M 0 0 L 10 5 L 0 10 z" />
+    </marker>
+    <marker id="map-arrow-step" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path class="map-arrowhead accent" d="M 0 0 L 10 5 L 0 10 z" />
     </marker>
   </defs>
 </svg>
@@ -26,9 +32,7 @@
     <div class="brand">
       <span class="brand-title"><!-- SLOT:BRAND_TITLE --></span><!-- SLOT:BRAND_META -->
     </div>
-    <nav class="topnav" aria-label="Walkthrough sections">
-<!-- SLOT:NAV_BUTTONS -->
-    </nav>
+<!-- SLOT:TOPNAV -->
     <button type="button" class="theme-btn" id="themeBtn">Dark theme</button>
   </div>
 </header>
