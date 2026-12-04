@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Topic Name — Interactive Walkthrough</title>
+<title>Topic Name: Interactive Walkthrough</title>
 <style>
   :root {
+    color-scheme: light;
     --bg: #fafafa;
     --surface: #ffffff;
     --surface-2: #f4f4f5;
@@ -17,6 +18,7 @@
     --accent: #0f766e;
     --accent-soft: #f0fdfa;
     --accent-border: #99f6e4;
+    --on-accent: #ffffff;
     --blue: #1d4ed8;
     --blue-soft: #eff6ff;
     --blue-border: #bfdbfe;
@@ -37,6 +39,7 @@
   }
 
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #0f1115;
     --surface: #171a21;
     --surface-2: #1f242e;
@@ -48,6 +51,7 @@
     --accent: #2dd4bf;
     --accent-soft: #102a29;
     --accent-border: #115e59;
+    --on-accent: #0f1115;
     --blue: #60a5fa;
     --blue-soft: #14223b;
     --blue-border: #1e40af;
@@ -157,9 +161,9 @@
     border-color: var(--accent-border);
     font-weight: 600;
   }
-  .nav-btn:focus-visible,
   button:focus-visible,
-  select:focus-visible {
+  select:focus-visible,
+  video:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
@@ -182,6 +186,26 @@
   .pill.violet { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-border); }
   .pill.rose { background: var(--rose-soft); color: var(--rose); border-color: var(--rose-border); }
 
+  /* "Related part" jump: a pill-shaped button that opens a diagram node */
+  .jump {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    cursor: pointer;
+    text-align: left;
+  }
+  .jump:hover { border-color: var(--accent); }
+
   .rail-foot {
     margin-top: auto;
     padding-top: 12px;
@@ -189,6 +213,11 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  .rail-note {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
   }
   .theme-btn {
     appearance: none;
@@ -346,7 +375,7 @@
     color: var(--ink-2);
   }
   .inspector-list li { margin-bottom: 4px; }
-  .inspector-paths {
+  .inspector-refs {
     border-top: 1px solid var(--border);
     padding-top: 10px;
     font-size: 11.5px;
@@ -355,7 +384,7 @@
     flex-direction: column;
     gap: 4px;
   }
-  .inspector-paths code {
+  .inspector-refs code {
     font-size: 11px;
     word-break: break-all;
   }
@@ -426,6 +455,235 @@
     font-family: var(--sans);
   }
 
+  /* Annotated image: SVG callouts over the image, numbered legend beside it */
+  .co-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+    gap: 16px;
+    align-items: start;
+  }
+  .co-frame {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .co-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .co-frame svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .co-box {
+    fill: var(--accent);
+    fill-opacity: 0.06;
+    stroke: var(--accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+    transition: opacity 120ms ease, stroke-width 120ms ease, fill-opacity 120ms ease;
+  }
+  .co-arrow {
+    stroke: var(--accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    transition: opacity 120ms ease;
+  }
+  .co-head { fill: var(--accent); }
+  .co-badge {
+    appearance: none;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid var(--surface);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 700 11px/1 var(--sans);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .co-figure.has-lit .co-region:not(.is-lit),
+  .co-figure.has-lit .co-badge:not(.is-lit) { opacity: 0.35; }
+  .co-figure.has-lit .co-legend li:not(.is-lit) { opacity: 0.55; }
+  .co-region.is-lit .co-box { stroke-width: 3; fill-opacity: 0.14; }
+  .co-badge.is-lit { transform: translate(-50%, -50%) scale(1.15); }
+
+  .co-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .co-legend li {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    transition: opacity 120ms ease, border-color 120ms ease;
+  }
+  .co-legend li.is-lit { border-color: var(--accent); }
+  .co-item {
+    appearance: none;
+    border: none;
+    background: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .co-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 700 11px/22px var(--sans);
+    text-align: center;
+  }
+  .co-text { display: flex; flex-direction: column; min-width: 0; }
+  .co-label { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .co-note { font-size: 12.5px; color: var(--ink-2); }
+  .co-legend .jump { margin-left: 30px; }
+
+  /* Video: player, live caption strip, chapter pills */
+  .vid { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .vid video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    background: #000;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .vid-caption {
+    margin: 0;
+    min-height: calc(2 * 1.45em + 16px);
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .vid-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .chapters { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .chapter, .cc-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .chapter .t { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-right: 6px; }
+  .chapter[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .chapter[aria-current="true"] .t { color: var(--accent); }
+  .cc-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .vid-missing {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--rose);
+  }
+
+  /* Step sequence */
+  .stepper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .step-head {
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .step-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .step-count { font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .step-nav { display: flex; gap: 6px; }
+  .step-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 550;
+    cursor: pointer;
+  }
+  .step-btn:hover:not(:disabled) { border-color: var(--border-strong); }
+  .step-btn:disabled { opacity: 0.45; cursor: default; }
+  .step-dots { display: flex; gap: 4px; }
+  .step-dot {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 18px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    position: relative;
+  }
+  .step-dot::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border);
+  }
+  .step-dot.done::before { background: var(--accent-border); }
+  .step-dot[aria-current="step"]::before { background: var(--accent); }
+  .step-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .step-title { margin: 0; font-size: 18px; }
+  .step-caption { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 78ch; }
+  .step-body .jump { align-self: flex-start; }
+
   /* Tables */
   .table-wrap {
     overflow-x: auto;
@@ -483,7 +741,7 @@
   .panel ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); }
   .panel li { margin-bottom: 4px; }
 
-  /* Evidence / Screenshot Grid */
+  /* Evidence grid */
   .shot-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -510,6 +768,7 @@
     aspect-ratio: 16 / 10;
     overflow: hidden;
     border-bottom: 1px solid var(--border);
+    position: relative;
   }
   .shot-trigger img {
     width: 100%;
@@ -520,6 +779,26 @@
     transition: transform 180ms ease;
   }
   .shot-trigger:hover img { transform: scale(1.02); }
+  .shot-trigger.is-video { cursor: pointer; }
+  .play-mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 52px;
+    height: 52px;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    background: rgba(12, 14, 18, 0.72);
+    display: grid;
+    place-items: center;
+  }
+  .play-mark::after {
+    content: "";
+    margin-left: 4px;
+    border-left: 16px solid #ffffff;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+  }
   .shot-meta {
     padding: 10px 12px 12px;
     display: flex;
@@ -567,7 +846,7 @@
     border-color: var(--ink);
   }
 
-  /* State machine selector */
+  /* Phase selector */
   .sm-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -624,7 +903,7 @@
     border-bottom: 1px solid var(--border);
     gap: 12px;
   }
-  .lightbox-title { font-weight: 600; font-size: 13.5px; }
+  .lightbox-title { font-weight: 600; font-size: 13.5px; min-width: 0; }
   .lightbox-close {
     appearance: none;
     border: 1px solid var(--border);
@@ -634,20 +913,24 @@
     border-radius: 6px;
     font-size: 12px;
     cursor: pointer;
+    flex: none;
   }
-  .lightbox-img-wrap {
+  .lightbox-body {
     overflow: auto;
     background: var(--bg);
-    display: flex;
-    justify-content: center;
     padding: 12px;
+    min-height: 0;
   }
-  .lightbox-img-wrap img {
+  .lightbox-body > img {
+    display: block;
+    margin: 0 auto;
     max-width: 100%;
     height: auto;
     border-radius: 6px;
     border: 1px solid var(--border);
   }
+  /* Room under the player for its caption strip and chapters. */
+  .lightbox-body .vid video { max-height: calc(92vh - 260px); }
   .lightbox-cap {
     padding: 10px 14px;
     border-top: 1px solid var(--border);
@@ -656,15 +939,17 @@
   }
 
   @media (max-width: 1080px) {
-    .atlas-stage { grid-template-columns: 1fr; }
+    .atlas-stage, .co-figure { grid-template-columns: minmax(0, 1fr); }
     .inspector { position: static; min-height: auto; }
   }
   @media (max-width: 820px) {
-    .shell { grid-template-columns: 1fr; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
     .rail { display: none; }
     .mobile-bar { display: flex; }
     .main { padding: 18px 16px 48px; }
-    .grid-2, .shot-grid { grid-template-columns: 1fr; }
+    .grid-2, .shot-grid { grid-template-columns: minmax(0, 1fr); }
+    .step-body { padding: 12px; }
+    .lightbox { padding: 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; }
@@ -673,10 +958,20 @@
 </head>
 <body>
 
+<!-- Shared arrowhead for callout leader lines -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="co-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path class="co-head" d="M 0 1 L 10 5 L 0 9 z" />
+    </marker>
+  </defs>
+</svg>
+
 <div class="mobile-bar">
   <select id="mobileNav" class="mobile-select" aria-label="Walkthrough section">
     <option value="overview">Overview</option>
-    <option value="machines">State Machines</option>
+    <option value="steps">Walkthrough</option>
+    <option value="machines">Phases</option>
     <option value="decisions">Open Decisions</option>
     <option value="evidence">Evidence</option>
   </select>
@@ -695,14 +990,17 @@
       <div class="nav-label">Structure</div>
       <button type="button" class="nav-btn" data-view="overview" aria-current="page">
         <span>Overview</span>
-        <span class="pill accent">Current</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="steps">
+        <span>Walkthrough</span>
+        <span class="pill accent" data-count="steps"></span>
       </button>
     </div>
 
     <div class="nav-group">
       <div class="nav-label">Behavior &amp; Next</div>
       <button type="button" class="nav-btn" data-view="machines">
-        <span>State Machines</span>
+        <span>Phases</span>
         <span class="pill">2</span>
       </button>
       <button type="button" class="nav-btn" data-view="decisions">
@@ -711,26 +1009,24 @@
       </button>
       <button type="button" class="nav-btn" data-view="evidence">
         <span>Evidence</span>
-        <span class="pill">2</span>
+        <span class="pill" data-count="evidence"></span>
       </button>
     </div>
 
     <div class="rail-foot">
       <button type="button" class="theme-btn" id="themeBtn">Dark theme</button>
-      <div style="font-size:12px;color:var(--muted);line-height:1.4;">
-        Offline HTML &middot; No external assets
-      </div>
+      <div class="rail-note">Offline HTML &middot; No external assets</div>
     </div>
   </aside>
 
   <main class="main">
 
-    <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+    <!-- ==================== OVERVIEW ==================== -->
     <section id="view-overview" class="view active">
       <div class="view-header">
         <h1>Topic Title: Main Point in One Line</h1>
         <p class="lead">
-          State what changed or what this system does, in plain words, so the reader gets the main point without a click.
+          State what this process or system does, or what changed, in plain words, so the reader gets the main point without a click.
         </p>
       </div>
 
@@ -740,7 +1036,7 @@
             <strong>Top-Down Map</strong>
             <span>4 parts &middot; 2 boundaries</span>
           </div>
-          <svg class="atlas-svg" viewBox="0 0 700 260" role="img" aria-label="Top-down system map">
+          <svg class="atlas-svg" viewBox="0 0 700 260" role="img" aria-label="Top-down map of the process">
             <defs>
               <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
@@ -751,42 +1047,42 @@
             </defs>
 
             <rect class="frame-rect" x="14" y="14" width="430" height="232" />
-            <text class="frame-label" x="28" y="34">Primary Boundary</text>
+            <text class="frame-label" x="28" y="34">Working Area</text>
 
             <rect class="frame-rect" x="466" y="14" width="220" height="232" />
-            <text class="frame-label" x="480" y="34">Downstream Boundary</text>
+            <text class="frame-label" x="480" y="34">Hand-off</text>
 
             <path class="edge accent" d="M 196 102 L 254 102" marker-end="url(#arr-accent)" />
-            <text class="edge-label" x="200" y="94">validates</text>
+            <text class="edge-label" x="202" y="94">checks</text>
 
             <path class="edge" d="M 426 102 L 486 102" marker-end="url(#arr)" />
-            <text class="edge-label" x="434" y="94">publishes</text>
+            <text class="edge-label" x="434" y="94">delivers</text>
 
             <path class="edge dashed" d="M 340 134 L 340 170" marker-end="url(#arr)" />
-            <text class="edge-label" x="348" y="156">reads</text>
+            <text class="edge-label" x="348" y="156">files</text>
 
             <g class="node-g kind-accent selected" data-inspector="ov" data-node="entry" role="button" tabindex="0" aria-pressed="true">
               <rect class="box" x="28" y="68" width="168" height="66" />
-              <text class="node-title" x="40" y="92">Entry Point</text>
-              <text class="node-sub" x="40" y="110">Accepts input &amp; auth</text>
+              <text class="node-title" x="40" y="92">Intake</text>
+              <text class="node-sub" x="40" y="110">Receives new items</text>
             </g>
 
             <g class="node-g kind-blue" data-inspector="ov" data-node="core" role="button" tabindex="0" aria-pressed="false">
               <rect class="box" x="254" y="68" width="172" height="66" />
-              <text class="node-title" x="266" y="92">Core Coordinator</text>
-              <text class="node-sub" x="266" y="110">Applies domain rules</text>
+              <text class="node-title" x="266" y="92">Core Step</text>
+              <text class="node-sub" x="266" y="110">Applies the checklist</text>
             </g>
 
             <g class="node-g" data-inspector="ov" data-node="store" role="button" tabindex="0" aria-pressed="false">
               <rect class="box" x="254" y="170" width="172" height="60" />
-              <text class="node-title" x="266" y="194">State Store</text>
-              <text class="node-sub" x="266" y="212">Durable records</text>
+              <text class="node-title" x="266" y="194">Archive</text>
+              <text class="node-sub" x="266" y="212">Every version kept</text>
             </g>
 
             <g class="node-g kind-violet" data-inspector="ov" data-node="output" role="button" tabindex="0" aria-pressed="false">
               <rect class="box" x="486" y="68" width="184" height="66" />
-              <text class="node-title" x="498" y="92">Published Artifact</text>
-              <text class="node-sub" x="498" y="110">Immutable snapshot</text>
+              <text class="node-title" x="498" y="92">Delivered Result</text>
+              <text class="node-sub" x="498" y="110">Fixed once sent</text>
             </g>
           </svg>
         </div>
@@ -795,28 +1091,52 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: STATE MACHINES ==================== -->
-    <section id="view-machines" class="view">
+    <!-- ==================== WALKTHROUGH (STEP SEQUENCE) ==================== -->
+    <section id="view-steps" class="view">
       <div class="view-header">
-        <h1>State Machines</h1>
+        <h1>One Item, Start to Finish</h1>
         <p class="lead">
-          Each lifecycle as it behaves now, with its guards and failure exits.
+          Follow a single item through the process in the order it happens.
         </p>
       </div>
 
-      <div class="sm-tabs" role="tablist" aria-label="State machines">
-        <button type="button" class="sm-tab" role="tab" id="tab-sm1" aria-controls="sm-primary" data-sm="primary" aria-selected="true">1. Primary Lifecycle</button>
-        <button type="button" class="sm-tab" role="tab" id="tab-sm2" aria-controls="sm-release" data-sm="release" aria-selected="false">2. Release Lifecycle</button>
+      <div class="stepper" aria-roledescription="step sequence">
+        <div class="step-head">
+          <div class="step-head-row">
+            <span class="step-count" id="stepCount" aria-live="polite"></span>
+            <div class="step-nav">
+              <button type="button" class="step-btn" id="stepPrev" aria-keyshortcuts="ArrowLeft" title="Previous step (Left arrow)">Previous</button>
+              <button type="button" class="step-btn" id="stepNext" aria-keyshortcuts="ArrowRight" title="Next step (Right arrow)">Next</button>
+            </div>
+          </div>
+          <div class="step-dots" id="stepDots" role="group" aria-label="Steps"></div>
+        </div>
+        <div class="step-body" id="stepBody"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASES ==================== -->
+    <section id="view-machines" class="view">
+      <div class="view-header">
+        <h1>Phases</h1>
+        <p class="lead">
+          Each lifecycle as it behaves now, with its checks and exits.
+        </p>
+      </div>
+
+      <div class="sm-tabs" role="tablist" aria-label="Phases">
+        <button type="button" class="sm-tab" role="tab" id="tab-sm1" aria-controls="sm-primary" data-sm="primary" aria-selected="true">1. Item Lifecycle</button>
+        <button type="button" class="sm-tab" role="tab" id="tab-sm2" aria-controls="sm-release" data-sm="release" aria-selected="false">2. Edition Lifecycle</button>
       </div>
 
       <div class="sm-pane" id="sm-primary" role="tabpanel" aria-labelledby="tab-sm1">
         <div class="atlas-stage">
           <div class="diagram-card">
             <div class="diagram-caption">
-              <strong>Primary Lifecycle</strong>
+              <strong>Item Lifecycle</strong>
               <span>4 states</span>
             </div>
-            <svg class="atlas-svg" viewBox="0 0 700 220" role="img" aria-label="Primary lifecycle state machine">
+            <svg class="atlas-svg" viewBox="0 0 700 220" role="img" aria-label="Item lifecycle">
               <defs>
                 <marker id="arr-sm1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
@@ -825,29 +1145,29 @@
               <path class="edge" d="M 184 72 L 254 72" marker-end="url(#arr-sm1)" />
               <text class="edge-label" x="192" y="64">submit</text>
               <path class="edge accent" d="M 424 72 L 494 72" marker-end="url(#arr-sm1)" />
-              <text class="edge-label" x="434" y="64">approve</text>
+              <text class="edge-label" x="434" y="64">accept</text>
               <path class="edge dashed" d="M 339 106 L 339 144" marker-end="url(#arr-sm1)" />
-              <text class="edge-label" x="348" y="130">reject</text>
+              <text class="edge-label" x="348" y="130">return</text>
 
               <g class="node-g selected" data-inspector="sm1" data-node="draft" role="button" tabindex="0" aria-pressed="true">
                 <rect class="box" x="18" y="40" width="166" height="64" />
                 <text class="node-title" x="30" y="64">Draft</text>
-                <text class="node-sub" x="30" y="82">Editable locally</text>
+                <text class="node-sub" x="30" y="82">Still being shaped</text>
               </g>
               <g class="node-g kind-amber" data-inspector="sm1" data-node="pending" role="button" tabindex="0" aria-pressed="false">
                 <rect class="box" x="254" y="40" width="170" height="64" />
-                <text class="node-title" x="266" y="64">Pending</text>
-                <text class="node-sub" x="266" y="82">Awaiting check</text>
+                <text class="node-title" x="266" y="64">In Review</text>
+                <text class="node-sub" x="266" y="82">Checked by a reviewer</text>
               </g>
               <g class="node-g kind-accent" data-inspector="sm1" data-node="active" role="button" tabindex="0" aria-pressed="false">
                 <rect class="box" x="494" y="40" width="180" height="64" />
-                <text class="node-title" x="506" y="64">Active</text>
-                <text class="node-sub" x="506" y="82">Live to readers</text>
+                <text class="node-title" x="506" y="64">Accepted</text>
+                <text class="node-sub" x="506" y="82">Ready to hand off</text>
               </g>
               <g class="node-g kind-rose" data-inspector="sm1" data-node="failed" role="button" tabindex="0" aria-pressed="false">
                 <rect class="box" x="254" y="144" width="170" height="60" />
-                <text class="node-title" x="266" y="168">Rejected</text>
-                <text class="node-sub" x="266" y="186">Returns reason</text>
+                <text class="node-title" x="266" y="168">Returned</text>
+                <text class="node-sub" x="266" y="186">Comes back with notes</text>
               </g>
             </svg>
           </div>
@@ -859,34 +1179,34 @@
         <div class="atlas-stage">
           <div class="diagram-card">
             <div class="diagram-caption">
-              <strong>Release Lifecycle</strong>
+              <strong>Edition Lifecycle</strong>
               <span>3 states</span>
             </div>
-            <svg class="atlas-svg" viewBox="0 0 700 180" role="img" aria-label="Release lifecycle state machine">
+            <svg class="atlas-svg" viewBox="0 0 700 180" role="img" aria-label="Edition lifecycle">
               <defs>
                 <marker id="arr-sm2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--violet)" />
                 </marker>
               </defs>
               <path class="edge violet" d="M 192 86 L 260 86" marker-end="url(#arr-sm2)" />
-              <text class="edge-label" x="200" y="78">freeze v1</text>
+              <text class="edge-label" x="200" y="78">fix edition 1</text>
               <path class="edge violet" d="M 436 86 L 504 86" marker-end="url(#arr-sm2)" />
-              <text class="edge-label" x="444" y="78">republish</text>
+              <text class="edge-label" x="444" y="78">reissue</text>
 
               <g class="node-g kind-accent selected" data-inspector="sm2" data-node="source" role="button" tabindex="0" aria-pressed="true">
                 <rect class="box" x="18" y="54" width="174" height="64" />
-                <text class="node-title" x="30" y="78">Working Source</text>
-                <text class="node-sub" x="30" y="96">Mutable state</text>
+                <text class="node-title" x="30" y="78">Working Copy</text>
+                <text class="node-sub" x="30" y="96">Open to changes</text>
               </g>
               <g class="node-g kind-violet" data-inspector="sm2" data-node="v1" role="button" tabindex="0" aria-pressed="false">
                 <rect class="box" x="260" y="54" width="176" height="64" />
-                <text class="node-title" x="272" y="78">Snapshot v1</text>
-                <text class="node-sub" x="272" y="96">Immutable copy</text>
+                <text class="node-title" x="272" y="78">Edition 1</text>
+                <text class="node-sub" x="272" y="96">Fixed copy</text>
               </g>
               <g class="node-g kind-violet" data-inspector="sm2" data-node="v2" role="button" tabindex="0" aria-pressed="false">
                 <rect class="box" x="504" y="54" width="176" height="64" />
-                <text class="node-title" x="516" y="78">Snapshot v2</text>
-                <text class="node-sub" x="516" y="96">v1 stays intact</text>
+                <text class="node-title" x="516" y="78">Edition 2</text>
+                <text class="node-sub" x="516" y="96">Edition 1 stays intact</text>
               </g>
             </svg>
           </div>
@@ -895,30 +1215,30 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: OPEN DECISIONS ==================== -->
+    <!-- ==================== OPEN DECISIONS ==================== -->
     <section id="view-decisions" class="view">
       <div class="view-header">
         <h1>Current vs. Proposed &amp; Open Calls</h1>
         <p class="lead">
-          What ships today beside the open tradeoffs that need a call.
+          How it works today beside the open tradeoffs that need a call.
         </p>
       </div>
 
       <div class="grid-2">
         <div class="panel highlight">
           <h2>Today</h2>
-          <p><span class="pill accent">Shipped</span></p>
+          <p><span class="pill accent">In place</span></p>
           <ul>
-            <li>Describe what currently runs and what constraints it holds.</li>
-            <li>Name the concrete boundary or limit that motivates the next change.</li>
+            <li>Describe how it currently works and what limits it holds to.</li>
+            <li>Name the concrete limit that motivates the next change.</li>
           </ul>
         </div>
         <div class="panel decision">
           <h2>Proposed</h2>
           <p><span class="pill amber">Open</span></p>
           <ul>
-            <li>Describe the proposed change and what it unlocks.</li>
-            <li>Call out any migration cost, rollback path, or compatibility limit.</li>
+            <li>Describe the proposed change and what it makes possible.</li>
+            <li>Call out what moving over costs, how to go back, and what stays incompatible.</li>
           </ul>
         </div>
       </div>
@@ -935,35 +1255,30 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>1. Example product or architecture call</strong><br/><span class="pill amber">Needs call</span></td>
+              <td><strong>1. Example structural call</strong><br/><span class="pill amber">Needs call</span></td>
               <td>State the recommended option and why it wins on the project's constraints.</td>
               <td>State the main alternative and the concrete cost or benefit it trades off.</td>
             </tr>
             <tr>
-              <td><strong>2. Example rollout sequencing call</strong><br/><span class="pill accent">Ready</span></td>
-              <td>Ship the isolated baseline first, then layer the follow-up on a clean branch.</td>
-              <td>Hold the baseline until the follow-up lands — fewer releases, larger blast radius.</td>
+              <td><strong>2. Example sequencing call</strong><br/><span class="pill accent">Ready</span></td>
+              <td>Do the self-contained part first, then layer the follow-up on top.</td>
+              <td>Hold everything for one combined change: fewer hand-offs, more to undo if it goes wrong.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- ==================== VIEW 4: EVIDENCE ==================== -->
+    <!-- ==================== EVIDENCE ==================== -->
     <section id="view-evidence" class="view">
       <div class="view-header">
         <h1>Captures &amp; Verification</h1>
         <p class="lead">
-          Screenshots or diagrams captured from the running system, grouped by area.
+          Images, annotated captures and recordings of the real thing, grouped by area.
         </p>
       </div>
 
-      <div class="filter-bar" role="group" aria-label="Filter evidence">
-        <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All (2)</button>
-        <button type="button" class="filter-btn" data-filter="core" aria-pressed="false">Core (1)</button>
-        <button type="button" class="filter-btn" data-filter="release" aria-pressed="false">Release (1)</button>
-      </div>
-
+      <div class="filter-bar" id="filterBar" role="group" aria-label="Filter evidence"></div>
       <div class="shot-grid" id="galleryGrid"></div>
     </section>
 
@@ -977,7 +1292,7 @@
       <span class="lightbox-title" id="lbTitle"></span>
       <button type="button" class="lightbox-close" id="lbClose">Close (Esc)</button>
     </div>
-    <div class="lightbox-img-wrap" id="lbImgWrap"></div>
+    <div class="lightbox-body" id="lbBody"></div>
     <div class="lightbox-cap" id="lbCap"></div>
   </div>
 </div>
@@ -987,145 +1302,267 @@ const esc = (str) => String(str)
   .replace(/&/g, "&amp;")
   .replace(/</g, "&lt;")
   .replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;");
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&#39;");
 
+// ---------------------------------------------------------------------------
+// DATA: replace everything in this block with the topic's content.
+// ---------------------------------------------------------------------------
+
+// Inspector text per diagram node: INSPECTORS[group][node]. `refs` lists where
+// a reader can check the claim (a document, a section, a file); `paths` is
+// accepted as a synonym.
 const INSPECTORS = {
   ov: {
     entry: {
       kicker: "Boundary · Input",
       pill: ["accent", "Current"],
-      title: "Entry Point",
-      body: "Validates incoming requests and authenticates the caller before handing off to the coordinator.",
+      title: "Intake",
+      body: "Receives each new item and records who sent it and when, before anything else touches it.",
       bullets: [
-        "Rejects malformed payloads at the boundary with a structured reason.",
-        "Passes normalized context, such as <actor> and <scope>, downstream."
+        "Turns away incomplete items at the door, with the reason.",
+        "Passes the item on with its context, such as <owner> and <deadline>."
       ],
-      paths: ["src/entry/handler.ts"]
+      refs: ["Intake guidelines, section 2"]
     },
     core: {
-      kicker: "Domain Logic",
-      pill: ["blue", "Coordinator"],
-      title: "Core Coordinator",
-      body: "Applies the domain rules and orchestrates durable writes without coupling to transport details.",
+      kicker: "Main Work",
+      pill: ["blue", "Checklist"],
+      title: "Core Step",
+      body: "Applies the checklist to every item the same way, whoever does the work.",
       bullets: [
-        "Keeps state transitions deterministic across callers.",
-        "Publishes downstream events only after the durable write commits."
+        "Same input, same outcome, regardless of who reviews it.",
+        "Hands the item off only after its record is filed."
       ],
-      paths: ["src/core/coordinator.ts"]
+      refs: ["Review checklist"]
     },
     store: {
-      kicker: "Persistence",
-      pill: ["", "Durable"],
-      title: "State Store",
-      body: "Holds the authoritative records and enforces uniqueness constraints.",
+      kicker: "Records",
+      pill: ["", "Kept"],
+      title: "Archive",
+      body: "Keeps every version of every item, so any earlier state can be looked up.",
       bullets: [
-        "Supports idempotent retries via natural keys.",
-        "Separates working state from frozen release snapshots."
+        "Filing the same item twice keeps one record.",
+        "Working copies and delivered editions are kept apart."
       ],
-      paths: ["src/store/schema.ts"]
+      refs: ["Records policy"]
     },
     output: {
-      kicker: "Downstream",
-      pill: ["violet", "Immutable"],
-      title: "Published Artifact",
-      body: "Materializes an immutable copy so live edits never mutate an active release.",
+      kicker: "Hand-off",
+      pill: ["violet", "Fixed"],
+      title: "Delivered Result",
+      body: "A fixed copy of the item as it was handed off; later edits never change it.",
       bullets: [
-        "Serves readers from frozen content and copied assets.",
-        "Republishing creates a new version instead of overwriting in place."
+        "Recipients always get the copy that was sent.",
+        "Sending again makes a new edition instead of overwriting the old one."
       ],
-      paths: ["src/output/snapshot.ts"]
+      refs: ["Delivery checklist"]
     }
   },
   sm1: {
     draft: {
-      kicker: "Initial State",
-      pill: ["", "Editable"],
+      kicker: "Starting State",
+      pill: ["", "Open"],
       title: "Draft",
-      body: "Changes accumulate in a working copy without affecting active readers.",
-      bullets: ["Transitions to Pending on submit."],
-      paths: ["src/lifecycle/primary.ts"]
+      body: "The item is still being shaped; nobody downstream sees it yet.",
+      bullets: ["Moves to In Review on submit."],
+      refs: ["Item lifecycle"]
     },
     pending: {
-      kicker: "In Review",
-      pill: ["amber", "Guarded"],
-      title: "Pending",
-      body: "Runs validation checks before promotion.",
-      bullets: ["Approves into Active or rejects with a specific failure code."],
-      paths: ["src/lifecycle/primary.ts"]
+      kicker: "Under Review",
+      pill: ["amber", "Checked"],
+      title: "In Review",
+      body: "A reviewer runs the checklist before the item moves on.",
+      bullets: ["Ends Accepted, or Returned with specific notes."],
+      refs: ["Item lifecycle"]
     },
     active: {
-      kicker: "Live",
-      pill: ["accent", "Published"],
-      title: "Active",
-      body: "Visible to all callers and synced to downstream consumers.",
-      bullets: ["Audited with an inverse receipt for rollback."],
-      paths: ["src/lifecycle/primary.ts"]
+      kicker: "Done",
+      pill: ["accent", "Accepted"],
+      title: "Accepted",
+      body: "Passed review and ready for hand-off.",
+      bullets: ["The review notes stay attached for later reference."],
+      refs: ["Item lifecycle"]
     },
     failed: {
-      kicker: "Error Exit",
-      pill: ["rose", "Blocked"],
-      title: "Rejected",
-      body: "Stops promotion without partial writes and returns the failing check.",
-      bullets: ["Caller stays on Draft and can retry after fixing the cause."],
-      paths: ["src/lifecycle/primary.ts"]
+      kicker: "Exit",
+      pill: ["rose", "Returned"],
+      title: "Returned",
+      body: "Sent back with the failing checks named, nothing half-applied.",
+      bullets: ["The author revises the Draft and submits again."],
+      refs: ["Item lifecycle"]
     }
   },
   sm2: {
     source: {
-      kicker: "Authoring",
-      pill: ["accent", "Mutable"],
-      title: "Working Source",
-      body: "Editable source state; changes here never retroactively alter frozen snapshots.",
-      bullets: ["Publishes into Snapshot v1 on freeze."],
-      paths: ["src/output/snapshot.ts"]
+      kicker: "Working",
+      pill: ["accent", "Open"],
+      title: "Working Copy",
+      body: "The copy people edit; changes here never reach an edition already sent.",
+      bullets: ["Becomes Edition 1 when fixed."],
+      refs: ["Edition policy"]
     },
     v1: {
-      kicker: "Frozen",
-      pill: ["violet", "Immutable"],
-      title: "Snapshot v1",
-      body: "First immutable release copy.",
-      bullets: ["Pinned consumers remain on v1 even after v2 publishes."],
-      paths: ["src/output/snapshot.ts"]
+      kicker: "Fixed",
+      pill: ["violet", "Fixed"],
+      title: "Edition 1",
+      body: "The first fixed copy.",
+      bullets: ["Anyone holding Edition 1 keeps it after Edition 2 is issued."],
+      refs: ["Edition policy"]
     },
     v2: {
       kicker: "Latest",
-      pill: ["violet", "Immutable"],
-      title: "Snapshot v2",
-      body: "New release copy; new links resolve here while v1 stays untouched.",
-      bullets: ["Rollback points the active alias back to v1."],
-      paths: ["src/output/snapshot.ts"]
+      pill: ["violet", "Fixed"],
+      title: "Edition 2",
+      body: "The newest copy; new requests get this one while Edition 1 stays untouched.",
+      bullets: ["Going back means pointing new requests at Edition 1 again."],
+      refs: ["Edition policy"]
     }
   }
 };
 
-// Replace data-URI placeholders with relative paths like "images/capture-1.png"
+// Placeholder captures. Replace with relative paths such as "images/step-1.png";
+// keep each shot's width/height equal to the image's pixel size, since region
+// bounds are in those pixels.
 const placeholderImg = (label, tone) =>
   "data:image/svg+xml;utf8," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">` +
     `<rect width="800" height="500" fill="${tone}"/>` +
-    `<rect x="40" y="40" width="720" height="420" rx="12" fill="#ffffff" stroke="#d4d4d8" stroke-width="2"/>` +
-    `<text x="400" y="255" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="24" font-weight="600" fill="#18181b">${label}</text>` +
+    `<rect width="800" height="56" fill="#ffffff" stroke="#d4d4d8"/>` +
+    `<rect x="24" y="18" width="120" height="20" rx="4" fill="#e4e4e7"/>` +
+    `<rect x="640" y="14" width="136" height="28" rx="6" fill="#0f766e"/>` +
+    `<rect x="24" y="80" width="220" height="396" rx="10" fill="#ffffff" stroke="#d4d4d8"/>` +
+    [0, 1, 2, 3, 4].map(i => `<rect x="40" y="${100 + i * 56}" width="188" height="40" rx="6" fill="#f4f4f5"/>`).join("") +
+    `<rect x="268" y="80" width="508" height="396" rx="10" fill="#ffffff" stroke="#d4d4d8"/>` +
+    `<text x="522" y="250" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="20" font-weight="600" fill="#18181b">${label}</text>` +
+    `<text x="522" y="280" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="14" fill="#52525b">Placeholder: replace with a real capture</text>` +
     `</svg>`
   );
 
+// A 12-second blank clip so the player, chapters and captions work offline.
+// Replace with a relative path such as "videos/walkthrough.mp4".
+const PLACEHOLDER_VIDEO = "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAARDbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAALuAAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAA210cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAALuAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAKAAAABkAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAC7gAABAAAABAAAAAALlbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAADAABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAACkG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAlBzdGJsAAAAxHN0c2QAAAAAAAAAAQAAALRhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAKAAZABIAAAASAAAAAAAAAABFUxhdmM2My4yNC4xMDAgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAOmF2Y0MBZAAM/+EAG2dkAAysdhEKP+fARAAAAwAEAAADABA8UKYRgAEACGjoQ4E0TITA/fj4AAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAM+AAAAAAAAABhzdHRzAAAAAAAAAAEAAAAYAAAgAAAAAChzdHNzAAAAAAAAAAYAAAABAAAABQAAAAkAAAANAAAAEQAAABUAAACgY3R0cwAAAAAAAAASAAAAAQAAQAAAAAABAACAAAAAAAIAACAAAAAAAQAAQAAAAAABAACAAAAAAAIAACAAAAAAAQAAQAAAAAABAACAAAAAAAIAACAAAAAAAQAAQAAAAAABAACAAAAAAAIAACAAAAAAAQAAQAAAAAABAACAAAAAAAIAACAAAAAAAQAAQAAAAAABAACAAAAAAAIAACAAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAAYAAAAAQAAAHRzdHN6AAAAAAAAAAAAAAAYAAAC4wAAAA8AAAAOAAAADgAAADEAAAAPAAAADgAAAA4AAAAyAAAADwAAAA4AAAAOAAAAMgAAAA8AAAAOAAAADgAAADIAAAAPAAAADgAAAA4AAAAyAAAADwAAAA4AAAAOAAAAFHN0Y28AAAAAAAAAAQAABHMAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYzLjE2LjEwMAAAAAhmcmVlAAAE5m1kYXQAAAKuBgX//6rcRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY1IHIzMjIyIGIzNTYwNWEgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDI1IC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MSByZWY9MTYgZGVibG9jaz0xOi0zOi0zIGFuYWx5c2U9MHgzOjB4MTMzIG1lPXVtaCBzdWJtZT0xMCBwc3k9MSBwc3lfcmQ9Mi4wMDowLjcwIG1peGVkX3JlZj0xIG1lX3JhbmdlPTI0IGNocm9tYV9tZT0xIHRyZWxsaXM9MiA4eDhkY3Q9MSBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0tNCB0aHJlYWRzPTMgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0zIGJfcHlyYW1pZD0yIGJfYWRhcHQ9MiBiX2JpYXM9MCBkaXJlY3Q9MyB3ZWlnaHRiPTEgb3Blbl9nb3A9MCB3ZWlnaHRwPTIga2V5aW50PTQga2V5aW50X21pbj0xIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NCByYz1jcmYgbWJ0cmVlPTEgY3JmPTQ1LjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjIwAIAAAAAtZYiBAAYzn/5tC8yxs7kn1EKJZCNOpCEAj6Ikr/ECTgrW9e8TADXAA6wllvSBAAAAC0GaCNsQVzn/AAOiAAAACkGeEE4grnP/CokAAAAKAZ4YmpBXOf8KiAAAAC1liICAAazn/p674FMBtap4BMy2QknitgLG6Ik+pzca997rEV4fAGxABkw7ZNsAAAALQZoI2xBXOf8AA6MAAAAKQZ4QTiCuc/8KiQAAAAoBnhiakFc5/wqJAAAALmWIgQAG85/+py/gUw7CgfgQV4pCSeK2AsboiVs8E5UQn3WJAw+ANiADJh2ybYAAAAALQZoI2xBXOf8AA6IAAAAKQZ4QTiCuc/8KiQAAAAoBnhiakFc5/wqIAAAALmWIgIABvOf+py/gUw7CgfgQV4pCSeK2AsboiVs8E5UQn3WJAw+ANiADJh2ybYAAAAALQZoI2xBXOf8AA6MAAAAKQZ4QTiCuc/8KiQAAAAoBnhiakFc5/wqJAAAALmWIgQAG85/+py/gUw7CgfgQV4pCSeK2AsboiVs8E5UQn3WJAw+ANiADJh2ybYAAAAALQZoI2xBXOf8AA6IAAAAKQZ4QTiCuc/8KiQAAAAoBnhiakFc5/wqIAAAALmWIgIABvOf+py/gUw7CgfgQV4pCSeK2AsboiVs8E5UQn3WJAw+ANiADJh2ybYAAAAALQZoI2xBXOf8AA6MAAAAKQZ4QTiC2c/8HzAAAAAoBnhiakFc5/wqJ";
+
+const SHOT_QUEUE = {
+  image: placeholderImg("Queue view", "#f4f4f5"),
+  width: 800,
+  height: 500,
+  title: "The intake queue",
+  regions: [
+    { id: "queue", label: "Waiting items", x: 24, y: 80, w: 220, h: 396, note: "Oldest first; each row shows who sent it and when." },
+    { id: "start", label: "Start review", x: 640, y: 14, w: 136, h: 28, note: "Claims the top item so nobody else picks it up.", arrow: [560, 150], map: { view: "machines", group: "sm1", node: "pending" } },
+    { id: "detail", label: "Item detail", x: 268, y: 80, w: 508, h: 396, note: "Everything the reviewer needs, on one screen." }
+  ]
+};
+
+const SHOT_CHECK = {
+  image: placeholderImg("Checklist view", "#eff6ff"),
+  width: 800,
+  height: 500,
+  title: "Running the checklist",
+  regions: [
+    { id: "list", label: "Checklist", x: 40, y: 100, w: 188, h: 152, note: "Each check passes, fails, or needs a note.", arrow: [400, 160] },
+    { id: "verdict", label: "Verdict", x: 640, y: 14, w: 136, h: 28, note: "Accept or return; returning asks for the reason.", map: { view: "machines", group: "sm1", node: "failed" } }
+  ]
+};
+
+const SHOT_HANDOFF = {
+  image: placeholderImg("Hand-off view", "#f5f3ff"),
+  width: 800,
+  height: 500,
+  title: "Handing off the result",
+  regions: [
+    { id: "send", label: "Send", x: 640, y: 14, w: 136, h: 28, note: "Fixes this copy as a new edition.", arrow: [520, 120], map: { view: "machines", group: "sm2", node: "v1" } }
+  ]
+};
+
+const VIDEO_PASS = {
+  src: PLACEHOLDER_VIDEO,
+  poster: placeholderImg("Recording of a full pass", "#f0fdfa"),
+  alt: "Recording of one item going through review",
+  chapters: [
+    { time: 0, label: "Pick up" },
+    { time: 4, label: "Check" },
+    { time: 8, label: "Hand off" }
+  ],
+  captions: [
+    { start: 0, end: 3.8, text: "The reviewer claims the oldest item in the queue." },
+    { start: 4, end: 7.8, text: "Each check is marked; one needs a note before it passes." },
+    { start: 8, end: 12, text: "Accepted, the item is fixed as Edition 1 and sent." }
+  ]
+  // vtt: "videos/walkthrough.vtt"  optional external track, shown alongside the live strip
+};
+
+const STEPS = [
+  {
+    title: "Pick up the next item",
+    caption: "Reviewers always take the oldest item, so nothing waits longer than it has to.",
+    type: "callout",
+    shot: SHOT_QUEUE,
+    diagramLink: { view: "overview", group: "ov", node: "entry", label: "Intake" }
+  },
+  {
+    title: "Run the checklist",
+    caption: "Every item gets the same checks, whoever reviews it.",
+    type: "callout",
+    shot: SHOT_CHECK,
+    diagramLink: { view: "overview", group: "ov", node: "core", label: "Core Step" }
+  },
+  {
+    title: "Watch one full pass",
+    caption: "Twelve seconds from claiming an item to handing it off.",
+    type: "video",
+    video: VIDEO_PASS,
+    diagramLink: { view: "machines", group: "sm1", node: "pending", label: "In Review" }
+  },
+  {
+    title: "Hand off the result",
+    caption: "Sending fixes a copy; later edits make a new edition instead of changing this one.",
+    type: "callout",
+    shot: SHOT_HANDOFF,
+    diagramLink: { view: "overview", group: "ov", node: "output", label: "Delivered Result" }
+  }
+];
+
+// Evidence cards. type: "image" (src), "callout" (shot) or "video" (video).
 const EVIDENCE = [
   {
     cat: "core",
     tag: "Core",
     pill: "accent",
-    src: placeholderImg("Replace with images/core-capture.png", "#f0fdfa"),
-    title: "Primary Flow Capture",
-    desc: "Replace with a real screenshot from the running system; code snippets like <iframe sandbox='allow-scripts'> escape safely."
+    type: "image",
+    src: placeholderImg("Primary capture", "#f0fdfa"),
+    title: "Primary Capture",
+    desc: "Say what this capture proves; text such as <draft v2> or a & b shows literally."
   },
   {
-    cat: "release",
-    tag: "Release",
+    cat: "core",
+    tag: "Core",
+    pill: "accent",
+    type: "callout",
+    shot: SHOT_CHECK,
+    title: "Checklist, Annotated",
+    desc: "The same capture with its parts numbered and explained."
+  },
+  {
+    cat: "handoff",
+    tag: "Hand-off",
     pill: "violet",
-    src: placeholderImg("Replace with images/release-capture.png", "#f5f3ff"),
-    title: "Published Output Capture",
-    desc: "Show the rendered output as a reader sees it, with a one-line note on what the capture proves."
+    type: "video",
+    video: VIDEO_PASS,
+    title: "Full Pass Recording",
+    desc: "One item from queue to hand-off, with chapters and captions."
   }
 ];
+
+// ---------------------------------------------------------------------------
+// BEHAVIOR: generic; no edits needed for new content.
+// ---------------------------------------------------------------------------
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const nodeEl = (group, node) =>
+  document.querySelector(`.node-g[data-inspector="${CSS.escape(group)}"][data-node="${CSS.escape(node)}"]`);
 
 function renderInspector(group, nodeId) {
   const data = INSPECTORS[group] && INSPECTORS[group][nodeId];
@@ -1134,48 +1571,51 @@ function renderInspector(group, nodeId) {
   const pillHtml = data.pill && data.pill[1]
     ? `<span class="pill ${esc(data.pill[0])}">${esc(data.pill[1])}</span>`
     : "";
-  const pathsHtml = data.paths && data.paths.length
-    ? `<div class="inspector-paths"><span>References</span>${data.paths.map(p => `<code>${esc(p)}</code>`).join("")}</div>`
+  const refs = data.refs || data.paths || [];
+  const refsHtml = refs.length
+    ? `<div class="inspector-refs"><span>References</span>${refs.map(p => `<code>${esc(p)}</code>`).join("")}</div>`
     : "";
   el.innerHTML = `
     <div class="inspector-kicker"><span>${esc(data.kicker)}</span>${pillHtml}</div>
     <h3 class="inspector-title">${esc(data.title)}</h3>
     <p class="inspector-body">${esc(data.body)}</p>
-    <ul class="inspector-list">${data.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul>
-    ${pathsHtml}
+    <ul class="inspector-list">${(data.bullets || []).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+    ${refsHtml}
   `;
 }
 
-// Wire clickable SVG nodes
+function selectNode(node) {
+  const group = node.dataset.inspector;
+  document.querySelectorAll(`.node-g[data-inspector="${CSS.escape(group)}"]`).forEach(n => {
+    n.classList.remove("selected");
+    n.setAttribute("aria-pressed", "false");
+  });
+  node.classList.add("selected");
+  node.setAttribute("aria-pressed", "true");
+  renderInspector(group, node.dataset.node);
+}
+
 document.querySelectorAll(".node-g").forEach(node => {
-  const activate = () => {
-    const group = node.dataset.inspector;
-    const id = node.dataset.node;
-    document.querySelectorAll(`.node-g[data-inspector="${group}"]`).forEach(n => {
-      n.classList.remove("selected");
-      n.setAttribute("aria-pressed", "false");
-    });
-    node.classList.add("selected");
-    node.setAttribute("aria-pressed", "true");
-    renderInspector(group, id);
-  };
-  node.addEventListener("click", activate);
+  node.addEventListener("click", () => selectNode(node));
   node.addEventListener("keydown", e => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectNode(node); }
   });
 });
 
-// Initialize default inspectors
-renderInspector("ov", "entry");
-renderInspector("sm1", "draft");
-renderInspector("sm2", "source");
+document.querySelectorAll(".node-g.selected").forEach(selectNode);
 
-// View switching
+// Views
 const views = document.querySelectorAll(".view");
 const navBtns = document.querySelectorAll(".nav-btn");
 const mobileNav = document.getElementById("mobileNav");
+const activeView = () => document.querySelector(".view.active");
+
+function pauseVideos(root) {
+  root.querySelectorAll("video").forEach(v => v.pause());
+}
 
 function showView(id) {
+  pauseVideos(document.querySelector(".main"));
   views.forEach(v => v.classList.toggle("active", v.id === "view-" + id));
   navBtns.forEach(b => {
     if (b.dataset.view === id) b.setAttribute("aria-current", "page");
@@ -1188,77 +1628,333 @@ function showView(id) {
 navBtns.forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 mobileNav.addEventListener("change", e => showView(e.target.value));
 
-// State machine tabs
+// Phase tabs
 const smTabs = document.querySelectorAll(".sm-tab");
 const smPanes = document.querySelectorAll(".sm-pane");
-smTabs.forEach(tab => {
-  tab.addEventListener("click", () => {
-    const id = tab.dataset.sm;
-    smTabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.sm === id)));
-    smPanes.forEach(p => { p.hidden = p.id !== "sm-" + id; });
+function selectTab(id) {
+  smTabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.sm === id)));
+  smPanes.forEach(p => { p.hidden = p.id !== "sm-" + id; });
+}
+smTabs.forEach(tab => tab.addEventListener("click", () => selectTab(tab.dataset.sm)));
+
+// Jump to a diagram node in any view. A node already on screen is selected in place.
+function goToNode(link) {
+  const node = nodeEl(link.group, link.node);
+  const view = node ? node.closest(".view") : document.getElementById("view-" + link.view);
+  if (!view) return;
+  if (!view.classList.contains("active")) showView(view.id.slice(5));
+  if (!node) return;
+  const pane = node.closest(".sm-pane");
+  if (pane && pane.hidden) selectTab(pane.id.slice(3));
+  selectNode(node);
+  node.scrollIntoView({ block: "center" });
+  node.focus({ preventScroll: true });
+}
+
+function linkLabel(link) {
+  const data = INSPECTORS[link.group] && INSPECTORS[link.group][link.node];
+  return link.label || (data && data.title) || link.node;
+}
+
+function jumpButton(link) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "jump";
+  btn.textContent = `Related part: ${linkLabel(link)} →`;
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    if (lb.classList.contains("open")) closeLightbox(false);
+    goToNode(link);
   });
+  return btn;
+}
+
+// Annotated image: SVG boxes and leader arrows over the image, HTML badges and a numbered legend.
+function calloutFigure(shot) {
+  const W = Number(shot.width);
+  const H = Number(shot.height);
+  const regions = shot.regions || [];
+  const fig = document.createElement("div");
+  fig.className = "co-figure";
+
+  const shapes = [];
+  const badges = [];
+  regions.forEach((r, i) => {
+    const x = Number(r.x), y = Number(r.y), w = Number(r.w), h = Number(r.h);
+    let bx = x, by = y, line = "";
+    if (Array.isArray(r.arrow)) {
+      const fx = Number(r.arrow[0]), fy = Number(r.arrow[1]);
+      const ex = clamp(fx, x, x + w), ey = clamp(fy, y, y + h);
+      if (ex !== fx || ey !== fy) {
+        line = `<line class="co-arrow" x1="${fx}" y1="${fy}" x2="${ex}" y2="${ey}" marker-end="url(#co-head)" />`;
+      }
+      bx = fx;
+      by = fy;
+    }
+    shapes.push(
+      `<g class="co-region" data-co="${esc(r.id)}">${line}` +
+      `<rect class="co-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.round(W * 0.008)}" /></g>`
+    );
+    badges.push(
+      `<button type="button" class="co-badge" data-co="${esc(r.id)}" aria-pressed="false" aria-label="${i + 1}. ${esc(r.label)}" ` +
+      `style="left: clamp(12px, ${(bx / W) * 100}%, calc(100% - 12px)); top: clamp(12px, ${(by / H) * 100}%, calc(100% - 12px));">${i + 1}</button>`
+    );
+  });
+
+  fig.innerHTML = `
+    <div class="co-frame">
+      <img src="${esc(shot.image)}" alt="${esc(shot.title)}" width="${W}" height="${H}" />
+      <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${shapes.join("")}</svg>
+      ${badges.join("")}
+    </div>
+    <ol class="co-legend">
+      ${regions.map((r, i) => `
+        <li data-co="${esc(r.id)}">
+          <button type="button" class="co-item" data-co="${esc(r.id)}" aria-pressed="false">
+            <span class="co-num" aria-hidden="true">${i + 1}</span>
+            <span class="co-text"><span class="co-label">${esc(r.label)}</span>${r.note ? `<span class="co-note">${esc(r.note)}</span>` : ""}</span>
+          </button>
+        </li>`).join("")}
+    </ol>
+  `;
+  regions.forEach(r => {
+    if (r.map) fig.querySelector(`li[data-co="${CSS.escape(r.id)}"]`).append(jumpButton(r.map));
+  });
+
+  // The pointer wins over keyboard focus, which wins over the last click.
+  let hovered = null, focused = null, chosen = null;
+  const idOf = (t) => { const el = t.closest("[data-co]"); return el ? el.dataset.co : null; };
+  const light = () => {
+    const lit = hovered || focused || chosen;
+    fig.classList.toggle("has-lit", Boolean(lit));
+    fig.querySelectorAll("[data-co]").forEach(el => el.classList.toggle("is-lit", el.dataset.co === lit));
+    fig.querySelectorAll(".co-badge, .co-item").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.co === chosen)));
+  };
+  fig.addEventListener("mouseover", e => { hovered = idOf(e.target); light(); });
+  fig.addEventListener("mouseleave", () => { hovered = null; light(); });
+  fig.addEventListener("focusin", e => { focused = idOf(e.target); light(); });
+  fig.addEventListener("focusout", () => { focused = null; light(); });
+  fig.addEventListener("click", e => {
+    const target = e.target.closest(".co-badge, .co-item, .co-region");
+    if (!target) return;
+    chosen = chosen === target.dataset.co ? null : target.dataset.co;
+    light();
+  });
+  return fig;
+}
+
+// Video with a live caption strip (works over file://, where <track> files may be blocked)
+// and chapter pills that seek and play.
+function videoFigure(v) {
+  const fig = document.createElement("div");
+  fig.className = "vid";
+  const chapters = v.chapters || [];
+  const captions = v.captions || [];
+  const hasCaptions = captions.length > 0 || Boolean(v.vtt);
+  fig.innerHTML = `
+    <video controls playsinline preload="metadata" ${v.poster ? `poster="${esc(v.poster)}"` : ""} aria-label="${esc(v.alt || "")}">
+      <source src="${esc(v.src)}" type="video/mp4" />
+      ${v.vtt ? `<track kind="captions" src="${esc(v.vtt)}" srclang="en" label="Captions" default />` : ""}
+    </video>
+    ${captions.length ? `<p class="vid-caption"></p>` : ""}
+    <p class="vid-missing" hidden>Video not found: <code>${esc(v.src)}</code></p>
+    ${chapters.length || hasCaptions ? `
+      <div class="vid-bar">
+        <div class="chapters" role="group" aria-label="Chapters">
+          ${chapters.map(c => `<button type="button" class="chapter" data-time="${Number(c.time)}"><span class="t">${fmtTime(Number(c.time))}</span>${esc(c.label)}</button>`).join("")}
+        </div>
+        ${hasCaptions ? `<button type="button" class="cc-btn" aria-pressed="true">Captions</button>` : ""}
+      </div>` : ""}
+  `;
+  const video = fig.querySelector("video");
+  const strip = fig.querySelector(".vid-caption");
+  const ccBtn = fig.querySelector(".cc-btn");
+  const chapterBtns = [...fig.querySelectorAll(".chapter")];
+
+  const sync = () => {
+    const t = video.currentTime;
+    if (strip) {
+      const cue = captions.find(c => t >= c.start && t < c.end);
+      strip.textContent = cue ? cue.text : "";
+    }
+    let current = -1;
+    chapterBtns.forEach((b, i) => { if (t >= Number(b.dataset.time)) current = i; });
+    chapterBtns.forEach((b, i) => b.setAttribute("aria-current", String(i === current)));
+  };
+  video.addEventListener("timeupdate", sync);
+  video.addEventListener("seeked", sync);
+  fig.querySelector("source").addEventListener("error", () => {
+    fig.querySelector(".vid-missing").hidden = false;
+  });
+  chapterBtns.forEach(b => b.addEventListener("click", () => {
+    video.currentTime = Number(b.dataset.time);
+    sync();
+    const playing = video.play();
+    if (playing) playing.catch(() => {});
+  }));
+  if (ccBtn) ccBtn.addEventListener("click", () => {
+    const on = ccBtn.getAttribute("aria-pressed") !== "true";
+    ccBtn.setAttribute("aria-pressed", String(on));
+    if (strip) strip.hidden = !on;
+    [...video.textTracks].forEach(track => { track.mode = on ? "showing" : "hidden"; });
+  });
+  sync();
+  return fig;
+}
+
+// Step sequence
+const stepBody = document.getElementById("stepBody");
+const stepCount = document.getElementById("stepCount");
+const stepDots = document.getElementById("stepDots");
+const stepPrev = document.getElementById("stepPrev");
+const stepNext = document.getElementById("stepNext");
+let stepIndex = 0;
+
+stepDots.innerHTML = STEPS.map((s, i) =>
+  `<button type="button" class="step-dot" data-step="${i}" aria-label="Step ${i + 1}: ${esc(s.title)}" title="${i + 1}. ${esc(s.title)}"></button>`
+).join("");
+
+function renderStep(i) {
+  stepIndex = clamp(i, 0, STEPS.length - 1);
+  const step = STEPS[stepIndex];
+  pauseVideos(stepBody);
+
+  const title = document.createElement("h2");
+  title.className = "step-title";
+  title.textContent = step.title;
+  const caption = document.createElement("p");
+  caption.className = "step-caption";
+  caption.textContent = step.caption;
+  const parts = [title, caption];
+  if (step.type === "video" && step.video) parts.push(videoFigure(step.video));
+  else if (step.shot) parts.push(calloutFigure(step.shot));
+  if (step.diagramLink) {
+    parts.push(jumpButton(step.diagramLink));
+    // A diagram placed in this view highlights the step's part in place.
+    const node = nodeEl(step.diagramLink.group, step.diagramLink.node);
+    if (node && node.closest("#view-steps")) selectNode(node);
+  }
+  stepBody.replaceChildren(...parts);
+
+  stepCount.textContent = `Step ${stepIndex + 1} of ${STEPS.length}`;
+  stepDots.querySelectorAll(".step-dot").forEach((d, n) => {
+    d.classList.toggle("done", n < stepIndex);
+    if (n === stepIndex) d.setAttribute("aria-current", "step");
+    else d.removeAttribute("aria-current");
+  });
+  const hadFocus = document.activeElement;
+  stepPrev.disabled = stepIndex === 0;
+  stepNext.disabled = stepIndex === STEPS.length - 1;
+  if (hadFocus === stepPrev && stepPrev.disabled) stepNext.focus();
+  if (hadFocus === stepNext && stepNext.disabled) stepPrev.focus();
+}
+
+stepPrev.addEventListener("click", () => renderStep(stepIndex - 1));
+stepNext.addEventListener("click", () => renderStep(stepIndex + 1));
+stepDots.addEventListener("click", e => {
+  const dot = e.target.closest(".step-dot");
+  if (dot) renderStep(Number(dot.dataset.step));
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (lb.classList.contains("open") || activeView().id !== "view-steps") return;
+  if (e.target.closest("input, textarea, select, video, [contenteditable]")) return;
+  e.preventDefault();
+  renderStep(stepIndex + (e.key === "ArrowRight" ? 1 : -1));
 });
 
 // Evidence gallery & filtering
 const galleryGrid = document.getElementById("galleryGrid");
+const filterBar = document.getElementById("filterBar");
+const thumbOf = (item) =>
+  item.type === "video" ? item.video.poster : item.type === "callout" ? item.shot.image : item.src;
+
+const categories = [];
+EVIDENCE.forEach(item => {
+  if (!categories.some(c => c.cat === item.cat)) categories.push({ cat: item.cat, tag: item.tag });
+});
+filterBar.innerHTML = [{ cat: "all", tag: "All" }, ...categories].map((c, i) => {
+  const n = c.cat === "all" ? EVIDENCE.length : EVIDENCE.filter(s => s.cat === c.cat).length;
+  return `<button type="button" class="filter-btn" data-filter="${esc(c.cat)}" aria-pressed="${i === 0}">${esc(c.tag)} (${n})</button>`;
+}).join("");
+
 function renderGallery(filter) {
-  const items = filter === "all" ? EVIDENCE : EVIDENCE.filter(s => s.cat === filter);
-  galleryGrid.innerHTML = items.map(s => `
+  galleryGrid.innerHTML = EVIDENCE.map((s, i) => (filter === "all" || s.cat === filter) ? `
     <div class="shot-card">
-      <button type="button" class="shot-trigger" data-shot="${esc(s.src)}" data-title="${esc(s.title)}" data-cap="${esc(s.desc)}">
-        <img src="${esc(s.src)}" alt="${esc(s.title)}" loading="lazy" />
+      <button type="button" class="shot-trigger${s.type === "video" ? " is-video" : ""}" data-item="${i}" aria-label="Open ${esc(s.title)}">
+        <img src="${esc(thumbOf(s))}" alt="" loading="lazy" />
+        ${s.type === "video" ? `<span class="play-mark" aria-hidden="true"></span>` : ""}
       </button>
       <div class="shot-meta">
         <div class="shot-head"><span class="shot-title">${esc(s.title)}</span><span class="pill ${esc(s.pill)}">${esc(s.tag)}</span></div>
         <p class="shot-desc">${esc(s.desc)}</p>
       </div>
     </div>
-  `).join("");
-  wireLightboxes(galleryGrid);
+  ` : "").join("");
 }
 
-document.querySelectorAll(".filter-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".filter-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
-    renderGallery(btn.dataset.filter);
-  });
+filterBar.addEventListener("click", e => {
+  const btn = e.target.closest(".filter-btn");
+  if (!btn) return;
+  filterBar.querySelectorAll(".filter-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  renderGallery(btn.dataset.filter);
 });
+galleryGrid.addEventListener("click", e => {
+  const trigger = e.target.closest(".shot-trigger");
+  if (trigger) openLightbox(EVIDENCE[Number(trigger.dataset.item)], trigger);
+});
+
+document.querySelector('[data-count="steps"]').textContent = STEPS.length;
+document.querySelector('[data-count="evidence"]').textContent = EVIDENCE.length;
 
 // Lightbox
 const lb = document.getElementById("lightbox");
-const lbImgWrap = document.getElementById("lbImgWrap");
+const lbBody = document.getElementById("lbBody");
 const lbTitle = document.getElementById("lbTitle");
 const lbCap = document.getElementById("lbCap");
 const lbClose = document.getElementById("lbClose");
 let lastFocus = null;
 
-function openLightbox(trigger) {
+function openLightbox(item, trigger) {
   lastFocus = trigger;
-  const img = document.createElement("img");
-  img.src = trigger.dataset.shot;
-  img.alt = trigger.dataset.title;
-  lbImgWrap.replaceChildren(img);
-  lbTitle.textContent = trigger.dataset.title;
-  lbCap.textContent = trigger.dataset.cap;
+  let content;
+  if (item.type === "video") content = videoFigure(item.video);
+  else if (item.type === "callout") content = calloutFigure(item.shot);
+  else {
+    content = document.createElement("img");
+    content.src = item.src;
+    content.alt = item.title;
+  }
+  lbBody.replaceChildren(content);
+  lbTitle.textContent = item.title;
+  lbCap.textContent = item.desc;
   lb.classList.add("open");
   lbClose.focus();
+  if (item.type === "video") {
+    const playing = content.querySelector("video").play();
+    if (playing) playing.catch(() => {});
+  }
 }
-function closeLightbox() {
+function closeLightbox(restoreFocus = true) {
+  pauseVideos(lbBody);
   lb.classList.remove("open");
-  lbImgWrap.replaceChildren();
-  if (lastFocus) lastFocus.focus();
+  lbBody.replaceChildren();
+  if (restoreFocus && lastFocus) lastFocus.focus();
 }
-function wireLightboxes(root) {
-  root.querySelectorAll(".shot-trigger").forEach(btn => {
-    btn.addEventListener("click", () => openLightbox(btn));
-  });
-}
-wireLightboxes(document);
-renderGallery("all");
 
-lbClose.addEventListener("click", closeLightbox);
+lbClose.addEventListener("click", () => closeLightbox());
 lb.addEventListener("click", e => { if (e.target === lb) closeLightbox(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && lb.classList.contains("open")) closeLightbox(); });
+document.addEventListener("keydown", e => {
+  if (!lb.classList.contains("open")) return;
+  if (e.key === "Escape") { closeLightbox(); return; }
+  if (e.key !== "Tab") return;
+  // Keep Tab inside the open dialog.
+  const focusable = [...lb.querySelectorAll("button, video, [tabindex]:not([tabindex='-1'])")].filter(el => !el.hidden && el.offsetParent !== null);
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 // Theme toggle
 const themeBtn = document.getElementById("themeBtn");
@@ -1271,6 +1967,9 @@ function toggleTheme() {
 }
 themeBtn.addEventListener("click", toggleTheme);
 mobileThemeBtn.addEventListener("click", toggleTheme);
+
+renderGallery("all");
+renderStep(0);
 </script>
 </body>
 </html>
