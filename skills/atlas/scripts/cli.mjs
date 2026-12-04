@@ -2,6 +2,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+export const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[char]);
+
 export function runCli(meta, main) {
   const entry = process.argv[1];
   const isMain = meta.main ?? (entry && existsSync(entry) && pathToFileURL(realpathSync(entry)).href === meta.url);

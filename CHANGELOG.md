@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-04
+
+### Added
+- `/atlas` standalone walkthroughs (`scripts/build-walkthrough.mjs`, `assets/walkthrough/`): omit the top-bar tab strip automatically for single-view or un-tabbed scrolling pages, and compile inline Mermaid flowcharts or Markdown Atlas `.md` pages (`maps` + `<!-- MAP:<id> -->`) using `assets/atlas/js/`'s layout and collision-free orthogonal router into offline interactive maps with auto-generated inspectors, recursive `- Opens:` stacked-card drill-down, breadcrumbs, and zoom/fit controls.
+
 ## [0.22.1] - 2026-12-04
 
 ### Fixed
