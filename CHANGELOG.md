@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/atlas`: trim redundant report-style first-view/expansion rules from `SKILL.md` and redundant static-delivery boilerplate from `resources/walkthrough.md`.
+
 ## [0.25.1] - 2026-12-04
 
 ### Changed
