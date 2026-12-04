@@ -92,7 +92,36 @@ What it produces:
 
 ## Capturing Web Pages & Element Boxes (`scripts/capture-regions.mjs`)
 
-When the subject is a web page or web app, `capture-regions.mjs` snaps the
-screenshot and measures each named CSS selector's exact pixel bounding box
-(handling devicePixelRatio scaling automatically) into a `screens.json`
-manifest — see `resources/codebase.md` for web-app capture workflows.
+For any web page (a product UI, form flow, or web reference),
+`capture-regions.mjs` snaps a screenshot and measures each named CSS selector's
+exact pixel bounding box (handling devicePixelRatio scaling automatically) into
+a `screens.json` manifest:
+
+```sh
+# Capture from a URL
+node <skill-dir>/scripts/capture-regions.mjs \
+  --url http://localhost:3000/dashboard \
+  --viewport 1280x800 \
+  --out screens.json \
+  --shot dashboard \
+  --image images/dashboard.png \
+  --title "Dashboard overview" \
+  --region "nav=[data-testid=sidebar]:Navigation sidebar" \
+  --region "actions=.toolbar-actions:Primary actions"
+
+# Or capture from an already-authenticated agent-browser session
+node <skill-dir>/scripts/capture-regions.mjs \
+  --session my-app \
+  --out screens.json \
+  --shot review-bar \
+  --image images/review-bar.png \
+  --title "Review bar" \
+  --region "apply=[data-testid=apply-btn]:Apply button"
+```
+
+`--region` splits on the last colon (`id=selector:Label`). For many regions or
+preset callout metadata (`note`, `arrow`, `color`, `map`, `code`), pass
+`--regions-file <spec.json>` containing a JSON array of
+`{ id, selector, label, ... }`. Pass `--strict` to fail without writing if any
+selector misses. Validate afterward with
+`node <skill-dir>/scripts/annotate-image.mjs --manifest screens.json --check`.

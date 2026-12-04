@@ -5,61 +5,27 @@ relationship map is software or a codebase.
 
 ## Explaining Code Mechanics (Standalone Walkthrough)
 
-- **Stamp the commit:** Show the branch and short commit SHA (e.g. `main @
-  5f63f868bb`) in the walkthrough header so readers know exactly what code the
-  explainer describes.
+- **Stamp the commit:** Show the branch and short commit SHA (e.g.
+  `main @ 5f63f868bb`) in the `stamp` frontmatter field so readers know
+  exactly what code the explainer describes.
 - **Start from what the user sees, then drop to the code:** Put the user-facing
-  step sequence (screenshots with callout overlays and short MP4 clips) before
-  the internal module diagrams and state machines. Link step frames to the
-  internal diagram boxes (`diagramLink`) so a reader can jump from a UI action
-  to the component or server handler behind it.
+  step sequence (screenshots with callout overlays and short MP4 clips) beside
+  or before internal module maps. Link steps to map boxes with
+  `link=<map-id>/<box-id>` so a reader can jump from a UI action to the
+  component or server handler behind it.
+- **Reuse existing Markdown Atlas pages:** Point `:::map id=... page=<relative/atlas.md>`
+  straight at the repo's `.context/system-architecture/` page to compile its
+  diagram, inspectors, and `- Opens:` drill-down tree automatically.
 - **Code references on callouts and inspectors:** Populate `code` on `screens`
-  manifest regions and `paths` (or `refs`) on diagram inspector nodes with real
-  repo-relative paths verified against the current tree.
+  manifest regions (`resources/media.md`) and `- Paths:` lines with backticked
+  repo paths in a box's `## id` section, verified against the current tree.
 - **State machines from source:** Draw every state, transition, and failure exit
   that exists in the code (not an idealized version). Put short transition names
   on arrows and conditions/guards in a companion table or inspector
   (`resources/diagrams.md`).
-
-## Capturing Web UI With Exact Element Boxes
-
-Use `scripts/capture-regions.mjs` to snap a screenshot and measure CSS selector
-bounding boxes in one step, avoiding hand-estimated coordinates:
-
-```sh
-# Capture from a URL
-node <skill-dir>/scripts/capture-regions.mjs \
-  --url http://localhost:3000/dashboard \
-  --viewport 1280x800 \
-  --out screens.json \
-  --shot dashboard \
-  --image images/dashboard.png \
-  --title "Dashboard overview" \
-  --region "nav=[data-testid=sidebar]:Navigation sidebar" \
-  --region "actions=.toolbar-actions:Primary actions"
-
-# Or capture from an already-authenticated agent-browser session
-node <skill-dir>/scripts/capture-regions.mjs \
-  --session my-app \
-  --out screens.json \
-  --shot review-bar \
-  --image images/review-bar.png \
-  --title "Review bar" \
-  --region "apply=[data-testid=apply-btn]:Apply button"
-```
-
-`--region` splits on the last colon (`id=selector:Label`). For many regions or
-preset callout metadata (`note`, `arrow`, `map`, `code`), pass
-`--regions-file <spec.json>` containing a JSON array of
-`{ id, selector, label, ... }`.
-
-After capture, add `note`, `arrow`, `map`, or `code` fields to the generated
-`screens.json` as needed, then verify with
-`node <skill-dir>/scripts/annotate-image.mjs --manifest screens.json --check`.
-
-For motion and transitions, record with `agent-browser` (using a mock or fast
-local backend so recordings stay crisp and repeatable), then trim and encode
-with `scripts/prep-video.mjs` (`resources/media.md`).
+- **Mock or fast local backends for video:** Record with `agent-browser` against
+  a mock or fast local backend so clips stay crisp and repeatable, then prepare
+  them with `scripts/prep-video.mjs` (`resources/media.md`).
 
 ## Codebase Checks in the Durable Markdown Atlas
 

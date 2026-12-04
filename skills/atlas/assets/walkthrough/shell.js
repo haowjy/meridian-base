@@ -181,12 +181,16 @@ navBtns.forEach(b => b.addEventListener("click", () => showView(b.dataset.view))
 
 // Phase tabs
 const smTabs = document.querySelectorAll(".sm-tab");
-const smPanes = document.querySelectorAll(".sm-pane");
-function selectTab(id) {
-  smTabs.forEach(t => t.setAttribute("aria-selected", String(t.dataset.sm === id)));
-  smPanes.forEach(p => { p.hidden = p.id !== "sm-" + id; });
+function selectTab(tab) {
+  const group = tab.closest(".sm-tabs");
+  smTabs.forEach(peer => {
+    if (peer.closest(".sm-tabs") !== group) return;
+    peer.setAttribute("aria-selected", String(peer === tab));
+    const pane = document.getElementById("sm-" + peer.dataset.sm);
+    if (pane) pane.hidden = peer !== tab;
+  });
 }
-smTabs.forEach(tab => tab.addEventListener("click", () => selectTab(tab.dataset.sm)));
+smTabs.forEach(tab => tab.addEventListener("click", () => selectTab(tab)));
 
 // Parse a "<group>/<node>" string (shared with Markdown Atlas's "<page>/<box>")
 // or a { target: "<group>/<node>", label? } / { group, node, label? } object.
@@ -216,7 +220,10 @@ function goToNode(ref) {
   if (view && navBtns.length && !view.classList.contains("active")) showView(view.id.slice(5));
   if (!node) return;
   const pane = node.closest(".sm-pane");
-  if (pane && pane.hidden) selectTab(pane.id.slice(3));
+  if (pane?.hidden) {
+    const tab = [...smTabs].find(tab => pane.id === "sm-" + tab.dataset.sm);
+    if (tab) selectTab(tab);
+  }
   maps.get(node.closest(".map-host"))?.goTo(link.group);
   selectNode(node);
   node.scrollIntoView({ block: "center" });
@@ -642,22 +649,24 @@ function setStepMode(mode) {
 // Evidence gallery & filtering
 const galleryGrid = document.getElementById("galleryGrid");
 const filterBar = document.getElementById("filterBar");
-const thumbOf = (item) =>
-  item.type === "video" ? item.video.poster : item.type === "callout" ? item.shot.image : item.src;
 
 function renderGallery(filter) {
-  galleryGrid.innerHTML = EVIDENCE.map((s, i) => (filter === "all" || s.cat === filter) ? `
-    <div class="shot-card">
-      <button type="button" class="shot-trigger${s.type === "video" ? " is-video" : ""}" data-item="${i}" aria-label="Open ${esc(s.title)}">
-        <img src="${esc(thumbOf(s))}" alt="" loading="lazy" />
-        ${s.type === "video" ? `<span class="play-mark" aria-hidden="true"></span>` : ""}
-      </button>
-      <div class="shot-meta">
-        <div class="shot-head"><span class="shot-title">${esc(s.title)}</span><span class="pill ${esc(s.pill)}">${esc(s.tag)}</span></div>
-        <p class="shot-desc">${esc(s.desc)}</p>
+  galleryGrid.innerHTML = EVIDENCE.map((s, i) => {
+    if (filter !== "all" && s.cat !== filter) return "";
+    const thumb = s.type === "video" ? s.video.poster : s.type === "callout" ? s.shot.image : s.src;
+    return `
+      <div class="shot-card">
+        <button type="button" class="shot-trigger${s.type === "video" ? " is-video" : ""}" data-item="${i}" aria-label="Open ${esc(s.title)}">
+          ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" />` : ""}
+          ${s.type === "video" ? `<span class="play-mark" aria-hidden="true"></span>` : ""}
+        </button>
+        <div class="shot-meta">
+          <div class="shot-head"><span class="shot-title">${esc(s.title)}</span><span class="pill ${esc(s.pill)}">${esc(s.tag)}</span></div>
+          <p class="shot-desc">${esc(s.desc)}</p>
+        </div>
       </div>
-    </div>
-  ` : "").join("");
+    `;
+  }).join("");
 }
 
 document.addEventListener("click", e => {
@@ -667,8 +676,8 @@ document.addEventListener("click", e => {
   if (item) openLightbox(item, trigger);
 });
 
-document.querySelector('[data-count="steps"]')?.replaceChildren(String(STEPS.length));
-document.querySelector('[data-count="evidence"]')?.replaceChildren(String(EVIDENCE.length));
+document.querySelectorAll('[data-count="steps"]').forEach(count => { count.textContent = STEPS.length; });
+document.querySelectorAll('[data-count="evidence"]').forEach(count => { count.textContent = EVIDENCE.length; });
 
 // Lightbox
 const lb = document.getElementById("lightbox");

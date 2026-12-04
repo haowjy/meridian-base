@@ -51,7 +51,7 @@ function readMaps(definitions, root) {
 
   for (const [id, spec] of maps) {
     try {
-      const source = spec.path ? readFileSync(spec.path, "utf8") : `\`\`\`mermaid\n${spec.mermaid}\n\`\`\``;
+      const source = spec.path ? readFileSync(spec.path, "utf8") : `\`\`\`mermaid\n${spec.mermaid}\n\`\`\`\n${spec.inspectorMarkdown ?? ""}`;
       const page = parsePage(source);
       if (page.problems.length) {
         throw new Error(page.problems.map(({ line, message }) => `line ${spec.path ? line : line - 1}: ${message}`).join("\n  "));

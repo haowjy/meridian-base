@@ -247,6 +247,9 @@
 
   body:has(.topnav) .view:not(.active) { display: none; }
 
+  .view a { color: var(--accent); }
+  .view pre { overflow-x: auto; }
+
   .view-header {
     max-width: 70ch;
     margin-bottom: 28px;

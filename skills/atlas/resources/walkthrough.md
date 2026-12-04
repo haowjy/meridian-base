@@ -2,146 +2,113 @@
 
 Use this mode for a single-topic, offline `file://` walkthrough, explanation, or
 briefing combining step sequences, annotated images, inline video clips,
-clickable diagrams, state/phase tabs, comparisons, and an evidence gallery.
+Flow-style Mermaid drill-down maps, tables, comparisons, and an evidence
+gallery.
 
-## Author Small Sources, Compile One Offline File
+## Author One `walkthrough.md`, Compile One Offline File
 
-Do **not** copy or hand-edit the 85 KB compiled `assets/walkthrough/index.html`.
-Instead, author only your topic's small source files and compile them with
-`scripts/build-walkthrough.mjs`, which inlines the shared runtime (`shell.css`,
-`shell.js`, `template.html`) into one self-contained offline `file://`
-`index.html`:
+Never read or hand-edit `assets/walkthrough/shell.css`, `shell.js`, or the
+compiled `index.html`. Author only one clean, GitHub-readable
+**`walkthrough.md`** (Markdown + lightweight directives) beside `images/`,
+`videos/`, and `screens.json`, then compile it into a single self-contained
+offline `file://` `index.html` (`build-walkthrough.mjs` fails closed with line
+numbers on syntax or manifest errors):
 
 ```sh
-# Optional: scaffold a minimal starter (walkthrough.json + views.html)
+# Scaffold a single-page walkthrough.md starter
 node <skill-dir>/scripts/build-walkthrough.mjs --init my-explainer/
 
 # Compile into one standalone offline HTML file
-node <skill-dir>/scripts/build-walkthrough.mjs --in my-explainer/walkthrough.json --out my-explainer/index.html
+node <skill-dir>/scripts/build-walkthrough.mjs --in my-explainer/walkthrough.md --out my-explainer/index.html
 ```
 
-**What you write (3 small files beside `images/`, `videos/`, and `screens.json`):**
+*(For bespoke HTML layouts, `walkthrough.json` + `views.html` is also supported
+via `--in walkthrough.json` or `--init --json`.)*
 
-1. **`walkthrough.json`** — metadata, top-bar nav, and interactive data:
-   ```json
-   {
-     "title": "Topic Name — Walkthrough",
-     "brand": "Topic Name",
-     "stamp": "Edition or date",
-     "views": "views.html",
-     "extraCss": "extra.css",
-     "screens": "screens.json",
-     "nav": [
-       { "view": "overview", "label": "Overview" },
-       { "view": "steps", "label": "Walkthrough", "countKey": "steps" },
-       { "view": "evidence", "label": "Captures", "countKey": "evidence" }
-     ],
-     "inspectors": { "ov": { "entry": { "kicker": "...", "pill": ["accent", "..."], "title": "...", "body": "...", "bullets": ["..."], "refs": ["..."] } } },
-     "steps": [ ... ],
-     "evidence": [ ... ]
-   }
-   ```
-   - `extraCss` and `screens` are optional.
-   - When `screens` points to a `screens.json` manifest (`resources/media.md`),
-     any `shot: "<shot-id>"` string in `steps`, `step.media`, or `evidence` is
-     resolved and validated automatically at build time (never copy-paste
-     `screens.json` into JS!).
-2. **`views.html`** — only the `<section id="view-<id>" class="view">...</section>`
-   fragments (your overview lead, inline clickable SVGs, comparison tables,
-   stepper container `#stepper`, gallery container `#galleryGrid`). See
-   `assets/walkthrough/example/views.html` for the exact container IDs.
-3. **`extra.css`** (optional) — small topic-specific styles, without touching
-   the shared runtime CSS.
+## `walkthrough.md` Format
 
-Keep the output self-contained: no CDN scripts, external fonts, or `fetch()`
-calls, so `index.html` opens directly over `file://` with networking off.
+1. **Frontmatter:** `title`, `brand` (required), `stamp` (version/date),
+   optional `screens: screens.json` (`resources/media.md`), and optional
+   `extraCss`.
+2. **Flexible layout (1 view or N views):**
+   - Omit `:::view` completely for a **single scrolling page** (the top bar
+     omits the tab strip automatically).
+   - Wrap sections in `:::view id=<id> label="<Label>" [count=steps|evidence|<n>]`
+     … `:::` only when separate tabs genuinely help. Do **not** pad a subject
+     into a 4-tab template.
+3. **Supported Markdown subset:** headings `#`–`###` (`#` + following paragraph
+   becomes the view header and lead), paragraphs, flat `- ` / `1. ` lists,
+   `| Pipe | Tables |`, inline `` `code` ``, `**bold**`, `*italic*`,
+   `[links](url)`, inline images `![alt](src)`, and `[Open](evidence:<id>)`
+   lightbox triggers. (`####`, blockquotes, and nested lists are not supported.)
+4. **Interactive directives** (close every `:::` block with a bare `:::`):
+   - **`:::cards`** (or `:::compare`): `### Card title [highlight|decision] pill="Optional"`
+     blocks rendered as a responsive 2-column panel grid.
+   - **`:::map id=<slug> [page=<relative/atlas.md>] [title="..."] [caption="..."] [hidden]`**:
+     Compiles an inline ```` ```mermaid ```` flowchart or an existing Markdown
+     Atlas `.md` page (auto-populating inspectors and recursively loading
+     relative `- Opens:` child pages) using `assets/atlas/js/`'s layout and
+     collision-free orthogonal router, with auto-generated `.map-inspector`,
+     stacked-card drill-down, breadcrumbs, and zoom/fit controls.
+     - Use lowercase slug IDs (`a-z`, `0-9`, `-`).
+     - Add `hidden` on a drill-down-only child `:::map id=child hidden` so it
+       loads inside its parent's drill-down without also rendering standalone.
+     - **Required Mermaid syntax** (every box on its own line with `:::kind`,
+       every arrow with a quoted label; full box kinds & rules in
+       `assets/atlas/README.md`, "The pages"):
+       ```markdown
+       :::map id=flow title="How it moves"
+       ```mermaid
+       flowchart LR
+         intake["Intake<br/><small>receives items</small>"]:::person
+         core["Core<br/><small>applies rules</small>"]:::group
+         intake -->|"1. sends"| core
+         core -.->|"optional port"| intake
+       ```
+       opens: core=core-detail
 
-## Choose the Views (Stay Flexible)
+       ## core
+       One-line summary shown in the inspector.
+       - Paths: `src/core.ts`
+       :::
+       ```
+   - **`:::tabs`** with `::tab id=<id> label="<Label>"`: tabbed maps or state
+     machines (`role="tablist"`).
+   - **`:::steps`**:
+     ```markdown
+     :::steps
+     ::step title="Four places to review" shot=four-surfaces link=flow/core linkLabel="Core"
+     One concise line explaining what happens here and why.
 
-Do **not** force every subject into a fixed 4-tab template. Start with the
-simplest shape the subject actually needs:
+     ::step title="Micro clip" video=videos/clip.mp4 poster=videos/clip.poster.jpg micro link=flow/intake
+     Short 2–10s silent clips loop muted while visible and pause off-screen.
 
-- **1 view (scrolling page):** Best for a focused walkthrough, a single
-  explainer, or one drill-down relationship map. When `nav` has 1 entry, the
-  top bar omits the tab strip automatically.
-- **2–N views:** Add tabs only when distinct reading modes genuinely help (e.g.,
-  `Timeline` + `Root Cause`, or `Cast Map` + `Key Scenes`). Delete unused
-  sections rather than padding them.
-
-Available building blocks you can combine freely on one view or across views:
-
-- **Overview / Lead:** States what the subject is, what version or date it
-  describes, and its main point without a click (`/structured-artifact`).
-- **Flow-style Mermaid Maps (`maps` + `<!-- MAP:<id> -->`):** Define maps in
-  `walkthrough.json` using plain Mermaid flowcharts (same syntax as Markdown
-  Atlas: `subgraph` frames, numbered/dotted arrows, `:::kind` box styles,
-  optional `%% at id x y`) or point `page` at an existing Markdown Atlas `.md`
-  page (which auto-populates `inspectors` and recursively loads relative
-  `- Opens:` `.md` child maps). Use `opens: { "<node>": "<child-map>" }` to
-  override or declare stacked-card drill-down with breadcrumbs and zoom/fit
-  controls. Drop `<!-- MAP:<id> -->` anywhere in `views.html` —
-  `build-walkthrough.mjs` compiles the map with `assets/atlas/js/`'s layout and
-  collision-free orthogonal router and renders its own `.map-inspector` beside
-  it (no hand-coded SVG coordinates or `<aside>` needed).
-- **Step Sequence (`#stepper`):** Driven by `steps` in `walkthrough.json`.
-  Each step shows either a single annotated image (`type: "callout"`, `shot`),
-  an inline video clip (`type: "video"`, `video`), or multiple items in order
-  via `media: [{ type: "callout" | "video", shot | video, label? }]`, plus one
-  concise line of text (`caption`). Supports Previous/Next, progress track,
-  `ArrowLeft`/`ArrowRight`, a **Step by step | All steps** scroll toggle, and
-  optional `diagramLink` (`"<group>/<node>"` string or
-  `{ target: "<group>/<node>", label }`).
-- **States / Phases (optional):** Tabbed switcher (`role="tablist"`) with
-  compiled Mermaid maps or custom SVGs. Keep edge labels to a few words
-  (`resources/diagrams.md`).
-- **Comparisons / Decisions (optional):** Side-by-side panels and a Decisions
-  table (`Decision`, `Recommendation`, `Alternative / Tradeoff`).
-- **Evidence Gallery (`#galleryGrid`, optional):** Driven by `evidence` in
-  `walkthrough.json`. Category filter pills (counts computed automatically),
-  responsive grid, and keyboard-accessible lightbox (`Esc` closes, pauses video,
-  returns focus). Each entry sets `type: "image"` (`src`), `"callout"` (`shot`),
-  or `"video"` (`video`), plus optional `id` for `data-open-evidence="<id>"`
-  triggers outside the gallery. Label drawn mockups clearly
-  (`/structured-artifact` `resources/images.md`).
+     ::step title="Multi-media step" link=flow/core
+     Combine a chaptered clip and annotated frames in one step.
+       ::media video=videos/reply.mp4 poster=videos/reply.poster.jpg
+         - 0:00 | Start | First caption shown while playing.
+         - 0:08.5 | Result | Second caption.
+       ::media shot=after-undo label="After Undo"
+     :::
+     ```
+     - `link=<map-id>/<box-id>` (optional `linkLabel="..."`) jumps to and
+       selects that box in the named map, drilling into child layers if needed.
+     - String `shot=<id>` values resolve and validate straight from `screens.json`.
+     - Write captions that say what changed or why it matters — never restate
+       the step title or narrate interface controls.
+   - **`:::gallery`** with `::item [id=<id>] cat=<cat> tag="<Tag>" [pill=<tone>] [shot=<id>|src=<path>|video=<path>] [poster=<path>] [micro] title="<Title>"` + description line(s).
 
 ## Media Behavior in the Runtime
 
-- **Annotated images (`shot`):** Uses the `screens.json` region format
-  (`resources/media.md`). The runtime gives the image full stage width, draws
-  numbered boxes/arrows and an `evenodd` spotlight cutout mask when a region is
-  hovered/focused/selected, reveals a **Zoom** button after click whenever
-  zooming enlarges the target, and renders a 2-column legend grid below.
-- **Inline video (`video`):**
-  ```json
-  {
-    "src": "videos/example.mp4",
-    "poster": "videos/example.poster.jpg",
-    "micro": true,
-    "alt": "Short description of what happens in the clip",
-    "chapters": [{ "time": 0, "label": "Start" }, { "time": 4.5, "label": "Next" }],
-    "captions": [{ "start": 0, "end": 3.5, "text": "First thing that happens." }]
-  }
-  ```
-  - Use `micro: true` for short 2–10s silent clips that act like animated
-    screenshots (no native controls, muted inline loop while visible, skips
-    autoplay under `prefers-reduced-motion`, click toggles play/pause).
-  - Longer clips with `chapters` render a scrubbable segmented timeline.
-  - Every video pauses automatically below 40% visibility, on step/view change,
-    and on lightbox open/close. Inline `captions` render in a live bar below
-    the player (offline-safe over `file://`); optional `vtt` adds a `<track>`.
-
-## Wire Diagrams and Layout
-
-- **Clickable SVG nodes:** Give each box
-  `class="node-g" data-inspector="<group>" data-node="<id>" role="button" tabindex="0" aria-pressed="false"`.
-  Add `selected` to one box per diagram (`class="node-g selected"`) so no
-  inspector starts blank. Inspector entries accept `refs` (or `paths`).
-- **Hold the layout still:** Keep `min-width: 0` on `.atlas-stage > *` with
-  `overflow-x: auto` on `.diagram-card` so wide SVGs scroll inside their card
-  with zero page-level horizontal overflow at `375px`.
-- **Visual and copy craft:** Keep the neutral palette, hairline borders, and
-  light/dark toggle. Follow `/design-craft` for copy (no interface narration,
-  no emoji headings).
+- **Annotated images (`shot`):** Full stage width, SVG `evenodd` spotlight
+  cutout mask on hover/focus/click, floating **Zoom** button (after click when
+  zooming enlarges the target), and a 2-column legend grid below.
+- **Inline video (`video`):** Sized to natural aspect ratio (no black
+  pillarboxes). `micro` clips loop muted with no native controls (skipping
+  autoplay under `prefers-reduced-motion`, click toggles play/pause); longer
+  clips with `- time | Chapter | Caption` bullets get a scrubbable segmented
+  timeline and offline-safe live caption strip. Every video pauses below 40%
+  visibility, on step/view change, and on lightbox open/close.
 
 ## Verify Over `file://`
 
@@ -151,7 +118,8 @@ Open the compiled `index.html` directly via `file://` in a browser
 - Check desktop (~1280px) and mobile (`375px`) widths: zero console or page
   errors, zero horizontal overflow, readable contrast in light and dark themes.
   Scroll the gallery before checking `img.complete` (`loading="lazy"`).
-- Exercise every control: top-bar nav, stepping (buttons, progress track,
-  `ArrowLeft`/`ArrowRight`, **All steps** toggle), callout spotlights and
-  **Zoom**, `diagramLink` jumps, video playback/scrubbing, diagram nodes, tabs,
+- Exercise every control present: top-bar nav (when multi-view), map node
+  selection, stacked-card drill-down + breadcrumbs + zoom/fit, stepping
+  (buttons, progress track, `ArrowLeft`/`ArrowRight`, **All steps** toggle),
+  callout spotlights and **Zoom**, `link` jumps, video playback/scrubbing,
   gallery filters, lightbox (`Esc` returns focus), and theme toggle.
