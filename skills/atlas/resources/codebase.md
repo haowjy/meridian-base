@@ -28,7 +28,7 @@ bounding boxes in one step, avoiding hand-estimated coordinates:
 
 ```sh
 # Capture from a URL
-node scripts/capture-regions.mjs \
+node <skill-dir>/scripts/capture-regions.mjs \
   --url http://localhost:3000/dashboard \
   --viewport 1280x800 \
   --out screens.json \
@@ -39,7 +39,7 @@ node scripts/capture-regions.mjs \
   --region "actions=.toolbar-actions:Primary actions"
 
 # Or capture from an already-authenticated agent-browser session
-node scripts/capture-regions.mjs \
+node <skill-dir>/scripts/capture-regions.mjs \
   --session my-app \
   --out screens.json \
   --shot review-bar \
@@ -55,7 +55,7 @@ preset callout metadata (`note`, `arrow`, `map`, `code`), pass
 
 After capture, add `note`, `arrow`, `map`, or `code` fields to the generated
 `screens.json` as needed, then verify with
-`node scripts/annotate-image.mjs --manifest screens.json --check`.
+`node <skill-dir>/scripts/annotate-image.mjs --manifest screens.json --check`.
 
 For motion and transitions, record with `agent-browser` (using a mock or fast
 local backend so recordings stay crisp and repeatable), then trim and encode
@@ -80,8 +80,8 @@ keys in `atlas.config.mjs` hold the map to the source tree (full reference in
 - `screens` — checks that every `Shot` image, pixel bound, `map` route, and
   `code` path resolves.
 
-To migrate an older project-local copy (such as `tools/architecture-map/`),
-replace it with `assets/atlas/` unchanged, update scripts, dev-server plugin
-imports, viewer URLs, and docs, and put `node tools/atlas/check.mjs <config>` in
-the repository's check gate. Note in the repo's `AGENTS.md` that engine fixes
-land in `/atlas` first and are copied in unchanged.
+To migrate an older project-local copy of the engine, replace it with
+`assets/atlas/` unchanged, update scripts, dev-server plugin imports, viewer
+URLs, and docs, and put `node tools/atlas/check.mjs <config>` in the
+repository's check gate. Note in the repo's `AGENTS.md` that engine fixes land
+in `/atlas` first and are copied in unchanged.

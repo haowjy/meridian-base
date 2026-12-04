@@ -481,16 +481,16 @@
     height: 100%;
   }
   .co-box {
-    fill: var(--accent);
+    fill: var(--co-color, var(--accent));
     fill-opacity: 0.06;
-    stroke: var(--accent);
+    stroke: var(--co-color, var(--accent));
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
     cursor: pointer;
     transition: opacity 120ms ease, stroke-width 120ms ease, fill-opacity 120ms ease;
   }
   .co-arrow {
-    stroke: var(--accent);
+    stroke: var(--co-color, var(--accent));
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
     transition: opacity 120ms ease;
@@ -1450,7 +1450,7 @@ const SHOT_QUEUE = {
   title: "The intake queue",
   regions: [
     { id: "queue", label: "Waiting items", x: 24, y: 80, w: 220, h: 396, note: "Oldest first; each row shows who sent it and when." },
-    { id: "start", label: "Start review", x: 640, y: 14, w: 136, h: 28, note: "Claims the top item so nobody else picks it up.", arrow: [560, 150], map: { view: "machines", group: "sm1", node: "pending" } },
+    { id: "start", label: "Start review", x: 640, y: 14, w: 136, h: 28, note: "Claims the top item so nobody else picks it up.", arrow: [560, 150], map: "sm1/pending" },
     { id: "detail", label: "Item detail", x: 268, y: 80, w: 508, h: 396, note: "Everything the reviewer needs, on one screen." }
   ]
 };
@@ -1462,7 +1462,7 @@ const SHOT_CHECK = {
   title: "Running the checklist",
   regions: [
     { id: "list", label: "Checklist", x: 40, y: 100, w: 188, h: 152, note: "Each check passes, fails, or needs a note.", arrow: [400, 160] },
-    { id: "verdict", label: "Verdict", x: 640, y: 14, w: 136, h: 28, note: "Accept or return; returning asks for the reason.", map: { view: "machines", group: "sm1", node: "failed" } }
+    { id: "verdict", label: "Verdict", x: 640, y: 14, w: 136, h: 28, note: "Accept or return; returning asks for the reason.", map: "sm1/failed" }
   ]
 };
 
@@ -1472,7 +1472,7 @@ const SHOT_HANDOFF = {
   height: 500,
   title: "Handing off the result",
   regions: [
-    { id: "send", label: "Send", x: 640, y: 14, w: 136, h: 28, note: "Fixes this copy as a new edition.", arrow: [520, 120], map: { view: "machines", group: "sm2", node: "v1" } }
+    { id: "send", label: "Send", x: 640, y: 14, w: 136, h: 28, note: "Fixes this copy as a new edition.", arrow: [520, 120], map: "sm2/v1" }
   ]
 };
 
@@ -1499,28 +1499,28 @@ const STEPS = [
     caption: "Reviewers always take the oldest item, so nothing waits longer than it has to.",
     type: "callout",
     shot: SHOT_QUEUE,
-    diagramLink: { view: "overview", group: "ov", node: "entry", label: "Intake" }
+    diagramLink: "ov/entry"
   },
   {
     title: "Run the checklist",
     caption: "Every item gets the same checks, whoever reviews it.",
     type: "callout",
     shot: SHOT_CHECK,
-    diagramLink: { view: "overview", group: "ov", node: "core", label: "Core Step" }
+    diagramLink: "ov/core"
   },
   {
     title: "Watch one full pass",
     caption: "Twelve seconds from claiming an item to handing it off.",
     type: "video",
     video: VIDEO_PASS,
-    diagramLink: { view: "machines", group: "sm1", node: "pending", label: "In Review" }
+    diagramLink: "sm1/pending"
   },
   {
     title: "Hand off the result",
     caption: "Sending fixes a copy; later edits make a new edition instead of changing this one.",
     type: "callout",
     shot: SHOT_HANDOFF,
-    diagramLink: { view: "overview", group: "ov", node: "output", label: "Delivered Result" }
+    diagramLink: "ov/output"
   }
 ];
 
@@ -1637,10 +1637,31 @@ function selectTab(id) {
 }
 smTabs.forEach(tab => tab.addEventListener("click", () => selectTab(tab.dataset.sm)));
 
+// Parse a "<group>/<node>" string (shared with Markdown Atlas's "<page>/<box>")
+// or a { target: "<group>/<node>", label? } / { group, node, label? } object.
+function parseMapRef(ref) {
+  if (!ref) return null;
+  if (typeof ref === "string") {
+    const slash = ref.indexOf("/");
+    if (slash <= 0 || slash === ref.length - 1) return null;
+    return { group: ref.slice(0, slash), node: ref.slice(slash + 1), label: "" };
+  }
+  if (typeof ref === "object") {
+    if (typeof ref.target === "string") {
+      const parsed = parseMapRef(ref.target);
+      return parsed ? { ...parsed, label: ref.label || "" } : null;
+    }
+    if (ref.group && ref.node) return { group: ref.group, node: ref.node, label: ref.label || "", view: ref.view };
+  }
+  return null;
+}
+
 // Jump to a diagram node in any view. A node already on screen is selected in place.
-function goToNode(link) {
+function goToNode(ref) {
+  const link = parseMapRef(ref);
+  if (!link) return;
   const node = nodeEl(link.group, link.node);
-  const view = node ? node.closest(".view") : document.getElementById("view-" + link.view);
+  const view = node ? node.closest(".view") : (link.view ? document.getElementById("view-" + link.view) : null);
   if (!view) return;
   if (!view.classList.contains("active")) showView(view.id.slice(5));
   if (!node) return;
@@ -1651,12 +1672,16 @@ function goToNode(link) {
   node.focus({ preventScroll: true });
 }
 
-function linkLabel(link) {
+function linkLabel(ref) {
+  const link = parseMapRef(ref);
+  if (!link) return "";
   const data = INSPECTORS[link.group] && INSPECTORS[link.group][link.node];
   return link.label || (data && data.title) || link.node;
 }
 
-function jumpButton(link) {
+function jumpButton(ref) {
+  const link = parseMapRef(ref);
+  if (!link) return null;
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "jump";
@@ -1691,13 +1716,14 @@ function calloutFigure(shot) {
       bx = fx;
       by = fy;
     }
+    const colorStyle = r.color ? `--co-color:${esc(r.color)};` : "";
     shapes.push(
-      `<g class="co-region" data-co="${esc(r.id)}">${line}` +
+      `<g class="co-region" data-co="${esc(r.id)}"${colorStyle ? ` style="${colorStyle}"` : ""}>${line}` +
       `<rect class="co-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.round(W * 0.008)}" /></g>`
     );
     badges.push(
       `<button type="button" class="co-badge" data-co="${esc(r.id)}" aria-pressed="false" aria-label="${i + 1}. ${esc(r.label)}" ` +
-      `style="left: clamp(12px, ${(bx / W) * 100}%, calc(100% - 12px)); top: clamp(12px, ${(by / H) * 100}%, calc(100% - 12px));">${i + 1}</button>`
+      `style="${colorStyle ? `${colorStyle}background:var(--co-color);` : ""}left: clamp(12px, ${(bx / W) * 100}%, calc(100% - 12px)); top: clamp(12px, ${(by / H) * 100}%, calc(100% - 12px));">${i + 1}</button>`
     );
   });
 
@@ -1709,16 +1735,17 @@ function calloutFigure(shot) {
     </div>
     <ol class="co-legend">
       ${regions.map((r, i) => `
-        <li data-co="${esc(r.id)}">
+        <li data-co="${esc(r.id)}"${r.color ? ` style="--co-color:${esc(r.color)};"` : ""}>
           <button type="button" class="co-item" data-co="${esc(r.id)}" aria-pressed="false">
-            <span class="co-num" aria-hidden="true">${i + 1}</span>
-            <span class="co-text"><span class="co-label">${esc(r.label)}</span>${r.note ? `<span class="co-note">${esc(r.note)}</span>` : ""}</span>
+            <span class="co-num" aria-hidden="true"${r.color ? ` style="background:var(--co-color);"` : ""}>${i + 1}</span>
+            <span class="co-text"><span class="co-label">${esc(r.label)}</span>${r.note ? `<span class="co-note">${esc(r.note)}</span>` : ""}${r.code ? `<code class="co-code">${esc(r.code)}</code>` : ""}</span>
           </button>
         </li>`).join("")}
     </ol>
   `;
   regions.forEach(r => {
-    if (r.map) fig.querySelector(`li[data-co="${CSS.escape(r.id)}"]`).append(jumpButton(r.map));
+    const btn = r.map && jumpButton(r.map);
+    if (btn) fig.querySelector(`li[data-co="${CSS.escape(r.id)}"]`).append(btn);
   });
 
   // The pointer wins over keyboard focus, which wins over the last click.
@@ -1815,12 +1842,14 @@ stepDots.innerHTML = STEPS.map((s, i) =>
 ).join("");
 
 function renderStep(i) {
+  const focusInBody = stepBody.contains(document.activeElement);
   stepIndex = clamp(i, 0, STEPS.length - 1);
   const step = STEPS[stepIndex];
   pauseVideos(stepBody);
 
   const title = document.createElement("h2");
   title.className = "step-title";
+  title.tabIndex = -1;
   title.textContent = step.title;
   const caption = document.createElement("p");
   caption.className = "step-caption";
@@ -1829,9 +1858,11 @@ function renderStep(i) {
   if (step.type === "video" && step.video) parts.push(videoFigure(step.video));
   else if (step.shot) parts.push(calloutFigure(step.shot));
   if (step.diagramLink) {
-    parts.push(jumpButton(step.diagramLink));
+    const parsed = parseMapRef(step.diagramLink);
+    const btn = parsed && jumpButton(parsed);
+    if (btn) parts.push(btn);
     // A diagram placed in this view highlights the step's part in place.
-    const node = nodeEl(step.diagramLink.group, step.diagramLink.node);
+    const node = parsed && nodeEl(parsed.group, parsed.node);
     if (node && node.closest("#view-steps")) selectNode(node);
   }
   stepBody.replaceChildren(...parts);
@@ -1846,7 +1877,8 @@ function renderStep(i) {
   stepPrev.disabled = stepIndex === 0;
   stepNext.disabled = stepIndex === STEPS.length - 1;
   if (hadFocus === stepPrev && stepPrev.disabled) stepNext.focus();
-  if (hadFocus === stepNext && stepNext.disabled) stepPrev.focus();
+  else if (hadFocus === stepNext && stepNext.disabled) stepPrev.focus();
+  else if (focusInBody) title.focus({ preventScroll: true });
 }
 
 stepPrev.addEventListener("click", () => renderStep(stepIndex - 1));

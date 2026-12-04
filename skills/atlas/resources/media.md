@@ -27,7 +27,8 @@ Atlas:
         "h": 48,
         "note": "Optional one-line explanation",
         "arrow": [48, 42],
-        "map": "optional-diagram-target",
+        "color": "#1d4ed8",
+        "map": "overview/entry",
         "code": "optional/source/path"
       }
     ]
@@ -38,10 +39,14 @@ Atlas:
 - `image` is resolved relative to the manifest JSON file.
 - `width`, `height`, `x`, `y`, `w`, `h`, and `arrow: [fromX, fromY]` are pixel
   coordinates in the image's natural dimensions.
-- `note` and `arrow` are optional; Markdown Atlas ignores them, the walkthrough
-  shell renders both in its interactive overlay and legend, and
-  `annotate-image.mjs` preserves `note` in the manifest while rendering each
-  region's `label` on callouts and in `--legend`.
+- `id` is a lowercase slug (`a-z`, `0-9`, `-`), unique within a shot; each shot
+  must have at least one region.
+- `note`, `arrow`, and `color` are optional; Markdown Atlas ignores them, the
+  walkthrough shell renders them in its interactive overlay and legend, and
+  `annotate-image.mjs` accepts `note` while rendering `label`, `arrow`, and
+  `color` on callouts and in `--legend`.
+- `map` is a `"<group>/<node>"` string (in Markdown Atlas, `"<page>/<box>"`)
+  so the same manifest works unchanged across both modes.
 
 ## Annotating Images (`scripts/annotate-image.mjs`)
 
@@ -52,13 +57,13 @@ GitHub PRs, chat, or Markdown docs).
 
 ```sh
 # Validate every image path, natural dimensions, and region bounds
-node scripts/annotate-image.mjs --manifest screens.json --check
+node <skill-dir>/scripts/annotate-image.mjs --manifest screens.json --check
 
 # Render a standalone annotated SVG (base64-embedded image by default)
-node scripts/annotate-image.mjs --manifest screens.json --shot shot-id --out annotated.svg --legend
+node <skill-dir>/scripts/annotate-image.mjs --manifest screens.json --shot shot-id --out annotated.svg --legend
 
 # Bake a PNG (uses agent-browser at exact image dimensions)
-node scripts/annotate-image.mjs --manifest screens.json --shot shot-id --out annotated.png --legend
+node <skill-dir>/scripts/annotate-image.mjs --manifest screens.json --shot shot-id --out annotated.png --legend
 ```
 
 Pass `--link-image` to reference the source image by relative path instead of
@@ -70,7 +75,7 @@ Keep clips short and purposeful — one behavior per clip (5–20 seconds). Targ
 **2 MB or less per clip**; `prep-video.mjs` warns if an output exceeds 2 MB.
 
 ```sh
-node scripts/prep-video.mjs \
+node <skill-dir>/scripts/prep-video.mjs \
   --in raw-recording.mp4 \
   --out videos/step-1.mp4 \
   --start 1.0 --end 9.5 \

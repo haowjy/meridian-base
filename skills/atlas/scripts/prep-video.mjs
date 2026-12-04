@@ -1,5 +1,5 @@
-import { mkdirSync, statSync } from "node:fs";
-import { dirname, extname, resolve } from "node:path";
+import { mkdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { run, runCli } from "./cli.mjs";
 
@@ -71,19 +71,29 @@ function main() {
 
   mkdirSync(dirname(output), { recursive: true });
   mkdirSync(dirname(poster), { recursive: true });
-  run("ffmpeg", buildFfmpegArgs({ input, output, start, end, maxWidth, crf, fps, keepAudio: flags["keep-audio"] }));
-  const { streams: [{ width, height }], format } = JSON.parse(run("ffprobe", [
-    "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
-    "-of", "json", output,
-  ]));
-
-  const duration = Number(format.duration);
-  // Seek to the frame at or before the requested time, including in the last frame's interval.
-  const seek = posterAt < duration ? Math.floor(posterAt * fps) / fps : 0;
-  run("ffmpeg", [
-    "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", String(seek),
-    "-i", output, "-frames:v", "1", "-q:v", "2", "-abort_on", "empty_output", poster,
-  ]);
+  const tempVideo = join(dirname(output), `.tmp-${process.pid}-${basename(output)}`);
+  const tempPoster = join(dirname(poster), `.tmp-${process.pid}-${basename(poster)}`);
+  let width, height, duration;
+  try {
+    run("ffmpeg", buildFfmpegArgs({ input, output: tempVideo, start, end, maxWidth, crf, fps, keepAudio: flags["keep-audio"] }));
+    const probed = JSON.parse(run("ffprobe", [
+      "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+      "-of", "json", tempVideo,
+    ]));
+    ({ width, height } = probed.streams[0]);
+    duration = Number(probed.format.duration);
+    // Seek to the frame at or before the requested time, including in the last frame's interval.
+    const seek = posterAt < duration ? Math.floor(posterAt * fps) / fps : 0;
+    run("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", String(seek),
+      "-i", tempVideo, "-frames:v", "1", "-q:v", "2", "-abort_on", "empty_output", tempPoster,
+    ]);
+    renameSync(tempVideo, output);
+    renameSync(tempPoster, poster);
+  } finally {
+    rmSync(tempVideo, { force: true });
+    rmSync(tempPoster, { force: true });
+  }
 
   const bytes = statSync(output).size;
   const size = bytes < 1e6 ? `${(bytes / 1e3).toFixed(1)} KB` : `${(bytes / 1e6).toFixed(2)} MB`;

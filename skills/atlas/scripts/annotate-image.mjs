@@ -44,6 +44,8 @@ export function parseImageSize(bytes) {
 const hasText = (value) => typeof value === "string" && value.trim().length > 0;
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const positiveInt = (value) => Number.isSafeInteger(value) && value > 0;
+const slugRe = /^[a-z0-9-]+$/;
+const mapRefRe = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 // images maps manifest-relative paths to parsed sizes or the error reading that image.
 export function validateManifest(manifest, images) {
@@ -73,6 +75,10 @@ export function validateManifest(manifest, images) {
       add("regions must be an array");
       continue;
     }
+    if (regions.length === 0) {
+      add("regions must not be empty");
+      continue;
+    }
 
     const ids = new Set();
     for (const [index, region] of regions.entries()) {
@@ -80,9 +86,9 @@ export function validateManifest(manifest, images) {
         add(`region #${index + 1} must be an object`);
         continue;
       }
-      const { id: regionId, label, x, y, w, h, arrow, color } = region;
+      const { id: regionId, label, x, y, w, h, arrow, color, map } = region;
       const name = hasText(regionId) ? `region ${JSON.stringify(regionId)}` : `region #${index + 1}`;
-      if (!hasText(regionId)) add(`${name} needs a non-empty id`);
+      if (!hasText(regionId) || !slugRe.test(regionId)) add(`${name} needs a lowercase slug id (a-z, 0-9, -)`);
       else if (ids.has(regionId)) add(`duplicate region id ${JSON.stringify(regionId)}`);
       ids.add(regionId);
       if (!hasText(label)) add(`${name} needs a non-empty label`);
@@ -95,6 +101,9 @@ export function validateManifest(manifest, images) {
         add(`${name} arrow must be [fromX, fromY] in integer pixels`);
       }
       if (color !== undefined && !hasText(color)) add(`${name} color must be a non-empty string`);
+      if (map !== undefined && (typeof map !== "string" || !mapRefRe.test(map))) {
+        add(`${name} map must be a "<group>/<node>" string`);
+      }
     }
   }
   return errors;
@@ -159,7 +168,7 @@ export function renderAnnotatedSvg({ width, height, title, regions }, imageHref,
   <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${paint}" fill-opacity="0.12" stroke="${paint}" stroke-width="2"/>
   ${leader}
   <circle cx="${cx}" cy="${cy}" r="${badgeRadius}" fill="#fff"/>
-  <circle cx="${cx}" cy="${cy}" r="${badgeRadius * 0.88}" fill="${teal}"/>
+  <circle cx="${cx}" cy="${cy}" r="${badgeRadius * 0.88}" fill="${paint}"/>
   <text x="${cx}" y="${cy}" dy=".35em" text-anchor="middle" font-size="${badgeRadius * Math.min(1, 2 / String(number).length)}" font-weight="700" fill="#fff">${number}</text>
 </g>`;
   });
@@ -248,8 +257,10 @@ function main() {
   const shot = shots[flags.shot];
   const imagePath = resolve(root, shot.image);
   const out = resolve(flags.out);
-  const png = flags.png || extname(out).toLowerCase() === ".png";
-  if (!png && extname(out).toLowerCase() !== ".svg") throw new Error("--out must end with .svg or .png.");
+  const ext = extname(out).toLowerCase();
+  if (flags.png && ext === ".svg") throw new Error("--png cannot write to a .svg output path.");
+  const png = flags.png || ext === ".png";
+  if (!png && ext !== ".svg") throw new Error("--out must end with .svg or .png.");
   if (out === imagePath || out === resolve(flags.manifest)) throw new Error("--out must not overwrite an input file.");
 
   const imageHref = flags["link-image"] && !png

@@ -23,11 +23,13 @@ sections rather than padding them.
   describes, and its main point without a click (`/structured-artifact`), paired
   with a top-down clickable SVG map and sticky inspector.
 - **Step Sequence (walkthrough):** An ordered run of steps (`STEPS`), each
-  showing either an annotated image (with live SVG callout overlay) or an inline
-  video clip (with poster, optional captions, and chapter marks), plus one
-  concise line of text. Supports Previous/Next buttons, clickable progress
-  indicator, `ArrowLeft`/`ArrowRight` keyboard navigation, and an optional
-  `diagramLink` that jumps to and selects the corresponding box in a diagram.
+  showing either an annotated image (`type: "callout"`, `shot`) or an inline
+  video clip (`type: "video"`, `video`), plus one concise line of text
+  (`caption`). Supports Previous/Next buttons, clickable progress indicator,
+  `ArrowLeft`/`ArrowRight` keyboard navigation, and an optional `diagramLink`
+  (`"<group>/<node>"` string, or `{ target: "<group>/<node>", label }` for a
+  custom button label) that jumps to and selects the corresponding box in a
+  diagram.
 - **Deep dives (optional):** One view per major part, phase, or arc, each with
   its own clickable SVG + inspector and concise tables or panels.
 - **States / Phases (optional):** Tabbed switcher (`role="tablist"`) where each
@@ -39,9 +41,10 @@ sections rather than padding them.
 - **Evidence Gallery (optional):** Category filter pills (counts computed from
   `EVIDENCE`), responsive card grid, and a keyboard-accessible lightbox (`Esc`
   closes, pauses any video, and returns focus to the trigger). Each entry sets
-  `type: "image" | "callout" | "video"`. Label any drawn mockup clearly so it
-  cannot be mistaken for an observed capture (`/structured-artifact`
-  `resources/images.md`).
+  `type: "image"` (with `src`), `"callout"` (with `shot`), or `"video"` (with
+  `video`); see the example constants in `assets/walkthrough/index.html`. Label
+  any drawn mockup clearly so it cannot be mistaken for an observed capture
+  (`/structured-artifact` `resources/images.md`).
 
 ## Media Data Shapes
 
@@ -63,7 +66,9 @@ Uses the same `screens` region format as the Markdown Atlas and `scripts/`
       x: 120, y: 80, w: 240, h: 48,
       note: "One-line explanation shown in the legend.",
       arrow: [40, 40], // optional [fromX, fromY] leader arrow tail
-      map: { view: "overview", group: "ov", node: "entry" } // optional jump
+      color: "#1d4ed8", // optional CSS highlight colour
+      map: "ov/entry", // optional "<group>/<node>" jump target (same shape as Markdown Atlas)
+      code: "optional/source/path" // optional code reference rendered in the legend
     }
   ]
 }
@@ -101,7 +106,8 @@ controls both. Switching steps or closing the lightbox pauses any playing video.
 
 - **Clickable SVG nodes:** Give each box
   `class="node-g" data-inspector="<group>" data-node="<id>" role="button" tabindex="0" aria-pressed="false"`.
-  Initialize one default node per diagram on load so no inspector starts blank.
+  Add `selected` to one box per diagram (`class="node-g selected"`) so the
+  script initializes its inspector on load and no inspector starts blank.
   Inspector entries take `refs` (or `paths` for codebases) for reference links.
 - **Hold the layout still:** Keep `min-width: 0` on `.main` and
   `.atlas-stage > *` with `overflow-x: auto` on `.diagram-card` so wide SVGs

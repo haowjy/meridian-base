@@ -18,19 +18,24 @@ test("PNG IHDR and progressive JPEG frame headers report natural dimensions", ()
 });
 
 test("manifest validation accepts a valid shot and reports image and region errors by shot", () => {
-  assert.deepEqual(validateManifest({ overview: shot }, images), []);
+  assert.deepEqual(validateManifest({ overview: { ...shot, regions: [{ ...region, map: "ov/entry" }] } }, images), []);
   const errors = validateManifest({
     absent: { ...shot, image: "absent.png" },
     mismatch: { ...shot, width: 640 },
+    empty: { ...shot, regions: [] },
     outside: { ...shot, regions: [{ ...region, x: 290 }] },
     duplicate: { ...shot, regions: [region, { ...region, x: 120 }] },
+    badSlug: { ...shot, regions: [{ ...region, id: "Bad ID", map: { view: "ov" } }] },
     malformed: { ...shot, regions: [{ ...region, label: " ", w: 1.5, arrow: [0] }] },
   }, images);
   assert.deepEqual(errors, [
     'shot "absent": image not found: absent.png',
     'shot "mismatch": image is 320x200, not 640x200',
+    'shot "empty": regions must not be empty',
     'shot "outside": region "save" is outside the 320x200 image',
     'shot "duplicate": duplicate region id "save"',
+    'shot "badSlug": region "Bad ID" needs a lowercase slug id (a-z, 0-9, -)',
+    'shot "badSlug": region "Bad ID" map must be a "<group>/<node>" string',
     'shot "malformed": region "save" needs a non-empty label',
     'shot "malformed": region "save" needs integer x, y, w, h and positive w and h',
     'shot "malformed": region "save" arrow must be [fromX, fromY] in integer pixels',
@@ -47,6 +52,7 @@ test("SVG escapes text and hrefs, points to the nearest box edge, and adds a leg
   assert.match(svg, /<rect x="30" y="28" width="60" height="24".*stroke="#144454"/);
   assert.match(svg, /<line x1="0" y1="40" x2="30" y2="40".*marker-end="url\(#tip-1\)"/);
   assert.match(svg, /<circle cx="12" cy="40" r="12"/);
+  assert.match(svg, /<circle cx="12" cy="40" r="10\.56" fill="#144454"\/>/);
   assert.match(svg, />1\. &lt;Save&gt; &amp; &quot;close&quot;<\/text>/);
 
   const plain = renderAnnotatedSvg(shot, "data:image/png;base64,abcd");

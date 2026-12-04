@@ -32,9 +32,9 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
 - **Arrows say what flows or binds**, in a few words ("claims the run", "owes a
   debt to"). Where a page has a main path (a request, a process, a plot line),
   number its arrows in order; the rest are side paths.
-- **A part with parts of its own opens its own page.** The index lists the
-  top-level pages side by side; anything else is reached by clicking the box
-  that holds it, so no part gets a section of the index to itself.
+- **A part with parts of its own opens its own page.** The `README.md` index
+  lists the top-level pages side by side; anything else is reached by clicking
+  the box that holds it, so no part gets a section of the index to itself.
 - **A level page may begin with `- View: <kind>`** before its Mermaid block; the
   viewer shows that descriptive value beside the page title.
 - **A box's section** starts with one sentence, which the panel shows; the rest
@@ -59,6 +59,7 @@ Run `node tools/atlas/check.mjs <config>` and fix pages until it passes.
 
 ## Keep It True
 
-Update the pages alongside what they describe. The check catches broken links,
-missing sections, and format errors; whether each word and arrow is still true
-is yours to read.
+Change the pages in the same commit as what they describe, and say so in the
+project's `AGENTS.md`, beside the check in the project's gate. The check catches
+broken links, missing sections, and format errors; whether each word and arrow
+is still true is yours to read.
