@@ -4,6 +4,12 @@ All media scripts live under `scripts/` beside this skill and use Node.js
 built-ins (no npm install required) plus standard local CLIs (`ffmpeg` and
 `ffprobe` for video, `agent-browser` for web capture and PNG baking).
 
+Label proposals and illustrations so they can't be mistaken for observed
+results, and illustrative dimensions so they can't be mistaken for
+measurements. Mark controls in a drawn interface that don't work, keep scale
+and alignment identical across images being compared, and check that callouts
+don't cover the detail they explain.
+
 ## Shared Region Manifest Format
 
 One JSON format drives live SVG overlays in the standalone walkthrough, baked

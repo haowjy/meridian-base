@@ -16,4 +16,5 @@ keyboard focus, pan, and zoom where they help readers explore.
 
 Use the current `@xyflow/react` [custom-node documentation](https://reactflow.dev/learn/customization/custom-nodes)
 and [layout guidance](https://reactflow.dev/learn/layouting/layouting). Deliver
-static output as `/structured-artifact` `resources/delivery.md` describes.
+ready-to-open static output with no network dependencies unless disclosed, and
+verify over `file://` as `resources/walkthrough.md` describes.

@@ -112,14 +112,20 @@ via `--in walkthrough.json` or `--init --json`.)*
 
 ## Verify Over `file://`
 
-Open the compiled `index.html` directly via `file://` in a browser
-(`/structured-artifact` `resources/delivery.md`):
+Deliver ready-to-open static output with its local assets (no build step for the
+reader, no CDN scripts or remote fonts unless disclosed). Open the compiled
+`index.html` directly via `file://` in a browser (with networking disabled when
+offline use is promised):
 
+- Check that names, claims, figures, and relationships match the source, and the
+  first view makes the main point without a click.
 - Check desktop (~1280px) and mobile (`375px`) widths: zero console or page
   errors, zero horizontal overflow, readable contrast in light and dark themes.
   Scroll the gallery before checking `img.complete` (`loading="lazy"`).
-- Exercise every control present: top-bar nav (when multi-view), map node
-  selection, stacked-card drill-down + breadcrumbs + zoom/fit, stepping
-  (buttons, progress track, `ArrowLeft`/`ArrowRight`, **All steps** toggle),
-  callout spotlights and **Zoom**, `link` jumps, video playback/scrubbing,
-  gallery filters, lightbox (`Esc` returns focus), and theme toggle.
+- Exercise every control present (including keyboard access and visible focus):
+  top-bar nav (when multi-view), map node selection, stacked-card drill-down +
+  breadcrumbs + zoom/pan/fit, stepping (buttons, progress track,
+  `ArrowLeft`/`ArrowRight`, **All steps** toggle), callout spotlights and
+  **Zoom**, `link` jumps, video playback/scrubbing, gallery filters, lightbox
+  (`Esc` returns focus), and theme toggle.
+- Report any checks you could not perform.

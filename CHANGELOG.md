@@ -4,6 +4,15 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Added
+- `/atlas` walkthrough shell: click-and-drag panning on zoomed `.map-viewport` diagrams with `grab`/`grabbing` cursors and post-drag click suppression.
+
+### Changed
+- `/atlas`: fold `/structured-artifact`'s first-view/caveat rules, image honesty rules, and offline `file://` verification checklist into `/atlas` (`SKILL.md`, `resources/walkthrough.md`, `resources/media.md`, `resources/react-flow.md`).
+
+### Removed
+- `/structured-artifact` skill: superseded by `/atlas`'s Markdown-first HTML compiler and runtime.
+
 ## [0.24.1] - 2026-12-04
 
 ### Changed

@@ -89,8 +89,7 @@ generated from them with `uv run scripts/models_table.py`.
 | Skill | What it covers |
 |---|---|
 | `llm-writing` | Writing for the reader and cutting default LLM phrasing |
-| `structured-artifact` | Structured HTML artifacts for explaining and presenting |
-| `atlas` | Visual walkthroughs, explanations, and relationship maps of anything: standalone offline HTML explainers (step sequences, callout overlays, inline video, clickable diagrams), durable Markdown atlases, and media scripts |
+| `atlas` | Browsable HTML reports, visual walkthroughs, explanations, and relationship maps of anything: standalone offline HTML explainers (step sequences, callout overlays, inline video, clickable diagrams), durable Markdown atlases, and media scripts |
 | `knowledge-layers` | Where knowledge lives: AGENTS.md, `.context/`, KB, `docs/`, work directories |
 | `qi-layer` | Keeping AGENTS.md and `.context/` minimal and load-bearing |
 | `qi-maintenance` | Keeping colocated docs true after source changes |

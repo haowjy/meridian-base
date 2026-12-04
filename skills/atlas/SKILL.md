@@ -1,6 +1,6 @@
 ---
 name: atlas
-description: "Load when the human wants a visual walkthrough, an explanation, or a relationship map of anything (a product flow, process or recipe, migration, postmortem, story world, place, or codebase): annotated images with numbered callouts, short inline videos, step sequences, drill-down diagrams, or a durable Markdown atlas. Not for a single static Mermaid block in prose or a plain prose/table report (use /structured-artifact). Its `resources/diagrams.md` holds diagram craft for any page."
+description: "Load when the human wants a browsable HTML page, visual walkthrough, explanation, or relationship map of anything (a product flow, report, process or recipe, migration, postmortem, story world, place, or codebase): annotated images with numbered callouts, short inline videos, step sequences, drill-down diagrams, or a durable Markdown atlas. Not for a single static Mermaid block in prose. Its `resources/diagrams.md` holds diagram craft for any page."
 model-invocable: true
 user-invocable: true
 metadata:
@@ -20,11 +20,14 @@ Build visual, browsable guides for a human reader across three jobs:
 
 Show the thing before explaining it (annotated pictures, short clips, or
 diagrams with minimal words beside them), and stamp point-in-time guides with
-the version, date, or edition they describe.
+the version, date, or edition they describe. Make the first view say what the
+page is and show its main point without a click; keep detail and evidence
+further down or behind expansion, and keep any caveat beside the claim it
+qualifies.
 
 ## Pick the Output Form
 
-- **Standalone HTML Walkthrough / Explainer** (`resources/walkthrough.md`):
+- **Standalone HTML Walkthrough / Explainer / Report** (`resources/walkthrough.md`):
   Point-in-time offline `file://` HTML compiled from one `walkthrough.md` via
   `scripts/build-walkthrough.mjs`.
 - **Durable Markdown Atlas** (`resources/markdown-atlas.md` + `assets/atlas/`):
@@ -38,5 +41,3 @@ the version, date, or edition they describe.
   from source, and repo atlas checks.
 - **One diagram on another page:** `resources/diagrams.md`.
 - **Custom React node graph:** `resources/react-flow.md`.
-- **Mostly prose or tables without visual walkthroughs or clickable maps:**
-  `/structured-artifact`.
