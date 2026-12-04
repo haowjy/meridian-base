@@ -23,13 +23,14 @@ sections rather than padding them.
   describes, and its main point without a click (`/structured-artifact`), paired
   with a top-down clickable SVG map and sticky inspector.
 - **Step Sequence (walkthrough):** An ordered run of steps (`STEPS`), each
-  showing either an annotated image (`type: "callout"`, `shot`) or an inline
-  video clip (`type: "video"`, `video`), plus one concise line of text
-  (`caption`). Supports Previous/Next buttons, clickable progress indicator,
-  `ArrowLeft`/`ArrowRight` keyboard navigation, and an optional `diagramLink`
-  (`"<group>/<node>"` string, or `{ target: "<group>/<node>", label }` for a
-  custom button label) that jumps to and selects the corresponding box in a
-  diagram.
+  showing either a single annotated image (`type: "callout"`, `shot`), an inline
+  video clip (`type: "video"`, `video`), or multiple items in order via
+  `media: [{ type: "callout" | "video", shot | video, label? }]`, plus one
+  concise line of text (`caption`). Supports Previous/Next buttons, clickable
+  progress indicator, `ArrowLeft`/`ArrowRight` keyboard navigation, and an
+  optional `diagramLink` (`"<group>/<node>"` string, or
+  `{ target: "<group>/<node>", label }` for a custom button label) that jumps to
+  and selects the corresponding box in a diagram.
 - **Deep dives (optional):** One view per major part, phase, or arc, each with
   its own clickable SVG + inspector and concise tables or panels.
 - **States / Phases (optional):** Tabbed switcher (`role="tablist"`) where each
@@ -42,9 +43,11 @@ sections rather than padding them.
   `EVIDENCE`), responsive card grid, and a keyboard-accessible lightbox (`Esc`
   closes, pauses any video, and returns focus to the trigger). Each entry sets
   `type: "image"` (with `src`), `"callout"` (with `shot`), or `"video"` (with
-  `video`); see the example constants in `assets/walkthrough/index.html`. Label
-  any drawn mockup clearly so it cannot be mistaken for an observed capture
-  (`/structured-artifact` `resources/images.md`).
+  `video`), plus an optional `id` so any button outside the gallery can open it
+  via `data-open-evidence="<id>"`; see the example constants in
+  `assets/walkthrough/index.html`. Label any drawn mockup clearly so it cannot
+  be mistaken for an observed capture (`/structured-artifact`
+  `resources/images.md`).
 
 ## Media Data Shapes
 
@@ -125,7 +128,8 @@ Open the delivered `index.html` directly via `file://` in a browser
 
 - Check desktop (~1280px) and mobile (`375px`) widths: zero console or page
   errors, zero horizontal page overflow, readable contrast in both light and
-  dark themes.
+  dark themes. Scroll the evidence gallery before checking `img.complete`
+  because gallery thumbnails use `loading="lazy"`.
 - Exercise every control: left-rail and mobile `<select>` navigation, stepping
   through the step sequence (buttons, progress dots, and `ArrowLeft`/`ArrowRight`),
   activating callout boxes and legend items, jumping from a `diagramLink`,

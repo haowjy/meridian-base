@@ -565,6 +565,13 @@
   .co-text { display: flex; flex-direction: column; min-width: 0; }
   .co-label { font-size: 13px; font-weight: 600; color: var(--ink); }
   .co-note { font-size: 12.5px; color: var(--ink-2); }
+  .co-code {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    word-break: break-all;
+  }
   .co-legend .jump { margin-left: 30px; }
 
   /* Video: player, live caption strip, chapter pills */
@@ -676,10 +683,12 @@
     height: 6px;
     border-radius: 999px;
     background: var(--border);
+    pointer-events: none;
   }
   .step-dot.done::before { background: var(--accent-border); }
   .step-dot[aria-current="step"]::before { background: var(--accent); }
   .step-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .step-media-label { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
   .step-title { margin: 0; font-size: 18px; }
   .step-caption { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 78ch; }
   .step-body .jump { align-self: flex-start; }
@@ -968,13 +977,7 @@
 </svg>
 
 <div class="mobile-bar">
-  <select id="mobileNav" class="mobile-select" aria-label="Walkthrough section">
-    <option value="overview">Overview</option>
-    <option value="steps">Walkthrough</option>
-    <option value="machines">Phases</option>
-    <option value="decisions">Open Decisions</option>
-    <option value="evidence">Evidence</option>
-  </select>
+  <select id="mobileNav" class="mobile-select" aria-label="Walkthrough section"></select>
   <button type="button" class="theme-btn" id="mobileThemeBtn">Dark</button>
 </div>
 
@@ -1560,7 +1563,15 @@ const EVIDENCE = [
 // ---------------------------------------------------------------------------
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const fmtTime = (s) => {
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  const whole = Math.floor(rem);
+  const frac = Math.round((rem - whole) * 10);
+  return frac > 0 && s < 10
+    ? `${mins}:${String(whole).padStart(2, "0")}.${frac}`
+    : `${mins}:${String(whole).padStart(2, "0")}`;
+};
 const nodeEl = (group, node) =>
   document.querySelector(`.node-g[data-inspector="${CSS.escape(group)}"][data-node="${CSS.escape(node)}"]`);
 
@@ -1604,10 +1615,14 @@ document.querySelectorAll(".node-g").forEach(node => {
 
 document.querySelectorAll(".node-g.selected").forEach(selectNode);
 
-// Views
+// Views: populate mobile <select> from the left rail so the list lives in one place.
 const views = document.querySelectorAll(".view");
 const navBtns = document.querySelectorAll(".nav-btn");
 const mobileNav = document.getElementById("mobileNav");
+mobileNav.innerHTML = [...navBtns].map(b => {
+  const label = b.querySelector("span")?.textContent || b.textContent.trim();
+  return `<option value="${esc(b.dataset.view)}">${esc(label)}</option>`;
+}).join("");
 const activeView = () => document.querySelector(".view.active");
 
 function pauseVideos(root) {
@@ -1855,8 +1870,23 @@ function renderStep(i) {
   caption.className = "step-caption";
   caption.textContent = step.caption;
   const parts = [title, caption];
-  if (step.type === "video" && step.video) parts.push(videoFigure(step.video));
-  else if (step.shot) parts.push(calloutFigure(step.shot));
+  const mediaList = Array.isArray(step.media)
+    ? step.media
+    : step.type === "video" && step.video
+      ? [{ type: "video", video: step.video }]
+      : step.shot
+        ? [{ type: "callout", shot: step.shot }]
+        : [];
+  mediaList.forEach(m => {
+    if (mediaList.length > 1 && m.label) {
+      const lbl = document.createElement("p");
+      lbl.className = "step-media-label";
+      lbl.textContent = m.label;
+      parts.push(lbl);
+    }
+    if (m.type === "video" && m.video) parts.push(videoFigure(m.video));
+    else if (m.shot) parts.push(calloutFigure(m.shot));
+  });
   if (step.diagramLink) {
     const parsed = parseMapRef(step.diagramLink);
     const btn = parsed && jumpButton(parsed);
@@ -1935,6 +1965,12 @@ filterBar.addEventListener("click", e => {
 galleryGrid.addEventListener("click", e => {
   const trigger = e.target.closest(".shot-trigger");
   if (trigger) openLightbox(EVIDENCE[Number(trigger.dataset.item)], trigger);
+});
+document.addEventListener("click", e => {
+  const trigger = e.target.closest("[data-open-evidence]");
+  if (!trigger) return;
+  const item = EVIDENCE.find(ev => ev.id === trigger.dataset.openEvidence);
+  if (item) openLightbox(item, trigger);
 });
 
 document.querySelector('[data-count="steps"]').textContent = STEPS.length;
