@@ -4,6 +4,14 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-04
+
+### Added
+- `/atlas` Markdown-first walkthrough authoring (`scripts/walkthrough-md.mjs`): author one GitHub-readable `walkthrough.md` (frontmatter, Markdown prose/tables/inline images, optional `:::view`, `:::cards`/`:::compare`, `:::map` with inline Mermaid or Markdown Atlas `page` + `hidden` drill-down child maps, `:::tabs`, `:::steps`, `:::gallery`, and `evidence:<id>` triggers) and compile to a single offline `file://` `index.html` via `build-walkthrough.mjs`. `--init` now scaffolds a single-page `walkthrough.md` starter by default (`--init --json` keeps JSON scaffolding).
+
+### Changed
+- `/atlas` prompt & docs polish (from strict `/prompt-review` and open-source skill research): add negative triggers in `SKILL.md`, instruct agents never to read runtime CSS/JS, show the exact Atlas Mermaid syntax in `resources/walkthrough.md`, move web capture (`capture-regions.mjs`) to `resources/media.md`, and update `resources/codebase.md` to Markdown directive names.
+
 ## [0.23.0] - 2026-12-04
 
 ### Added

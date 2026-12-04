@@ -1,8 +1,5 @@
 # React Flow
 
-Load when using React Flow for connected custom components or an explorable
-node graph.
-
 Use `nodeTypes` for custom React nodes and handles for their connection points.
 Nodes can contain text, images, mockups, or code excerpts. Choose each node's
 contents and shape for the information it represents.

@@ -4,7 +4,8 @@ brand: Topic Name
 stamp: Draft
 ---
 
-:::view id=overview label="Overview"
+<!-- Single scrolling page by default. Wrap sections in :::view id=… label="…" … ::: only when separate tabs help. -->
+
 # Topic name: the main point
 
 Say what the reader will see and why it matters.
@@ -18,10 +19,6 @@ Describe the current path.
 
 Name the difference the reader should look for.
 :::
-:::
-
-:::view id=steps label="Walkthrough" count=steps
-# Walkthrough
 
 :::steps
 ::step title="Start here"
@@ -29,5 +26,4 @@ Say what happens in the first step.
 
 ::step title="Check the result"
 Show how to tell it worked.
-:::
 :::

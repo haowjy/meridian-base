@@ -88,16 +88,20 @@ function tokenize(lines, start) {
 }
 
 function inline(source, links = true) {
-  const parts = /\\([\\`*\[\]|])|`([^`]+)`|\[([^\]]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+  const parts = /\\([\\`*\[\]|!])|`([^`]+)`|!\[([^\]]*)\]\(((?:[^\s()]+|\([^\s()]*\))+)\)|\[([^\]]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
   let result = "";
   let cursor = 0;
   for (const match of source.matchAll(parts)) {
-    const [raw, escaped, code, label, url, bold, italic] = match;
+    const [raw, escaped, code, imgAlt, imgUrl, label, url, bold, italic] = match;
     result += esc(source.slice(cursor, match.index));
     cursor = match.index + raw.length;
     if (escaped) result += esc(escaped);
     else if (code) result += `<code>${esc(code)}</code>`;
-    else if (label && links) {
+    else if (imgUrl !== undefined) {
+      if (!/^[^/?#]*:/.test(imgUrl) || /^(https?|data):/i.test(imgUrl)) {
+        result += `<img src="${esc(imgUrl)}" alt="${esc(imgAlt)}" loading="lazy" style="display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--border)" />`;
+      } else result += esc(imgAlt);
+    } else if (label && links) {
       const text = inline(label, false);
       const evidence = /^evidence:([\w-]+)$/.exec(url);
       if (evidence) result += `<button type="button" class="jump" data-open-evidence="${evidence[1]}">${text}</button>`;
@@ -366,9 +370,10 @@ export function parseWalkthroughMarkdown(source) {
       case "compare": return cards(block, render);
       case "map": {
         const id = identifier(attrs, line);
+        if (!/^[a-z0-9-]+$/.test(id)) fail(line, "Use lowercase letters, numbers and hyphens in a map ID.");
         if (maps.has(id)) fail(line, `Duplicate map "${id}".`);
         maps.set(id, mapSpec(block));
-        return `<!-- MAP:${id} -->`;
+        return attrs.hidden ? "" : `<!-- MAP:${id} -->`;
       }
       case "tabs": return tabs(block, render, ++tabGroup);
       case "steps":
