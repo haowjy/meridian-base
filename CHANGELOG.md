@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-04
+
+### Changed
+- `/atlas` walkthrough shell: replace the "Dark theme" text button in the top bar with a compact 32×32 sun/moon icon toggle to save horizontal header space.
+
 ## [0.24.0] - 2026-12-04
 
 ### Added

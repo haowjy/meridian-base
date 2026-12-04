@@ -728,9 +728,11 @@ document.addEventListener("keydown", e => {
 // Theme toggle
 const themeBtn = document.getElementById("themeBtn");
 themeBtn.addEventListener("click", () => {
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
-  document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
-  themeBtn.textContent = dark ? "Dark theme" : "Light theme";
+  const nextDark = document.documentElement.getAttribute("data-theme") !== "dark";
+  document.documentElement.setAttribute("data-theme", nextDark ? "dark" : "light");
+  const label = nextDark ? "Switch to light theme" : "Switch to dark theme";
+  themeBtn.setAttribute("aria-label", label);
+  themeBtn.title = label;
 });
 
 if (galleryGrid && filterBar) {
