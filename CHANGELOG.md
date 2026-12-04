@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-04
+
+### Fixed
+- `/atlas` engine (`assets/atlas/serve.mjs`): report a clear message naming the busy port and suggesting another port on `EADDRINUSE` instead of an unhandled Node error stack trace.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added
