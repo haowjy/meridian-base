@@ -123,6 +123,9 @@
     font-weight: 650;
     letter-spacing: -0.01em;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
   }
   .brand-meta {
     font-size: 12px;
@@ -447,9 +450,11 @@
   }
   .co-frame {
     position: relative;
+    width: min(100%, calc(72vh * var(--co-ar, 1.6)));
+    margin: 0 auto;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    overflow: hidden;
+    overflow: clip;
     background: var(--surface-2);
     box-shadow: var(--shadow-sm);
   }
@@ -1117,8 +1122,8 @@
     border: 1px solid var(--border);
   }
   /* Room under the player for its timeline and caption strip. */
-  .lightbox-body .co-figure { width: min(100%, calc((92vh - 300px) * var(--co-ar))); margin: 0 auto; }
-  .lightbox-body .vid { width: min(100%, calc((92vh - 260px) * var(--vid-ar))); }
+  .lightbox-body .co-figure { width: min(100%, max(240px, calc((92vh - 300px) * var(--co-ar)))); margin: 0 auto; }
+  .lightbox-body .vid { width: min(100%, max(240px, calc((92vh - 260px) * var(--vid-ar)))); }
   .lightbox-cap {
     padding: 10px 14px;
     border-top: 1px solid var(--border);
@@ -2007,9 +2012,16 @@ function calloutFigure(shot) {
     canvas.style.transform = zoomed ? `translate(${z.tx}%, ${z.ty}%) scale(${z.s})` : "";
     canvas.style.setProperty("--co-zoom", zoomed ? z.s : 1);
   };
-  fig.addEventListener("mouseover", e => { hovered = idOf(e.target); light(); });
-  fig.addEventListener("mouseleave", () => { hovered = null; light(); });
-  fig.addEventListener("focusin", e => { focused = idOf(e.target); light(); });
+  fig.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch") return;
+    hovered = idOf(e.target);
+    light();
+  });
+  fig.addEventListener("pointerleave", () => { hovered = null; light(); });
+  fig.addEventListener("focusin", e => {
+    focused = e.target.matches(":focus-visible") ? idOf(e.target) : null;
+    light();
+  });
   fig.addEventListener("focusout", () => { focused = null; light(); });
   fig.addEventListener("click", e => {
     const target = e.target.closest(".co-badge, .co-item, .co-region");
@@ -2144,6 +2156,7 @@ function videoFigure(v) {
       seek(start + clamp((x - box.left) / box.width, 0, 1) * (segEnd(i) - start));
     };
     track.addEventListener("pointerdown", e => {
+      e.preventDefault();
       track.setPointerCapture(e.pointerId);
       seekTo(e.clientX);
     });
@@ -2354,6 +2367,7 @@ const lbClose = document.getElementById("lbClose");
 let lastFocus = null;
 
 function openLightbox(item, trigger) {
+  pauseVideos(document.querySelector(".main"));
   lastFocus = trigger;
   let content;
   if (item.type === "video") content = videoFigure(item.video);

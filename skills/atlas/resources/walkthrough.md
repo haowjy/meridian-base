@@ -93,7 +93,7 @@ below the image.
   src: "videos/example.mp4",
   poster: "videos/example.poster.jpg",
   vtt: "videos/example.vtt", // optional external WebVTT track
-  micro: true, // optional: muted inline loop that auto-pauses off-screen and under reduced motion
+  micro: true, // optional: muted inline loop with no native controls; skips autoplay under reduced motion
   alt: "Short description of what happens in the clip",
   chapters: [
     { time: 0, label: "Start" },
@@ -107,13 +107,14 @@ below the image.
 ```
 
 Use `micro: true` for short 2–10s silent clips that act like animated
-screenshots (they loop muted while visible, pause off-screen and under
-`prefers-reduced-motion`, and toggle on click). Longer clips with `chapters`
-render a scrubbable progress timeline with chapter tick marks. Inline `captions`
-render as a synced caption bar below the player so captions work reliably over
-`file://` without browser CORS blocks on external `.vtt` files; `vtt` adds an
-optional `<track>` alongside it, and the Captions toggle controls both.
-Switching steps or closing the lightbox pauses any playing video.
+screenshots (they have no native controls, loop muted while visible, skip
+autoplay under `prefers-reduced-motion`, and toggle on click). Longer clips with
+`chapters` render a scrubbable segmented chapter timeline. Every video pauses
+automatically when less than 40% of it is on screen, when switching steps, or
+when opening/closing the lightbox. Inline `captions` render as a synced caption
+bar below the player so captions work reliably over `file://` without browser
+CORS blocks on external `.vtt` files; `vtt` adds an optional `<track>` alongside
+it, and the Captions toggle controls both.
 
 ## Wire Diagrams and Layout
 
@@ -122,9 +123,9 @@ Switching steps or closing the lightbox pauses any playing video.
   Add `selected` to one box per diagram (`class="node-g selected"`) so the
   script initializes its inspector on load and no inspector starts blank.
   Inspector entries take `refs` (or `paths` for codebases) for reference links.
-- **Hold the layout still:** Keep `min-width: 0` on `.main` and
-  `.atlas-stage > *` with `overflow-x: auto` on `.diagram-card` so wide SVGs
-  scroll inside their card with zero page-level horizontal overflow at `375px`.
+- **Hold the layout still:** Keep `min-width: 0` on `.atlas-stage > *` with
+  `overflow-x: auto` on `.diagram-card` so wide SVGs scroll inside their card
+  with zero page-level horizontal overflow at `375px`.
 - **Escape dynamic text:** Pass every string interpolated into `innerHTML`
   through `esc()` so angle brackets and quotes render literally.
 - **Visual and copy craft:** Keep the neutral surface palette, hairline borders,
