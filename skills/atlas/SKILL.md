@@ -11,55 +11,43 @@ metadata:
 
 Build visual, browsable guides for a human reader across three jobs:
 
-- **Walkthroughs** — how something works or happens, step by step. Lead with an
-  ordered sequence of pictures or short clips, each with one line of text saying
-  what is happening and why.
-- **Explanations** — help a person understand a subject. Start from what the
-  reader already knows, show the real thing, then explain the mechanism behind
-  it.
+- **Walkthroughs** — how something works or happens, step by step: ordered
+  frames or short clips, each with one line of text saying what happens and why.
+- **Explanations** — start from what the reader already knows, show the real
+  thing, then explain why it works that way.
 - **Relationship maps** — who or what connects to what and how: a system's
   parts, a story's characters, an organisation, a family, or ideas.
 
 ## Show More Than You Tell
 
-Every view should let the reader see the thing before reading paragraphs about
-it:
+Let the reader see the thing before reading paragraphs about it:
 
-- **Annotated images** draw numbered boxes, arrows, and short labels over the
-  full picture so the reader's eye lands on the exact part.
-- **Short inline videos** show motion, timing, and transitions that a static
-  frame cannot. Keep each clip focused on one behavior, with a poster frame and
-  optional captions or chapter marks.
-- **Step sequences** walk through a flow one frame or clip at a time, with a
-  progress indicator, arrow-key navigation, and one line of text per step.
-- **Diagrams** show invisible structure — relationships, boundaries, lifecycles,
-  and flows — keeping each diagram to roughly ten boxes and a few words per
-  label (`resources/diagrams.md`).
-- **Stamping:** For a point-in-time walkthrough of something that changes, stamp
-  the page with what version, date, or edition it describes so a future reader
-  knows whether it is still current.
+- **Annotated images:** numbered boxes, arrows, spotlight cutouts, and zoom on
+  the full picture.
+- **Short inline videos:** motion and transitions a still cannot show, sized to
+  the clip with a poster and optional captions or chapters.
+- **Step sequences:** one frame or clip at a time, keyboard-navigable, with a
+  scroll-all toggle for scanning.
+- **Diagrams:** invisible structure — roughly ten boxes, a few words per label
+  (`resources/diagrams.md`).
+- **Stamping:** mark point-in-time walkthroughs with the version, date, or
+  edition they describe.
 
 ## Pick the Output Form
 
-- **Standalone HTML Walkthrough / Explainer** (`resources/walkthrough.md` +
-  `assets/walkthrough/index.html`): Choose this for a walkthrough, explanation,
-  briefing, review, or postmortem the reader browses now — especially when
-  combining step sequences, annotated images, inline video, clickable diagrams,
-  state/phase tabs, and comparisons. Single offline `file://` HTML file beside
-  its media folder.
+- **Standalone HTML Walkthrough / Explainer** (`resources/walkthrough.md`):
+  Point-in-time offline `file://` HTML compiled from small source files via
+  `scripts/build-walkthrough.mjs` (never hand-edit the 85 KB output shell).
 - **Durable Markdown Atlas** (`resources/markdown-atlas.md` + `assets/atlas/`):
-  Choose this when a relationship map lives beside what it describes (a story
-  cast, an org map, a living architecture) and people or agents will keep
-  editing it over time. Markdown pages with one Mermaid diagram each, served
-  and checked by `assets/atlas/`.
-- **Making media** (`resources/media.md` + `scripts/`): Load when capturing
-  images and regions, rendering numbered callout boxes/arrows, or trimming and
-  encoding video clips with posters.
-- **Software or codebase subjects** (`resources/codebase.md`): Load only when
-  the subject is software — covers code links on callouts, import-checked
-  arrows, state machines from source, repository atlas checks, and capturing
-  element boxes from a live web page.
-- **One diagram on another page:** Open `resources/diagrams.md`.
-- **Custom React node graph:** Open `resources/react-flow.md`.
-- **Mostly prose or tables without visual walkthroughs or clickable maps:** Use
-  `/structured-artifact` directly instead of `/atlas`.
+  Markdown pages with one Mermaid diagram each, living beside what they
+  describe when people or agents will keep editing them over time.
+- **Making media** (`resources/media.md` + `scripts/`): `screens.json` region
+  manifests, image callout baking (`annotate-image.mjs`), and video prep
+  (`prep-video.mjs`).
+- **Software or codebase subjects** (`resources/codebase.md`): Load only for
+  software — commit stamps, code links, import-checked arrows, state machines
+  from source, repo atlas checks, and browser capture (`capture-regions.mjs`).
+- **One diagram on another page:** `resources/diagrams.md`.
+- **Custom React node graph:** `resources/react-flow.md`.
+- **Mostly prose or tables without visual walkthroughs or clickable maps:**
+  `/structured-artifact`.

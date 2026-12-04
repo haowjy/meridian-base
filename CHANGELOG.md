@@ -4,6 +4,14 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-04
+
+### Added
+- `/atlas`: split the standalone walkthrough runtime (`assets/walkthrough/shell.css`, `shell.js`, `template.html`, `example/`) and add `scripts/build-walkthrough.mjs` to compile small author sources (`walkthrough.json` + `views.html` + optional `extra.css` + `screens.json`) into a single offline `file://` `index.html`. `--init` scaffolds a ~50-line starter, and string `shot` IDs resolve and validate straight from `screens.json`.
+
+### Changed
+- `/atlas`: tighten `SKILL.md` and `resources/walkthrough.md` around the compiler workflow and remove the duplicate region schema from `walkthrough.md`.
+
 ## [0.21.0] - 2026-12-04
 
 ### Changed
