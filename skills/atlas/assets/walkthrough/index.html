@@ -680,14 +680,16 @@
     flex-direction: column;
     gap: 4px;
   }
-  .vid-track, .vid-chapters { display: flex; gap: 3px; }
+  .vid-track { display: flex; gap: 3px; }
+  .vid-chapters { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .vid-track {
     height: 16px;
     align-items: center;
     cursor: pointer;
     touch-action: none;
   }
-  .vid-seg, .chapter, .vid-gap { flex: 1 1 0; min-width: 0; }
+  .vid-seg, .vid-gap { flex: 1 1 0; min-width: 0; }
+  .chapter { flex: 0 1 auto; min-width: 0; }
   .vid-seg {
     position: relative;
     height: 6px;
@@ -2107,11 +2109,9 @@ function videoFigure(v) {
   const layout = () => {
     if (video.videoWidth && video.videoHeight) fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
     if (!Number.isFinite(video.duration)) return;
-    const cols = spacer ? [spacer, ...chapterBtns] : chapterBtns;
     segs.forEach((s, i) => {
       const span = Math.max(0.001, segEnd(i) - Number(s.dataset.start));
       s.style.flexGrow = span;
-      cols[i].style.flexGrow = span;
     });
   };
   const sync = () => {
