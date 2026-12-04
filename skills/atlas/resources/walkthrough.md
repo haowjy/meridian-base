@@ -1,60 +1,125 @@
 # Standalone HTML Walkthrough
 
-Use this mode when the human wants a single-topic, offline `file://` walkthrough
-combining clickable diagrams, state machines, comparisons, open decisions, and
-screenshots or other visual evidence — for a feature rollout, architecture
-proposal, migration, bug postmortem, or story world.
+Use this mode for a single-topic, offline `file://` walkthrough, explanation, or
+briefing combining step sequences, annotated images, inline video clips,
+clickable diagrams, state/phase tabs, comparisons, and an evidence gallery.
 
 ## Start From the Shell
 
-Copy `assets/walkthrough/index.html` into the deliverable folder (beside any
-`images/` directory) and replace its placeholder views, inline SVGs,
-`INSPECTORS`, and `EVIDENCE` data.
+Copy `assets/walkthrough/index.html` into the deliverable folder (beside
+`images/` and `videos/` as needed) and replace its placeholder views, inline
+SVGs, `INSPECTORS`, `STEPS`, and `EVIDENCE` data.
 
 Keep the file self-contained: inline CSS, JS, and SVG, plus relative paths to
-local images. Do not add CDN scripts, external fonts, or `fetch()` calls, so the
-page opens directly over `file://` with networking off.
+local images and videos. Do not add CDN scripts, external fonts, or `fetch()`
+calls, so the page opens directly over `file://` with networking off.
 
 ## Choose the Views
 
-Keep only the views the topic actually needs; delete unused nav items and
+Keep only the views the subject actually needs; delete unused nav items and
 sections rather than padding them.
 
-- **Overview (first view):** States what the topic is and its main point without
-  a click (`/structured-artifact`), paired with a top-down clickable SVG map and
-  sticky inspector.
-- **Deep dives (optional):** One view per major subsystem, phase, or arc, each
-  with its own clickable SVG + inspector and concise tables or panels.
-- **State machines (optional):** Tabbed switcher (`role="tablist"`) where each
-  machine has a clickable SVG + inspector. Keep edge labels to a few words
+- **Overview (first view):** States what the subject is, what version or date it
+  describes, and its main point without a click (`/structured-artifact`), paired
+  with a top-down clickable SVG map and sticky inspector.
+- **Step Sequence (walkthrough):** An ordered run of steps (`STEPS`), each
+  showing either a single annotated image (`type: "callout"`, `shot`), an inline
+  video clip (`type: "video"`, `video`), or multiple items in order via
+  `media: [{ type: "callout" | "video", shot | video, label? }]`, plus one
+  concise line of text (`caption`). Supports Previous/Next buttons, clickable
+  progress indicator, `ArrowLeft`/`ArrowRight` keyboard navigation, and an
+  optional `diagramLink` (`"<group>/<node>"` string, or
+  `{ target: "<group>/<node>", label }` for a custom button label) that jumps to
+  and selects the corresponding box in a diagram.
+- **Deep dives (optional):** One view per major part, phase, or arc, each with
+  its own clickable SVG + inspector and concise tables or panels.
+- **States / Phases (optional):** Tabbed switcher (`role="tablist"`) where each
+  lifecycle has a clickable SVG + inspector. Keep edge labels to a few words
   (`resources/diagrams.md`).
-- **Decisions / Comparison (optional):** Side-by-side Today vs. Proposed panels
-  and a Decisions table (`Decision`, `Recommendation`, `Alternative / Tradeoff`)
-  with the context needed to decide.
-- **Evidence gallery (optional):** Category filter pills, responsive card grid,
-  and a keyboard-accessible lightbox (`Esc` closes and returns focus to the
-  trigger). Populate `images/` with real screenshots (captured via
-  `agent-browser` or pulled from PR attachments) instead of leaving the shell's
-  placeholder SVGs; label any drawn mockup or proposal clearly so it cannot be
-  mistaken for observed behavior (`/structured-artifact` `resources/images.md`).
+- **Comparisons / Decisions (optional):** Side-by-side panels (e.g., Before vs.
+  After, Option A vs. Option B) and a Decisions table (`Decision`,
+  `Recommendation`, `Alternative / Tradeoff`).
+- **Evidence Gallery (optional):** Category filter pills (counts computed from
+  `EVIDENCE`), responsive card grid, and a keyboard-accessible lightbox (`Esc`
+  closes, pauses any video, and returns focus to the trigger). Each entry sets
+  `type: "image"` (with `src`), `"callout"` (with `shot`), or `"video"` (with
+  `video`), plus an optional `id` so any button outside the gallery can open it
+  via `data-open-evidence="<id>"`; see the example constants in
+  `assets/walkthrough/index.html`. Label any drawn mockup clearly so it cannot
+  be mistaken for an observed capture (`/structured-artifact`
+  `resources/images.md`).
+
+## Media Data Shapes
+
+### Annotated Image (Callout Overlay)
+
+Uses the same `screens` region format as the Markdown Atlas and `scripts/`
+(`resources/media.md`), with optional `note` and `arrow`:
+
+```js
+{
+  image: "images/example.png",
+  width: 1280,
+  height: 800,
+  title: "Screen or photo title",
+  regions: [
+    {
+      id: "part-1",
+      label: "Short label",
+      x: 120, y: 80, w: 240, h: 48,
+      note: "One-line explanation shown in the legend.",
+      arrow: [40, 40], // optional [fromX, fromY] leader arrow tail
+      color: "#1d4ed8", // optional CSS highlight colour
+      map: "ov/entry", // optional "<group>/<node>" jump target (same shape as Markdown Atlas)
+      code: "optional/source/path" // optional code reference rendered in the legend
+    }
+  ]
+}
+```
+
+The shell renders the `<img>` with an aligned `<svg viewBox="0 0 width height">`
+overlay drawing numbered boxes, arrows, and badges. Hovering, clicking, or
+keyboard-focusing a box or legend item highlights that callout in sync.
+
+### Inline Video
+
+```js
+{
+  src: "videos/example.mp4",
+  poster: "videos/example.poster.jpg",
+  vtt: "videos/example.vtt", // optional external WebVTT track
+  alt: "Short description of what happens in the clip",
+  chapters: [
+    { time: 0, label: "Start" },
+    { time: 4.5, label: "Key transition" }
+  ],
+  captions: [
+    { start: 0, end: 3.5, text: "First thing that happens." },
+    { start: 3.5, end: 7.0, text: "Result shown on screen." }
+  ]
+}
+```
+
+Inline `captions` render as a synced caption bar below the player so captions
+work reliably over `file://` without browser CORS blocks on external `.vtt`
+files; `vtt` adds an optional `<track>` alongside it, and the Captions toggle
+controls both. Switching steps or closing the lightbox pauses any playing video.
 
 ## Wire Diagrams and Layout
 
 - **Clickable SVG nodes:** Give each box
   `class="node-g" data-inspector="<group>" data-node="<id>" role="button" tabindex="0" aria-pressed="false"`.
-  Initialize one default node per diagram on load so no inspector starts blank.
+  Add `selected` to one box per diagram (`class="node-g selected"`) so the
+  script initializes its inspector on load and no inspector starts blank.
+  Inspector entries take `refs` (or `paths` for codebases) for reference links.
 - **Hold the layout still:** Keep `min-width: 0` on `.main` and
   `.atlas-stage > *` with `overflow-x: auto` on `.diagram-card` so wide SVGs
   scroll inside their card with zero page-level horizontal overflow at `375px`.
-  Selecting a node updates the sticky inspector in place; the lightbox overlays
-  the page.
 - **Escape dynamic text:** Pass every string interpolated into `innerHTML`
-  (inspector fields, paths, gallery titles, descriptions, tags) through `esc()`
-  so code snippets like `<iframe ...>` or `<alias>` render literally instead of
-  breaking the DOM.
+  through `esc()` so angle brackets and quotes render literally.
 - **Visual and copy craft:** Keep the neutral surface palette, hairline borders,
-  and light/dark toggle. Follow `/design-craft` for copy (no interface narration,
-  no emoji headings).
+  and light/dark toggle. Follow `/design-craft` for copy (no interface
+  narration, no emoji headings).
 
 ## Verify Over `file://`
 
@@ -63,8 +128,11 @@ Open the delivered `index.html` directly via `file://` in a browser
 
 - Check desktop (~1280px) and mobile (`375px`) widths: zero console or page
   errors, zero horizontal page overflow, readable contrast in both light and
-  dark themes.
-- Exercise every control: left-rail and mobile `<select>` navigation, clicking
-  and keyboard-selecting (`Enter`/`Space`) diagram nodes, switching state
-  machine tabs, filtering the gallery, opening and closing the lightbox (`Esc`
-  returns focus), and toggling the theme.
+  dark themes. Scroll the evidence gallery before checking `img.complete`
+  because gallery thumbnails use `loading="lazy"`.
+- Exercise every control: left-rail and mobile `<select>` navigation, stepping
+  through the step sequence (buttons, progress dots, and `ArrowLeft`/`ArrowRight`),
+  activating callout boxes and legend items, jumping from a `diagramLink`,
+  playing a video and clicking chapter pills, clicking and keyboard-selecting
+  diagram nodes, switching tabs, filtering the gallery, opening and closing the
+  lightbox (`Esc` returns focus and pauses video), and toggling the theme.
