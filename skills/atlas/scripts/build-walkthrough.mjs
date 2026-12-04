@@ -5,6 +5,9 @@ import { parseArgs } from "node:util";
 import { parseImageSize, validateManifest } from "./annotate-image.mjs";
 import { escapeHtml, runCli } from "./cli.mjs";
 import { compileMaps } from "./walkthrough-maps.mjs";
+import { parseWalkthroughMarkdown, stepperHtml } from "./walkthrough-md.mjs";
+
+export { parseWalkthroughMarkdown };
 
 const runtime = new URL("../assets/walkthrough/", import.meta.url);
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -176,54 +179,39 @@ const starterViews = `  <section id="view-overview" class="view">
     <div class="view-header">
       <h1>Walkthrough</h1>
     </div>
-    <div class="stepper" id="stepper" data-mode="step" aria-roledescription="step sequence">
-      <div class="step-head">
-        <div class="step-head-row">
-          <div class="step-modes" role="group" aria-label="Show steps">
-            <button type="button" class="mode-btn" data-mode="step" aria-pressed="true">Step by step</button>
-            <button type="button" class="mode-btn" data-mode="all" aria-pressed="false">All steps</button>
-          </div>
-          <span class="step-count" id="stepCount" aria-live="polite"></span>
-          <div class="step-nav">
-            <button type="button" class="step-btn" id="stepPrev" aria-keyshortcuts="ArrowLeft">Previous</button>
-            <button type="button" class="step-btn" id="stepNext" aria-keyshortcuts="ArrowRight">Next</button>
-          </div>
-        </div>
-        <div class="step-dots" id="stepDots" role="group" aria-label="Steps"></div>
-      </div>
-      <div class="step-body" id="stepBody"></div>
-    </div>
+    ${stepperHtml.replace(/\n/g, "\n    ")}
   </section>
 `;
 
-function init(dir, force) {
-  const files = [
+function init(dir, force, json) {
+  const files = json ? [
     [join(dir, "walkthrough.json"), JSON.stringify(starter, null, 2) + "\n"],
     [join(dir, "views.html"), starterViews],
-  ];
+  ] : [[join(dir, "walkthrough.md"), readFileSync(new URL("starter.md", runtime), "utf8")]];
   for (const [file] of files) {
     if (!force && existsSync(file)) throw new Error(`${file} already exists. Pass --force to overwrite it.`);
   }
   mkdirSync(dir, { recursive: true });
   for (const [file, data] of files) writeFileSync(file, data, { flag: force ? "w" : "wx" });
-  console.log(`Created walkthrough.json and views.html in ${dir}.`);
+  console.log(`Created ${files.map(([file]) => basename(file)).join(" and ")} in ${dir}.`);
 }
 
 const help = `Build an offline Atlas walkthrough or scaffold its source.
 
-  node build-walkthrough.mjs --in <walkthrough.json|dir> --out <index.html>
+  node build-walkthrough.mjs --in <walkthrough.md|walkthrough.json|dir> --out <index.html>
       [--no-check-screens]
-  node build-walkthrough.mjs --init <target-dir> [--force]
+  node build-walkthrough.mjs --init <target-dir> [--json] [--force]
 
-  --in                Source file, or a directory containing walkthrough.json.
+  --in                Source file, or a directory (walkthrough.md before walkthrough.json).
   --out               Bundle the shell, views, data and CSS into this HTML file.
   --no-check-screens  Skip dimensions and region checks for local manifest images.
-  --init              Write a small starter walkthrough.json and views.html.
+  --init              Write a small starter walkthrough.md.
+  --json              Use the walkthrough.json and views.html starter with --init.
   --force             Let --init overwrite existing starter files.
 
-views defaults to views.html. extra.css is included if present; an explicit
-extraCss or screens path must exist. Files are relative to walkthrough.json.
-Media paths in JSON are rebased relative to --out; data URIs stay inline.
+For JSON, views defaults to views.html. extra.css is included if present; an
+explicit extraCss or screens path must exist. Files are relative to the source.
+Media paths are rebased relative to --out; data URIs stay inline.
 Keep any linked media beside the output if you move or share it.
 `;
 
@@ -231,24 +219,28 @@ function main() {
   const { values: flags } = parseArgs({
     options: {
       in: { type: "string" }, out: { type: "string" }, init: { type: "string" },
-      force: { type: "boolean" }, "no-check-screens": { type: "boolean" },
+      force: { type: "boolean" }, json: { type: "boolean" }, "no-check-screens": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
   if (flags.help) return console.log(help.trimEnd());
   if (flags.init && !flags.in && !flags.out && !flags["no-check-screens"]) {
-    return init(flags.init, flags.force);
+    return init(flags.init, flags.force, flags.json);
   }
-  if (!flags.in || !flags.out || flags.init || flags.force) {
+  if (!flags.in || !flags.out || flags.init || flags.force || flags.json) {
     throw new Error("Supply --in and --out, or use --init. See --help.");
   }
 
   const input = resolve(flags.in);
-  const source = statSync(input).isDirectory() ? join(input, "walkthrough.json") : input;
+  const source = statSync(input).isDirectory()
+    ? join(input, existsSync(join(input, "walkthrough.md")) ? "walkthrough.md" : "walkthrough.json")
+    : input;
   const root = dirname(source);
   const out = resolve(flags.out);
   const outDir = dirname(out);
-  const walkthrough = readJson(source);
+  const { manifest: walkthrough, viewsHtml, extraCss } = /\.md$/i.test(source)
+    ? parseWalkthroughMarkdown(readFileSync(source, "utf8"))
+    : { manifest: readJson(source) };
   const screensPath = walkthrough.screens === undefined ? null : resolve(root, walkthrough.screens);
   let screens = {};
   if (screensPath) {
@@ -266,8 +258,8 @@ function main() {
     template: readFileSync(new URL("template.html", runtime), "utf8"),
     shellCss: readFileSync(new URL("shell.css", runtime), "utf8"),
     shellJs: readFileSync(new URL("shell.js", runtime), "utf8"),
-    views: readFileSync(resolve(root, walkthrough.views ?? "views.html"), "utf8"),
-    extraCss: readExtraCss(root, walkthrough.extraCss),
+    views: viewsHtml ?? readFileSync(resolve(root, walkthrough.views ?? "views.html"), "utf8"),
+    extraCss: readExtraCss(root, extraCss ?? walkthrough.extraCss),
     root,
   });
   writeAtomic(out, html);

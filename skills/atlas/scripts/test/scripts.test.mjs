@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseImageSize, renderAnnotatedSvg, validateManifest } from "../annotate-image.mjs";
-import { compileWalkthrough, resolveShots, safeJsonForScript } from "../build-walkthrough.mjs";
+import { compileWalkthrough, parseWalkthroughMarkdown, resolveShots, safeJsonForScript } from "../build-walkthrough.mjs";
 import { mergeManifest, parseRegionFlag, scaleRegionsToImage } from "../capture-regions.mjs";
 import { buildFfmpegArgs } from "../prep-video.mjs";
 
@@ -212,14 +212,18 @@ test("compiling the example reproduces the checked-in walkthrough preview", () =
   }
 });
 
-function compileMapFixture(walkthrough, content) {
+function compileFixture(walkthrough, views) {
   return compileWalkthrough({ title: "Map guide", brand: "Map guide", ...walkthrough }, {
     template: readWalkthrough("template.html"),
     shellCss: readWalkthrough("shell.css"),
     shellJs: readWalkthrough("shell.js"),
-    views: `<section class="view" id="view-overview">${content}</section>`,
+    views,
     root: fileURLToPath(new URL("../../assets/atlas/example/architecture/", import.meta.url)),
   });
+}
+
+function compileMapFixture(walkthrough, content) {
+  return compileFixture(walkthrough, `<section class="view" id="view-overview">${content}</section>`);
 }
 
 test("zero or one nav entry leaves a scrolling page without a tab strip", () => {
@@ -277,4 +281,205 @@ test("Markdown maps include section inspectors and follow relative Opens links",
   assert.deepEqual(inspectors.overview.db, { title: "Storage override" });
   assert.equal(inspectors.api.routes.body, "One route today, `publish`.");
   assert.match(html, /data-inspector="overview" data-node="api" data-opens="api"/);
+});
+
+test("Markdown without views renders escaped prose, aligned tables, cards and an inline map", () => {
+  const source = [
+    "---",
+    'title: "A <guide>"',
+    "brand: Map guide",
+    "stamp: 'Draft'",
+    "---",
+    "# Read this first",
+    "",
+    "Use **clear** and *brief* prose with `<code>`, [a link](#more) and <b>raw text</b>.",
+    "Skip [unsafe](javascript:alert).",
+    "",
+    "## More detail",
+    "- First",
+    "- Second",
+    "",
+    "1. Start",
+    "2. Finish",
+    "",
+    "| Left | Middle | Right |",
+    "| --- | :---: | ---: |",
+    "| `A|B` | Center | 3 |",
+    "",
+    ":::cards",
+    '### Today [highlight] pill="Live & ready"',
+    "What works today.",
+    "### Proposed [decision]",
+    "What changes next.",
+    ":::",
+    "",
+    ':::map id=overview title="Start here" caption="First layer"',
+    "```mermaid",
+    "flowchart TD",
+    '  entry["Entry"]:::service',
+    "```",
+    "opens: entry=detail",
+    "",
+    "## entry",
+    "An inline inspector with <raw text>.",
+    "- Paths: `src/intake.js`",
+    "- Receipt: Sent after intake.",
+    ":::",
+    "",
+    ":::map id=detail",
+    "```mermaid",
+    "flowchart LR",
+    '  queue["Queue"]:::store',
+    "```",
+    ":::",
+  ].join("\n");
+  const { manifest, viewsHtml } = parseWalkthroughMarkdown(source);
+  assert.deepEqual(manifest.nav, []);
+  assert.deepEqual(manifest.maps.overview.opens, { entry: "detail" });
+  assert.match(viewsHtml, /<!-- MAP:overview -->/);
+  const html = compileFixture(manifest, viewsHtml);
+  assert.doesNotMatch(html, /<nav class="topnav"|href="javascript:|<b>raw/);
+  assert.match(html, /<section id="view-overview" class="view">/);
+  assert.match(html, /<div class="view-header"><h1>Read this first<\/h1><p class="lead">Use <strong>clear<\/strong> and <em>brief<\/em> prose with <code>&lt;code&gt;<\/code>, <a href="#more">a link<\/a> and &lt;b&gt;raw text&lt;\/b&gt;\. Skip unsafe\./);
+  assert.match(html, /<h2>More detail<\/h2>\s*<ul><li>First<\/li><li>Second<\/li><\/ul>\s*<ol><li>Start<\/li><li>Finish<\/li><\/ol>/);
+  assert.match(html, /<div class="table-wrap"><table>.*<th style="text-align:center">Middle<\/th>.*<td><code>A\|B<\/code><\/td>.*<td style="text-align:right">3<\/td>/);
+  assert.match(html, /class="panel highlight"><h3>Today<\/h3><p><span class="pill accent">Live &amp; ready<\/span>/);
+  assert.match(html, /class="panel decision"><h3>Proposed<\/h3>/);
+  assert.match(html, /data-inspector="overview" data-node="entry" data-opens="detail"/);
+  const inspectors = JSON.parse(/^const INSPECTORS = (.+);$/m.exec(html)[1]);
+  assert.deepEqual(inspectors.overview.entry, {
+    title: "Entry",
+    pill: ["blue", "service"],
+    body: "An inline inspector with <raw text>.",
+    refs: ["src/intake.js"],
+    bullets: ["Receipt: Sent after intake."],
+  });
+});
+
+test("Markdown views compile Atlas pages, step media, tabs and evidence into shared walkthrough data", () => {
+  const source = `---
+title: Review flow
+brand: Review
+screens: "screens.json"
+extraCss: "review.css"
+---
+:::view id=overview label="Overview" count=2
+# Review flow
+
+[Open](evidence:clip)
+
+:::tabs
+::tab id=main label="Main system"
+:::map id=system page=system.md
+:::
+::tab id=note label="Read this"
+List of changes.
+:::
+:::
+
+:::view id=steps label="Steps" count=steps
+:::steps
+::step title="Open the queue" shot=overview link=system/writer linkLabel="Writer's path"
+The first line of the caption.
+The second line.
+
+::step title="Play the loop" video=loop.mp4 micro
+A short repeat.
+
+::step title="Compare the results"
+Two kinds of evidence.
+::media shot=overview label="Queue"
+::media video=review.mp4 poster="poster frame.png" label="Review"
+- 0:04.5 | Start review | Here is the first change.
+- 0:08.0-0:09.0 | A second change.
+- 0:12.0 | This cue ends four seconds later.
+:::
+:::
+
+:::view id=evidence label="Evidence & notes" count=evidence
+:::gallery
+::item id=clip cat=clips tag="Video" video=review.mp4 poster="poster frame.png" pill=blue title="Review clip"
+Full recording of the review.
+- 0:04.5 | Review | Look at the queue.
+::item cat=shots tag="Image" shot=overview title="The queue"
+A captured screenshot.
+::item cat=shots tag="Image" src=before.png title="Before review"
+A plain image.
+:::
+:::`;
+  const { manifest, viewsHtml, extraCss } = parseWalkthroughMarkdown(source);
+  assert.equal(extraCss, "review.css");
+  assert.equal(manifest.screens, "screens.json");
+  assert.deepEqual(manifest.nav, [
+    { view: "overview", label: "Overview", count: 2 },
+    { view: "steps", label: "Steps", countKey: "steps" },
+    { view: "evidence", label: "Evidence & notes", countKey: "evidence" },
+  ]);
+  assert.deepEqual(manifest.steps, [
+    { title: "Open the queue", caption: "The first line of the caption. The second line.", type: "callout", shot: "overview",
+      diagramLink: { target: "system/writer", label: "Writer's path" } },
+    { title: "Play the loop", caption: "A short repeat.", type: "video", video: { src: "loop.mp4", micro: true } },
+    { title: "Compare the results", caption: "Two kinds of evidence.", media: [
+      { type: "callout", shot: "overview", label: "Queue" },
+      { type: "video", label: "Review", video: {
+        src: "review.mp4", poster: "poster frame.png",
+        chapters: [{ time: 4.5, label: "Start review" }],
+        captions: [
+          { start: 4.5, end: 8, text: "Here is the first change." },
+          { start: 8, end: 9, text: "A second change." },
+          { start: 12, end: 16, text: "This cue ends four seconds later." },
+        ],
+      } },
+    ] },
+  ]);
+  assert.deepEqual(manifest.evidence, [
+    { id: "clip", cat: "clips", tag: "Video", pill: "blue", title: "Review clip", desc: "Full recording of the review.",
+      type: "video", video: { src: "review.mp4", poster: "poster frame.png",
+        chapters: [{ time: 4.5, label: "Review" }], captions: [{ start: 4.5, end: 8.5, text: "Look at the queue." }] } },
+    { id: "the-queue", cat: "shots", tag: "Image", pill: "", title: "The queue", desc: "A captured screenshot.",
+      type: "callout", shot: "overview" },
+    { id: "before-review", cat: "shots", tag: "Image", pill: "", title: "Before review", desc: "A plain image.",
+      type: "image", src: "before.png" },
+  ]);
+  const html = compileMapFixture(resolveShots(manifest, { overview: shot }), viewsHtml);
+  assert.match(html, /data-view="evidence">Evidence &amp; notes <span class="nav-count" data-count="evidence">/);
+  assert.match(html, /<div class="sm-tabs" role="tablist"/);
+  assert.match(html, /<div class="sm-pane" id="sm-1-note" role="tabpanel" aria-labelledby="tab-sm-1-note" hidden><p>List of changes\.<\/p>/);
+  assert.match(html, /data-inspector="system" data-node="api" data-opens="api"/);
+  assert.match(html, /<button type="button" class="jump" data-open-evidence="clip">Open<\/button>/);
+  assert.match(html, /<div class="stepper" id="stepper"/);
+  assert.match(html, /<div class="filter-bar" id="filterBar"/);
+  assert.match(html, /<div class="shot-grid" id="galleryGrid"><\/div>/);
+});
+
+test("--init defaults to Markdown and both starter formats compile through the CLI", () => {
+  const directory = mkdtempSync(join(tmpdir(), "atlas-starter-test-"));
+  const build = (...args) => execFileSync(process.execPath, [
+    fileURLToPath(new URL("../build-walkthrough.mjs", import.meta.url)), ...args,
+  ], { stdio: "pipe" });
+  try {
+    const json = join(directory, "legacy");
+    build("--init", directory);
+    const markdown = join(directory, "walkthrough.md");
+    assert.ok(existsSync(markdown));
+    assert.ok(!existsSync(join(directory, "walkthrough.json")));
+    build("--init", json, "--json");
+    assert.ok(existsSync(join(json, "walkthrough.json")));
+    assert.ok(existsSync(join(json, "views.html")));
+    assert.ok(!existsSync(join(json, "walkthrough.md")));
+    writeFileSync(join(directory, "walkthrough.json"), "not JSON");
+    writeFileSync(join(directory, "test.css"), ".lead { font-style: italic; }");
+    writeFileSync(markdown, readFileSync(markdown, "utf8").replace("stamp: Draft", "stamp: Draft\nextraCss: test.css"));
+    const out = join(directory, "index.html");
+    for (const input of [directory, markdown, json]) {
+      build("--in", input, "--out", out);
+      const html = readFileSync(out, "utf8");
+      assert.match(html, /<title>Topic Name: Interactive Walkthrough<\/title>/);
+      assert.match(html, /const STEPS = \[\{"title":"Start here"/);
+      if (input !== json) assert.match(html, /\.lead \{ font-style: italic; \}/);
+    }
+    assert.throws(() => build("--init", directory), /already exists/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
