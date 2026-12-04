@@ -113,6 +113,56 @@ function mapNavigator(host) {
     syncZoomButtons();
   }
 
+  let drag = null;
+  let suppressClick = false;
+  const canPan = el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+
+  function endDrag() {
+    if (!drag) return;
+    const { el, moved } = drag;
+    drag = null;
+    el.classList.remove("is-dragging");
+    if (moved) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+  }
+
+  host.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    const el = e.target.closest(".map-viewport");
+    if (!el || !canPan(el)) return;
+    drag = {
+      el,
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startLeft: el.scrollLeft,
+      startTop: el.scrollTop,
+      moved: false,
+    };
+  });
+  window.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < 4) return;
+      drag.moved = true;
+      drag.el.classList.add("is-dragging");
+    }
+    drag.el.scrollLeft = drag.startLeft - dx;
+    drag.el.scrollTop = drag.startTop - dy;
+  });
+  window.addEventListener("pointerup", e => { if (drag && e.pointerId === drag.id) endDrag(); });
+  window.addEventListener("pointercancel", e => { if (drag && e.pointerId === drag.id) endDrag(); });
+  host.addEventListener("click", e => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
   host.addEventListener("click", e => {
     const button = e.target.closest("button");
     if (!button) return;
