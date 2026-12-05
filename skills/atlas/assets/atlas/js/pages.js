@@ -59,7 +59,7 @@ const LABEL_TAGS = /<br\/>|<\/?small>/g;
  * @returns {{
  *   title: string, view: string | null, intro: string,
  *   mermaid: null | {
- *     type: "flowchart" | "sequence" | null, direction: "LR" | "RL" | "TB" | "TD" | "BT" | null, source: string, line: number,
+ *     type: "flowchart" | "sequence" | null, direction: "LR" | "RL" | "TB" | "TD" | "BT" | null, source: string, line: number, endLine: number | null,
  *     nodes: {id, label, kind, line, frame: string | null}[], frames: {id, label, line, nodes: string[]}[],
  *     edges: {from, to, both, handedIn, label, step, line}[],
  *     noteLinks: {from, to, line}[],
@@ -92,8 +92,10 @@ export function parsePage(text) {
     const line = raw.trim();
     const marker = /^(`{3,})\s*(\S*)\s*$/.exec(line);
     if (fence) {
-      if (marker && marker[1].length >= fence.length && !marker[2]) fence = null;
-      else if (fence.kind === "mermaid") {
+      if (marker && marker[1].length >= fence.length && !marker[2]) {
+        if (fence.kind === "mermaid") page.mermaid.endLine = n;
+        fence = null;
+      } else if (fence.kind === "mermaid") {
         parseMermaidLine(page.mermaid, line, n, fail);
         page.mermaid.source += `${line}\n`;
       }
@@ -110,6 +112,7 @@ export function parsePage(text) {
             direction: null,
             source: "",
             line: n,
+            endLine: null,
             nodes: [],
             frames: [],
             edges: [],
@@ -184,29 +187,15 @@ export function positionLines(positions) {
 }
 
 /**
- * Replaces every `%% at` line inside the first mermaid fenced block of `text` with `lines`
- * (a newline-joined string from `positionLines`), leaving the rest of the file untouched.
- * Returns null if `text` has no closed mermaid block.
+ * Replaces every `%% at` line inside the page's mermaid fenced block (as located by `parsePage`)
+ * with `lines` (a newline-joined string from `positionLines`), leaving the rest of the file
+ * untouched. Returns null if `text` has no closed mermaid block.
  */
-export function replacePositionLines(text, lines) {
+export function replacePositionLines(text, lines, mermaid = parsePage(text).mermaid) {
+  if (!mermaid?.line || !mermaid.endLine) return null;
   const src = text.split("\n");
-  let open = -1;
-  let close = -1;
-  let fenceLen = 0;
-  for (let i = 0; i < src.length; i++) {
-    const marker = /^(`{3,})\s*(\S*)\s*$/.exec(src[i].trim());
-    if (!marker) continue;
-    if (open < 0) {
-      if (marker[2] === "mermaid") {
-        open = i;
-        fenceLen = marker[1].length;
-      }
-    } else if (marker[1].length >= fenceLen && !marker[2]) {
-      close = i;
-      break;
-    }
-  }
-  if (open < 0 || close < 0) return null;
+  const open = mermaid.line - 1;
+  const close = mermaid.endLine - 1;
   const body = src.slice(open + 1, close);
   const posLine = body.find((l) => /^%% at(\s|$)/.test(l.trim()));
   const indentedLine = body.find((l) => /^\s+\S/.test(l));

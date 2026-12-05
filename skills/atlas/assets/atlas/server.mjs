@@ -277,7 +277,7 @@ export async function createAtlasServer(configFile) {
       );
     }
     const lines = positionLines(entries);
-    const updated = replacePositionLines(text, lines);
+    const updated = replacePositionLines(text, lines, page.mermaid);
     if (updated === null) {
       return fail(400, `Page ${repoPath} has no closed mermaid block.`);
     }
