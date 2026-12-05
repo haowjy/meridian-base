@@ -6,7 +6,7 @@
  */
 
 import { frameShapes } from "./frames.js";
-import { fitZoom, layoutLevel } from "./layout.js";
+import { fitZoom, layoutLevel, READABLE_ZOOM } from "./layout.js";
 import { item, linksOf, NODE_KINDS, parsePage, pathsOf, positionLines } from "./pages.js";
 import { routeLevel } from "./routes.js";
 
@@ -382,16 +382,30 @@ function freeArea(diagram) {
   };
 }
 
-/** Fit the whole level in the free area: the opening view and the Fit button, so no box sits under an overlay. */
+/**
+ * Fit the whole level in the free area (Fit button), or open at a readable zoom centered on
+ * `focus` (first box of the numbered path, else middle of the layout) when the page is wider or
+ * taller than the view (`readable: true`).
+ */
 function fitLevel(flow, bounds, diagram, options = {}) {
   const free = diagram && freeArea(diagram);
   if (!bounds || !free?.width) return;
+  const { readable = false, focus = null, ...viewportOptions } = options;
   const fit = fitZoom(bounds, free);
+  if (readable && fit < READABLE_ZOOM) {
+    const zoom = READABLE_ZOOM;
+    const cx = focus ? focus.x + focus.w / 2 : (bounds.x0 + bounds.x1) / 2;
+    const cy = focus ? focus.y + focus.h / 2 : (bounds.y0 + bounds.y1) / 2;
+    const x = free.x + free.width / 2 - cx * zoom;
+    const y = free.y + free.height / 2 - cy * zoom;
+    flow.setViewport({ x, y, zoom }, viewportOptions);
+    return;
+  }
   const zoom = Math.min(fit, MAX_FIT_ZOOM);
   const [w, hgt] = [(bounds.x1 - bounds.x0) * zoom, (bounds.y1 - bounds.y0) * zoom];
   const x = free.x + (free.width - w) / 2;
   const y = free.y + (free.height - hgt) / 2;
-  flow.setViewport({ x: x - bounds.x0 * zoom, y: y - bounds.y0 * zoom, zoom }, options);
+  flow.setViewport({ x: x - bounds.x0 * zoom, y: y - bounds.y0 * zoom, zoom }, viewportOptions);
 }
 
 function zoomToRect(flow, rect, area, zoom = 1.35, options = {}) {
@@ -440,11 +454,7 @@ function Flow({
 }) {
   const { nodes: sourceNodes, frames = [], edges: sourceEdges, noteLinks } = page.mermaid;
   const flow = RF.useReactFlow();
-  const authored = useMemo(
-    () => new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }])),
-    [page],
-  );
-  // The legend's "Copy box positions" reads the boxes where they are now.
+  // The legend's "Save layout" / "Copy box positions" reads the boxes where they are now.
   arrangement.current = () =>
     new Map(
       flow
@@ -485,52 +495,71 @@ function Flow({
     (a, b) => a.width === b.width && a.height === b.height,
   );
   const measured = RF.useNodesInitialized();
-  // Laid out once per drawing area and per Reset; a drag only changes positions, never this key.
-  const [placement, setPlacement] = useState({ key: null, reset: 0 });
-  const areaKey = `${area.width}x${area.height}:${placement.reset}`;
+  // Laid out once on mount and per Reset; drags and resizes never re-run layout.
+  const [placement, setPlacement] = useState({ laid: -1, reset: 0 });
+  const [layoutError, setLayoutError] = useState(null);
+  const laidOut = placement.laid === placement.reset;
   const areaNow = useRef(area);
   areaNow.current = area;
 
   useEffect(() => {
-    if (!measured || placement.key === areaKey || !area.width) return;
+    if (!measured || laidOut) return;
+    let cancelled = false;
+    setLayoutError(null);
     const sizes = new Map(flow.getNodes().map((n) => [n.id, n.measured]));
-    const { positions, frames: layoutFrames } = layoutLevel(
-      { nodes: sourceNodes, frames, edges: sourceEdges, noteLinks, sizes, labelSize, authored },
-      area,
-    );
+    const authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }]));
     const saved = savedLayout(layoutKey);
     const useSaved = sourceNodes.every(
       (n) => Number.isFinite(saved[n.id]?.x) && Number.isFinite(saved[n.id]?.y),
     );
-    setNodes((current) =>
-      current.map((n) => {
-        if (n.type === "frame") {
-          const frame = layoutFrames.get(n.data.id);
-          return {
-            ...n,
-            position: frame ? { x: frame.x, y: frame.y } : n.position,
-            style: frame ? { width: frame.w, height: frame.h } : {},
-          };
-        }
-        return {
-          ...n,
-          position: useSaved ? saved[n.id] : positions.get(n.id),
-          style: {},
-        };
-      }),
-    );
-    setPlacement((p) => ({ ...p, key: areaKey }));
+    layoutLevel({
+      nodes: sourceNodes,
+      frames,
+      edges: sourceEdges,
+      noteLinks,
+      direction: page.mermaid.direction,
+      sizes,
+      labelSize,
+      authored,
+    })
+      .then(({ positions, frames: layoutFrames }) => {
+        if (cancelled) return;
+        setNodes((current) =>
+          current.map((n) => {
+            if (n.type === "frame") {
+              const frame = layoutFrames.get(n.data.id);
+              return {
+                ...n,
+                position: frame ? { x: frame.x, y: frame.y } : n.position,
+                style: frame ? { width: frame.w, height: frame.h } : {},
+              };
+            }
+            return {
+              ...n,
+              position: useSaved ? saved[n.id] : positions.get(n.id),
+              style: {},
+            };
+          }),
+        );
+        setPlacement((p) => ({ ...p, laid: p.reset }));
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Atlas layout failed:", error);
+        setLayoutError(error?.message || "Could not lay out this diagram.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [
     measured,
-    placement.key,
-    areaKey,
-    area,
+    laidOut,
     flow,
+    page,
     sourceNodes,
     frames,
     sourceEdges,
     noteLinks,
-    authored,
     layoutKey,
     setNodes,
     labelSize,
@@ -548,7 +577,7 @@ function Flow({
   const touches = (e) => selectedId !== null && (e.from === selectedId || e.to === selectedId);
   const rects = useMemo(
     () =>
-      placement.key &&
+      laidOut &&
       new Map(
         nodes
           .filter((n) => n.type !== "frame")
@@ -557,15 +586,15 @@ function Flow({
             { x: n.position.x, y: n.position.y, w: n.measured.width, h: n.measured.height },
           ]),
       ),
-    [placement.key, nodes],
+    [laidOut, nodes],
   );
   const frameRects = useMemo(() => {
-    if (!placement.key || !rects) return new Map();
+    if (!laidOut || !rects) return new Map();
     const notes = new Set(
       sourceNodes.filter((node) => node.kind === "note").map((node) => node.id),
     );
     return frameShapes(frames, rects, titleWidth, notes);
-  }, [placement.key, frames, rects, sourceNodes, titleWidth]);
+  }, [laidOut, frames, rects, sourceNodes, titleWidth]);
   // One routing serves every selection: choosing a box changes which labels show, never where arrows run.
   const routes = useMemo(
     () =>
@@ -578,8 +607,10 @@ function Flow({
   rectsNow.current = rects;
 
   useEffect(() => {
-    if (!placement.key) return;
+    if (!laidOut) return;
     let timer;
+    const firstStep = sourceEdges.filter((e) => e.step !== null).sort((a, b) => a.step - b.step)[0];
+    const focus = firstStep ? (rectsNow.current?.get(firstStep.from) ?? null) : null;
     const frame = requestAnimationFrame(() => {
       const area = areaNow.current;
       const transitionRect = transition?.box && rectsNow.current?.get(transition.box);
@@ -589,7 +620,10 @@ function Flow({
         !matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         zoomToRect(flow, transitionRect, area, 1.45);
-        timer = setTimeout(() => fitLevel(flow, bounds.current, diagram, { duration: 420 }), 80);
+        timer = setTimeout(
+          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true, focus }),
+          80,
+        );
         return;
       }
       if (
@@ -607,16 +641,19 @@ function Flow({
           area,
           transitionRect ? 1.45 : 1.5,
         );
-        timer = setTimeout(() => fitLevel(flow, bounds.current, diagram, { duration: 420 }), 80);
+        timer = setTimeout(
+          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true, focus }),
+          80,
+        );
         return;
       }
-      fitLevel(flow, bounds.current, diagram);
+      fitLevel(flow, bounds.current, diagram, { readable: true, focus });
     });
     return () => {
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
     };
-  }, [placement.key, flow, diagram]);
+  }, [laidOut, placement.reset, sourceEdges, flow, diagram]);
 
   const renderedNodes = useMemo(
     () =>
@@ -697,7 +734,8 @@ function Flow({
 
   const reset = () => {
     saveLayout(layoutKey, null);
-    setPlacement((p) => ({ ...p, key: null, reset: p.reset + 1 }));
+    setLayoutError(null);
+    setPlacement((p) => ({ ...p, reset: p.reset + 1 }));
   };
 
   return h(
@@ -732,6 +770,7 @@ function Flow({
         "aria-label": `${page.title} diagram`,
       },
       h(RF.Background, { variant: RF.BackgroundVariant.Dots, gap: 20, size: 1 }),
+      layoutError && h("div", { className: "diagram-error", role: "alert" }, layoutError),
       h(
         RF.Panel,
         { position: "bottom-right", className: "diagram-zoom" },
@@ -809,8 +848,8 @@ function Flow({
               className: "icon-button",
               onClick: panelToggle.toggle,
               "aria-pressed": String(Boolean(panelToggle.open)),
-              "aria-label": panelToggle.open ? "Hide inspector" : "Show inspector",
-              title: panelToggle.open ? "Hide inspector" : "Show inspector",
+              "aria-label": panelToggle.open ? "Hide details" : "Show details",
+              title: panelToggle.open ? "Hide details" : "Show details",
             },
             icon(
               "M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18",
@@ -840,6 +879,8 @@ export function createMap(
   const shotCrop = env.shotCrop ?? null;
   const shotView = env.shotView ?? null;
   const openLabel = env.openLabel ?? null;
+  const canSave = typeof env.savePositions === "function" && Boolean(path);
+  let saveTimer = null;
 
   const markerPrefix = `atlas-m${++nextMapId}`;
   const layoutKey = `${storageKey("layout-v2")}:${path || page.title || markerPrefix}`;
@@ -869,15 +910,26 @@ export function createMap(
     host.classList.toggle("is-panel-hidden", !panelOpen);
     drawn();
   };
+  // A host with its own panel (the viewer) hands in its toggle; a starter's panel is the map's own.
   const panelToggle =
     env.panelToggle === false
       ? null
-      : {
-          get open() {
-            return panelOpen;
-          },
-          toggle: () => setPanelOpen(!panelOpen),
-        };
+      : env.panelToggle
+        ? {
+            get open() {
+              return env.panelToggle.open;
+            },
+            toggle: () => {
+              env.panelToggle.toggle();
+              drawn();
+            },
+          }
+        : {
+            get open() {
+              return panelOpen;
+            },
+            toggle: () => setPanelOpen(!panelOpen),
+          };
   const drawn = () => {
     root.render(
       h(
@@ -928,12 +980,44 @@ export function createMap(
         {
           type: "button",
           class: "text-button legend-copy",
-          title: "Copy the boxes' positions as lines to paste into this page's Mermaid block",
-          onclick: copyPositions,
+          title: canSave
+            ? "Save the current box positions into this page's Mermaid block"
+            : "Copy the boxes' positions as lines to paste into this page's Mermaid block",
+          onclick: canSave ? savePositionsToFile : copyPositions,
         },
-        "Copy box positions",
+        canSave ? "Save layout" : "Copy box positions",
       ),
     );
+  }
+
+  async function savePositionsToFile(event) {
+    const button = event.currentTarget;
+    const positions = arrangement.current?.();
+    if (!positions?.size) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    button.classList.remove("is-error");
+    button.disabled = true;
+    button.textContent = "Saving…";
+    try {
+      await env.savePositions(path, positions);
+      saveLayout(layoutKey, null);
+      button.title = "Save the current box positions into this page's Mermaid block";
+      button.textContent = "Saved";
+      saveTimer = setTimeout(() => {
+        button.textContent = "Save layout";
+      }, 1500);
+    } catch (error) {
+      button.classList.add("is-error");
+      button.title = error?.message ?? String(error);
+      button.textContent = "Save failed";
+      saveTimer = setTimeout(() => {
+        button.classList.remove("is-error");
+        button.title = "Save the current box positions into this page's Mermaid block";
+        button.textContent = "Save layout";
+      }, 3000);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function copyPositions(event) {

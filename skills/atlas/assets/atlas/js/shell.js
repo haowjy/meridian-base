@@ -46,13 +46,21 @@ function setPanel(change) {
 const PANEL_ICON_SVG =
   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>';
 
-/** The top bar's button that hides and shows the panel. The app hides it on a view without one. */
+/** Hides and shows the panel; the map draws it in its toolbar, which stays on screen in full screen. */
+export const panelToggle = {
+  get open() {
+    return !panelState.hidden;
+  },
+  toggle: () => setPanel({ hidden: !panelState.hidden }),
+};
+
+/** The top bar's panel button, for the journeys view, which has no map toolbar. */
 export const panelButton = el("button", {
   type: "button",
   class: "icon-button panel-button",
   "aria-label": "Hide details",
   title: "Hide details",
-  onclick: () => setPanel({ hidden: !panelState.hidden }),
+  onclick: panelToggle.toggle,
 });
 panelButton.innerHTML = PANEL_ICON_SVG;
 function syncPanelButton() {

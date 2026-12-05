@@ -13,9 +13,10 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
 
 ## Draw Each Page
 
-- **One diagram, about ten boxes.** Draw the relationships the reader follows,
+- **One diagram, under ~12 boxes.** Draw the relationships the reader follows,
   not every link that exists: a diagram with every acquaintance or link on it is
-  unreadable. What doesn't fit goes in a box's section or a child page.
+  unreadable. When a page grows past ~12 boxes, move part of it to a child page
+  that a box `Opens` instead of drawing a huge diagram (`check.mjs` warns over 12).
 - **A name and a one-line role on every box**, in the reader's words, so the
   diagram reads without the panel.
 - **A labeled Mermaid `subgraph` is a frame around a real boundary or
@@ -24,11 +25,14 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
   keeps unrelated boxes outside, and follows the members when they move. A frame
   is not a clickable box and needs no section. Use frames to clarify structure,
   never as decoration.
-- **The automatic layout suits most pages; when one reads badly, place its boxes
-  yourself.** Drag them in the viewer, open Legend and press "Copy box
-  positions", and paste the lines into the page's Mermaid block
-  (`%% at <box id> <x> <y>`). Put what flows in on one side, what flows out on
-  the other, and the box everything meets in the middle, so the arrows are short.
+- **ELK automatic layout suits most pages; save positions when you want to lock
+  or tune them.** Automatic layout honors the `flowchart LR|RL|TD|TB|BT` header.
+  To save or adjust box positions, drag them in the viewer, open Legend, and
+  press "Save layout" (writes `%% at <box id> <x> <y>` lines into the page file
+  through the dev server; over `file://` in standalone explainers, it copies the
+  lines to the clipboard). Agents can also run `node tools/atlas/layout.mjs <config> [page...] --write`
+  to generate initial positions. Put what flows in on one side, what flows out
+  on the other, and the box everything meets in the middle, so the arrows are short.
 - **Arrows say what flows or binds**, in a few words ("claims the run", "owes a
   debt to"). Where a page has a main path (a request, a process, a plot line),
   number its arrows in order; the rest are side paths.

@@ -10,7 +10,7 @@
  * the arrow is a straight line and `exact` is false. No DOM.
  */
 
-import { MEMBER_OUTLINE } from "./frames.js";
+import { frameShapes, MEMBER_OUTLINE } from "./frames.js";
 import { CLEAR, createGrid, D, R } from "./route-grid.js";
 
 const ROUND = 10;
@@ -370,6 +370,17 @@ export function levelInput({ rects, frames, edges, noteLinks, labelSize }) {
       ...noteLinks.map((l) => ({ from: l.from, to: l.to, label: null, step: null })),
     ],
   };
+}
+
+/** Builds routeArrows() input for a laid-out page (from layoutPage), optionally with moved rects. */
+export function pageRouteInput(laid, rects = laid.rects) {
+  return levelInput({
+    rects,
+    frames: frameShapes(laid.level.frames, rects, laid.titleWidth, laid.noteIds),
+    edges: laid.level.edges,
+    noteLinks: laid.level.noteLinks,
+    labelSize: laid.labelSize,
+  });
 }
 
 /** Routes a level as the viewer draws it: { arrows (one per edge), links (one per note link), bounds }. */

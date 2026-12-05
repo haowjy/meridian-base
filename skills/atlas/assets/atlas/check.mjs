@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readImports, sourceFilesUnder, under, workspacePackages } from "./imports.mjs";
+import { estimateNodeSize, layoutPage } from "./js/layout.js";
 import {
   globRegExp,
   item,
@@ -27,6 +28,7 @@ import {
   unitOf,
   withoutFences,
 } from "./js/pages.js";
+import { pageRouteInput, routeArrows } from "./js/routes.js";
 import { readTokens, tokenSource } from "./tokens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -38,7 +40,9 @@ const STATE_MACHINES_INDEX = config.stateMachines?.index;
 const DEPENDENCIES = config.nav?.dependencies ? config.dependencies.page : null;
 const JOURNEYS_ON = Boolean(config.nav?.journeys);
 const problems = [];
+const warnings = [];
 const fail = (where, message) => problems.push(`${where}: ${message}`);
+const warn = (where, message) => warnings.push(`${where}: ${message}`);
 const read = (path) => readFileSync(join(repo, path), "utf8");
 const shown = (path) =>
   config.serveSource !== false ||
@@ -292,6 +296,56 @@ for (const { file, path, page } of levels) {
     if (node.kind === "context" && !item(s, "See"))
       fail(where, `a context box needs "See: [label](page.md#id)".`);
     boxes.push({ id: s.id, page: file, path, kind: node.kind, paths, opens });
+  }
+
+  // ---- Page size & authored layout feedback ----
+  const boxCount = nodes.filter((n) => n.kind !== "note").length;
+  if (boxCount > 12)
+    warn(
+      file,
+      `${boxCount} boxes (keep pages under 12): move part of this diagram to a child page that a box Opens.`,
+    );
+  const authoredPositions = page.mermaid.positions;
+  const positionsValid =
+    authoredPositions.length > 0 &&
+    authoredPositions.every((p) => nodeIds.has(p.id)) &&
+    edges.every((e) => nodeIds.has(e.from) && nodeIds.has(e.to)) &&
+    page.mermaid.noteLinks.every((l) => nodeIds.has(l.from) && nodeIds.has(l.to));
+  if (positionsValid) {
+    const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
+    const rectsOverlap = (a, b) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (let i = 0; i < authoredPositions.length; i++) {
+      const a = authoredPositions[i];
+      const sa = sizes.get(a.id);
+      const ra = { x: a.x, y: a.y, w: sa.width, h: sa.height };
+      for (let j = i + 1; j < authoredPositions.length; j++) {
+        const b = authoredPositions[j];
+        const sb = sizes.get(b.id);
+        const rb = { x: b.x, y: b.y, w: sb.width, h: sb.height };
+        if (rectsOverlap(ra, rb))
+          fail(
+            file,
+            `boxes ${a.id} (${a.x}, ${a.y}, ${ra.w}x${ra.h}) and ${b.id} (${b.x}, ${b.y}, ${rb.w}x${rb.h}) overlap: move one of their \`%% at\` lines so they do not touch.`,
+          );
+      }
+    }
+    const laid = await layoutPage(page);
+    const input = pageRouteInput(laid);
+    const routed = routeArrows(input);
+    for (const [i, route] of routed.arrows.entries()) {
+      const arrow = input.arrows[i];
+      if (!route.exact)
+        fail(
+          file,
+          `arrow ${arrow.from} -> ${arrow.to} could not be routed cleanly on the authored layout: widen the gap around ${arrow.from} and ${arrow.to} in their \`%% at\` lines.`,
+        );
+      else if (arrow.label && !route.label)
+        fail(
+          file,
+          `arrow ${arrow.from} -> ${arrow.to} has no room for its label on the authored layout: widen the gap between ${arrow.from} and ${arrow.to} in their \`%% at\` lines.`,
+        );
+    }
   }
 }
 const levelNodes = levels.map((l) => ({
@@ -916,6 +970,10 @@ for (const block of tokens.missing) fail("tokens", `${block}: no such block.`);
   }
 }
 
+if (warnings.length) {
+  console.warn(`atlas: ${warnings.length} warning${warnings.length === 1 ? "" : "s"}`);
+  for (const warning of warnings) console.warn(`  ${warning}`);
+}
 if (problems.length) {
   console.error(`atlas: ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
   for (const problem of problems) console.error(`  ${problem}`);

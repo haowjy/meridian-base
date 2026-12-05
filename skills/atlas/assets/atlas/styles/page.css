@@ -755,6 +755,28 @@ input {
   width: 100%;
 }
 
+.legend-copy.is-error {
+  border-color: var(--map-danger);
+  background: var(--map-danger-tint);
+  color: var(--map-danger);
+}
+
+.diagram-error {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  max-width: 360px;
+  padding: 10px 14px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--map-danger);
+  border-radius: var(--radius);
+  background: var(--map-danger-tint);
+  color: var(--map-danger);
+  font-size: 13px;
+  text-align: center;
+}
+
 /*
  * Node kinds and edge kinds. Mermaid puts the kind on each node as a class, and the edges get
  * theirs from js/map.js; both are styled from tokens here, so a kind's look is one rule.

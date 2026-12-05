@@ -40,6 +40,7 @@ import {
   fetchRepoFile,
   onThemeChange,
   panelButton,
+  panelToggle,
   pinTheme,
   showPanel,
 } from "./shell.js";
@@ -311,7 +312,27 @@ async function mount(r, routeTransition) {
           shotView,
           adjustablePanel,
           showPanel,
-          panelToggle: false,
+          panelToggle,
+          savePositions: async (repoPath, positions) => {
+            const response = await fetch("positions", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                path: repoPath,
+                positions: Object.fromEntries(positions),
+              }),
+            });
+            if (!response.ok) {
+              throw new Error((await response.text()) || response.statusText);
+            }
+            const { lines } = await response.json();
+            const next = [];
+            for (const line of lines.split("\n").filter(Boolean)) {
+              const m = /^%% at (\S+) (-?\d+) (-?\d+)$/.exec(line);
+              if (m) next.push({ id: m[1], x: Number(m[2]), y: Number(m[3]), line: 0 });
+            }
+            level.page.mermaid.positions = next;
+          },
           el,
         },
       });
@@ -1013,7 +1034,7 @@ function setMode(next) {
   render();
 }
 
-/** Updates active rail item, topbar breadcrumbs, Read | Map toggle, and inspector button. */
+/** Updates active rail item, topbar breadcrumbs, Read | Map toggle, and the journeys panel button. */
 function syncChrome(r) {
   const level = r.kind === "level" ? levels.get(r.id) : null;
   const activeNavId = level ? level.id : r.kind === "journeys" ? "journeys" : r.section;
@@ -1042,9 +1063,8 @@ function syncChrome(r) {
   }
 
   chrome.toggle.hidden = r.kind !== "level";
-  // The map and the journeys have a details panel; a page read as text has none.
-  panelButton.hidden =
-    narrowScreen.matches || !(r.kind === "journeys" || (level && mode === "map"));
+  // The map's toolbar has its own panel button; the journeys view has none, so it uses this one.
+  panelButton.hidden = narrowScreen.matches || r.kind !== "journeys";
   for (const b of chrome.modes) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
   document.title = `${level?.page.title ?? (NAV[r.section] || (r.kind === "journeys" ? NAV.journeys : "Atlas"))}${level?.page.view ? ` · ${level.page.view}` : ""} · ${TITLE}`;
 }
