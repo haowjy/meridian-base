@@ -12,6 +12,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 - `/atlas` engine: boxes without saved positions are laid out by ELK (layered, honoring the flowchart direction and frames; long thin pages wrap into rows). "Save layout" in the viewer writes positions into the page; `layout.mjs` prints or writes them for agents; `check.mjs` reports overlapping boxes and unroutable arrows, and warns on pages over 12 boxes. The details-panel button moves into the map toolbar so it works in full screen.
 
 ### Fixed
+- `/atlas` engine: a page too big to fit at a readable zoom opens at its start (the first box of the numbered path near the edge), not with that box in the middle of the screen.
 - `/atlas` starters: map labels showed a literal `&amp;`.
 - `/atlas` engine: a token block the config lists as `@theme static` (Tailwind v4 static tokens) is served as `:root`, so the viewer gets its colors; before, it was served under its own selector, which browsers ignore.
 - `/atlas`: American spelling throughout (`color`, `center`, `neighbor`, `labeled`), so the engine can be copied unchanged into an en-US project.
