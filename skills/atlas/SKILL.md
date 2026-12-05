@@ -25,8 +25,10 @@ the version, date, or edition they describe.
 ## Pick the Output Form
 
 - **Standalone HTML Walkthrough / Explainer** (`resources/walkthrough.md`):
-  Point-in-time offline `file://` HTML compiled from one `walkthrough.md` via
-  `scripts/build-walkthrough.mjs`.
+  Copy an `editorial`, `tabbed`, `canvas`, `scrolly`, `doc`, or `multidoc`
+  starter with `scripts/init-explainer.mjs`, then edit it directly. Opens
+  offline over `file://`; React Flow maps use `<script type="text/atlas-map">`
+  blocks.
 - **Durable Markdown Atlas** (`resources/markdown-atlas.md` + `assets/atlas/`):
   Markdown pages with one Mermaid diagram each, living beside what they
   describe when people or agents will keep editing them over time.

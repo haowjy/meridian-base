@@ -74,10 +74,11 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 - The theme toggle sets the config's `tokens.dark` attribute on `<html>`; with no choice pinned it
   follows the system. Read colours from `<html>` ([`markdown.js`](../js/markdown.js) does, for Mermaid), not from an element
   lower down, so the `--map-*` roles have resolved in the current theme.
-- Third-party scripts are pinned with integrity hashes: React, ReactDOM, `@xyflow/react` and
-  `marked` in [`index.html`](../index.html), Mermaid in [`js/markdown.js`](../js/markdown.js). To bump one, fetch the new file and
-  recompute its `sha384`. React stays on 18 (19 has no UMD build); `@xyflow/react`'s UMD build wants a
-  `jsxRuntime` global, which [`js/jsx-runtime.js`](../js/jsx-runtime.js) maps onto React; [`vendor/`](../vendor) holds its stylesheet.
+- React, ReactDOM, `@xyflow/react` and `marked` load from [`vendor/`](../vendor), the same files the
+  explainer starters copy, so the viewer and an explainer opened from disk run identical code. Mermaid
+  loads from the CDN in [`js/markdown.js`](../js/markdown.js), pinned with its `sha384`. React stays on
+  18 (19 has no UMD build); `@xyflow/react`'s UMD build wants a `jsxRuntime` global, which
+  [`js/jsx-runtime.js`](../js/jsx-runtime.js) maps onto React.
 
 ## Arrow routing
 

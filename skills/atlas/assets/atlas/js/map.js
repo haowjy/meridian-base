@@ -5,14 +5,10 @@
  * is remembered for this page on this computer.
  */
 
-import { storageKey } from "./config.js";
 import { frameShapes } from "./frames.js";
 import { fitZoom, layoutLevel } from "./layout.js";
-import { paintInline, pathLink, route } from "./markdown.js";
-import { item, linksOf, NODE_KINDS, pathsOf, positionLines } from "./pages.js";
+import { item, linksOf, NODE_KINDS, parsePage, pathsOf, positionLines } from "./pages.js";
 import { routeLevel } from "./routes.js";
-import { shotCrop, shotView } from "./screens.js";
-import { adjustablePanel, el, showPanel } from "./shell.js";
 
 const React = globalThis.React;
 const h = React.createElement;
@@ -25,7 +21,108 @@ const MAX_FIT_ZOOM = 1.1;
 const FIT_PAD = 10;
 /** Text width at which an arrow's label wraps. */
 const LABEL_WRAP = 124;
-const LAYOUT_KEY = `${storageKey("layout-v2")}:`;
+
+let nextMapId = 0;
+const memoryLayouts = new Map();
+
+function defaultEl(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (value == null || value === false) continue;
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat().filter((c) => c != null && c !== false));
+  return node;
+}
+
+/** Lightweight inline markdown renderer for standalone maps (no marked/server needed). */
+function defaultPaintInline(node, markdown) {
+  if (!markdown) return;
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(markdown))) {
+    if (m.index > last) node.append(document.createTextNode(markdown.slice(last, m.index)));
+    if (m[1] !== undefined) node.append(defaultEl("code", null, m[1]));
+    else if (m[2] !== undefined) node.append(defaultEl("strong", null, m[2]));
+    else if (m[3] !== undefined) node.append(defaultEl("em", null, m[3]));
+    else if (m[4] !== undefined) {
+      const external = /^https?:\/\//i.test(m[5]);
+      node.append(
+        defaultEl(
+          "a",
+          {
+            href: m[5],
+            target: external ? "_blank" : null,
+            rel: external ? "noreferrer" : null,
+          },
+          m[4],
+        ),
+      );
+    }
+    last = re.lastIndex;
+  }
+  if (last < markdown.length) node.append(document.createTextNode(markdown.slice(last)));
+}
+
+function defaultAdjustablePanel(host, panel) {
+  const wide = matchMedia("(min-width: 720px)");
+  let width = 340;
+  const grip = defaultEl("div", {
+    class: "panel-grip",
+    role: "separator",
+    tabindex: "0",
+    "aria-orientation": "vertical",
+    "aria-label": "Resize the details panel",
+    title: "Drag to resize; double-click to reset",
+  });
+  host.append(grip);
+  const fit = (w) => Math.round(Math.max(240, Math.min(w, 720, host.clientWidth - 320)));
+  function lay() {
+    const on = wide.matches && host.clientWidth >= 720;
+    const shown = fit(width);
+    host.style.gridTemplateColumns = on ? `minmax(0, 1fr) ${shown}px` : "";
+    grip.hidden = !on;
+    grip.style.right = `${shown - 4}px`;
+    grip.setAttribute("aria-valuenow", String(shown));
+  }
+  grip.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    host.classList.add("resizing");
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (!grip.hasPointerCapture(event.pointerId)) return;
+    width = fit(host.getBoundingClientRect().right - event.clientX);
+    lay();
+  });
+  const drop = () => host.classList.remove("resizing");
+  grip.addEventListener("pointerup", drop);
+  grip.addEventListener("pointercancel", drop);
+  grip.addEventListener("dblclick", () => {
+    width = 340;
+    lay();
+  });
+  grip.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: 16, ArrowRight: -16 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    width = fit(fit(width) + step);
+    lay();
+  });
+  const follow = () => lay();
+  wide.addEventListener("change", follow);
+  addEventListener("resize", follow);
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(follow) : null;
+  observer?.observe(host);
+  lay();
+  return () => {
+    wide.removeEventListener("change", follow);
+    removeEventListener("resize", follow);
+    observer?.disconnect();
+  };
+}
 
 const parts = (label) => {
   const [name, ...role] = label.split(/<br\s*\/?>/);
@@ -35,21 +132,24 @@ const parts = (label) => {
 const plain = (label) => parts(label).name;
 
 /** Where the reader dragged this page's boxes: { id: { x, y } }, or {} (no storage, or nothing saved). */
-function savedLayout(path) {
+function savedLayout(key) {
+  if (memoryLayouts.has(key)) return memoryLayouts.get(key);
   try {
-    const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY + path));
+    const saved = JSON.parse(localStorage.getItem(key));
     return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
   } catch {
     return {};
   }
 }
 
-function saveLayout(path, positions) {
+function saveLayout(key, positions) {
+  if (positions) memoryLayouts.set(key, positions);
+  else memoryLayouts.delete(key);
   try {
-    if (positions) localStorage.setItem(LAYOUT_KEY + path, JSON.stringify(positions));
-    else localStorage.removeItem(LAYOUT_KEY + path);
+    if (positions) localStorage.setItem(key, JSON.stringify(positions));
+    else localStorage.removeItem(key);
   } catch {
-    // Not remembered; the boxes stay where they are for this visit.
+    // Not remembered across reloads; memoryLayouts still keeps it for this visit.
   }
 }
 
@@ -57,7 +157,7 @@ function saveLayout(path, positions) {
  * The drawn size of an arrow's label, { width, height }, before it is drawn: layout and routing
  * need it to keep labels clear. The font and padding come from the label's own CSS.
  */
-function labelMeasurer() {
+function labelMeasurer(el) {
   const context = document.createElement("canvas").getContext("2d");
   const styleOf = (className) => {
     const probe = el(
@@ -103,7 +203,7 @@ function labelMeasurer() {
 }
 
 /** The drawn width of a frame's label, which `.group-frame-label` sets in capitals and spaced letters. */
-function titleMeasurer() {
+function titleMeasurer(el) {
   const context = document.createElement("canvas").getContext("2d");
   const probe = el("div", { class: "group-frame-label", style: "visibility:hidden" }, "x");
   const frame = el("div", { class: "group-frame", style: "position:absolute;visibility:hidden" }, probe);
@@ -219,13 +319,13 @@ function Arrow({ data, markerEnd, markerStart }) {
 const edgeTypes = { arrow: Arrow };
 
 /** The arrowheads every edge refers to by id, coloured from tokens by CSS. */
-function Markers() {
-  const arrow = (id) =>
+function Markers({ prefix }) {
+  const arrow = (className) =>
     h(
       "marker",
       {
-        key: id,
-        id,
+        key: className,
+        id: `${prefix}-${className}`,
         viewBox: "0 0 10 10",
         refX: 9,
         refY: 5,
@@ -234,7 +334,7 @@ function Markers() {
         orient: "auto-start-reverse",
         markerUnits: "strokeWidth",
       },
-      h("path", { d: "M0,0 L10,5 L0,10 Z", className: id }),
+      h("path", { d: "M0,0 L10,5 L0,10 Z", className }),
     );
   return h(
     "svg",
@@ -251,7 +351,7 @@ function Markers() {
 function freeArea(diagram) {
   const outer = diagram.getBoundingClientRect();
   const cover = { top: 0, bottom: 0 };
-  for (const overlay of diagram.querySelectorAll(".diagram-tools, .react-flow__controls, .legend, .crumbs")) {
+  for (const overlay of diagram.querySelectorAll(".diagram-tools, .diagram-zoom, .react-flow__controls, .legend, .crumbs")) {
     if (!overlay.checkVisibility()) continue;
     const r = overlay.getBoundingClientRect();
     if (r.top + r.height / 2 < outer.top + outer.height / 2) cover.top = Math.max(cover.top, r.bottom - outer.top);
@@ -285,7 +385,25 @@ function zoomToRect(flow, rect, area, zoom = 1.35, options = {}) {
   );
 }
 
-function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram, transition, arrangement }) {
+function icon(d) {
+  return h(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      width: 15,
+      height: 15,
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.85,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true",
+    },
+    h("path", { d }),
+  );
+}
+
+function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, titleWidth, diagram, transition, arrangement, fullscreen, panelToggle }) {
   const { nodes: sourceNodes, frames = [], edges: sourceEdges, noteLinks } = page.mermaid;
   const flow = RF.useReactFlow();
   const authored = useMemo(
@@ -341,7 +459,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
       { nodes: sourceNodes, frames, edges: sourceEdges, noteLinks, sizes, labelSize, authored },
       area,
     );
-    const saved = savedLayout(path);
+    const saved = savedLayout(layoutKey);
     const useSaved = sourceNodes.every(
       (n) => Number.isFinite(saved[n.id]?.x) && Number.isFinite(saved[n.id]?.y),
     );
@@ -374,7 +492,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
     sourceEdges,
     noteLinks,
     authored,
-    path,
+    layoutKey,
     setNodes,
     labelSize,
   ]);
@@ -472,19 +590,19 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
 
   useEffect(() => {
     const cleanFrames = () =>
-      document.querySelectorAll(".react-flow__node-frame").forEach((node) => {
+      diagram.querySelectorAll(".react-flow__node-frame").forEach((node) => {
         node.tabIndex = -1;
         node.setAttribute("aria-hidden", "true");
       });
     const frame = requestAnimationFrame(cleanFrames);
     return () => cancelAnimationFrame(frame);
-  }, [renderedNodes]);
+  }, [renderedNodes, diagram]);
 
   const edges = useMemo(
     () => [
       ...sourceEdges.map((edge, i) => {
         const step = edge.step !== null;
-        const marker = step ? "arch-arrow-step" : "arch-arrow";
+        const marker = `${markerPrefix}-${step ? "arch-arrow-step" : "arch-arrow"}`;
         return {
           id: `e${i}`,
           type: "arrow",
@@ -526,7 +644,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
   );
 
   const reset = () => {
-    saveLayout(path, null);
+    saveLayout(layoutKey, null);
     setPlacement((p) => ({ ...p, key: null, reset: p.reset + 1 }));
   };
 
@@ -544,7 +662,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
         onNodeClick: (_, node) => node.type === "box" && onChoose(node.id),
         onNodeDragStop: () =>
           saveLayout(
-            path,
+            layoutKey,
             Object.fromEntries(flow.getNodes().filter((n) => n.type !== "frame").map((n) => [n.id, n.position])),
           ),
         onPaneClick: () => onChoose(null),
@@ -557,7 +675,32 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
         "aria-label": `${page.title} diagram`,
       },
       h(RF.Background, { variant: RF.BackgroundVariant.Dots, gap: 20, size: 1 }),
-      h(RF.Controls, { showInteractive: false, showFitView: false, position: "bottom-right" }),
+      h(
+        RF.Panel,
+        { position: "bottom-right", className: "diagram-zoom" },
+        h(
+          "button",
+          {
+            type: "button",
+            className: "icon-button",
+            onClick: () => flow.zoomIn({ duration: 180 }),
+            "aria-label": "Zoom in",
+            title: "Zoom in",
+          },
+          icon("M12 5v14M5 12h14"),
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "icon-button",
+            onClick: () => flow.zoomOut({ duration: 180 }),
+            "aria-label": "Zoom out",
+            title: "Zoom out",
+          },
+          icon("M5 12h14"),
+        ),
+      ),
       h(
         RF.Panel,
         { position: "top-right", className: "diagram-tools" },
@@ -565,21 +708,53 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
           "button",
           {
             type: "button",
-            className: "text-button",
+            className: "icon-button",
             onClick: () => fitLevel(flow, bounds.current, diagram),
+            "aria-label": "Fit to view",
+            title: "Fit to view",
           },
-          "Fit",
+          icon("M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"),
         ),
         h(
           "button",
           {
             type: "button",
-            className: "text-button",
+            className: "icon-button",
             onClick: reset,
-            title: "Put the boxes back where the page or the layout places them",
+            "aria-label": "Reset layout",
+            title: "Reset box positions",
           },
-          "Reset layout",
+          icon("M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"),
         ),
+        fullscreen &&
+          h(
+            "button",
+            {
+              type: "button",
+              className: "icon-button",
+              onClick: fullscreen.toggle,
+              "data-atlas-fullscreen": "",
+              "aria-pressed": String(Boolean(fullscreen.active)),
+              "aria-label": fullscreen.active ? "Exit full screen" : "Full screen",
+              title: fullscreen.active ? "Exit full screen (Esc)" : "Full screen",
+            },
+            fullscreen.active
+              ? icon("M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7")
+              : icon("M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"),
+          ),
+        panelToggle &&
+          h(
+            "button",
+            {
+              type: "button",
+              className: "icon-button",
+              onClick: panelToggle.toggle,
+              "aria-pressed": String(Boolean(panelToggle.open)),
+              "aria-label": panelToggle.open ? "Hide inspector" : "Show inspector",
+              title: panelToggle.open ? "Hide inspector" : "Show inspector",
+            },
+            icon("M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18"),
+          ),
       ),
     ),
   );
@@ -589,10 +764,23 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
  * Mounts the map of `page` (parsed, at repo `path`) into `host`. `nav.go(hash)` opens another
  * route; `nav.replace(hash)` changes the address without a history entry. Returns { select(id), dispose() }.
  */
-export function createMap(host, { page, path, nav, screens, transition, crumbs }) {
+export function createMap(host, { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} }) {
+  const el = env.el ?? defaultEl;
+  const paintInline = env.paintInline ?? defaultPaintInline;
+  const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
+  const resolveRoute = env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
+  const storageKey = env.storageKey ?? ((name) => `atlas-map:${location.pathname}:${name}`);
+  const adjustablePanel = env.adjustablePanel ?? defaultAdjustablePanel;
+  const showPanel = env.showPanel ?? (() => setPanelOpen(true));
+  const shotCrop = env.shotCrop ?? null;
+  const shotView = env.shotView ?? null;
+  const openLabel = env.openLabel ?? null;
+
+  const markerPrefix = `atlas-m${++nextMapId}`;
+  const layoutKey = `${storageKey("layout-v2")}:${path || page.title || markerPrefix}`;
   let selected = null;
   const canvas = el("div", { class: "canvas" });
-  const diagram = el("div", { class: "diagram", id: "map-diagram" });
+  const diagram = el("div", { class: "diagram" });
   const panel = el("aside", { class: "panel", "aria-label": "Selected box" });
   canvas.append(diagram);
   host.replaceChildren(canvas, panel);
@@ -602,25 +790,62 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
   diagram.append(...[flowHost, crumbs, legend()].filter(Boolean));
   const root = globalThis.ReactDOM.createRoot(flowHost);
   const arrangement = { current: null };
-  const labelSize = labelMeasurer();
-  const titleWidth = titleMeasurer();
+  const labelSize = labelMeasurer(el);
+  const titleWidth = titleMeasurer(el);
+  let fsState = fullscreen
+    ? { active: Boolean(fullscreen.active), toggle: fullscreen.toggle }
+    : null;
+  let panelOpen = env.panelOpen !== false;
+  host.classList.toggle("is-panel-hidden", !panelOpen);
+  const setPanelOpen = (next) => {
+    next = Boolean(next);
+    if (panelOpen === next) return;
+    panelOpen = next;
+    host.classList.toggle("is-panel-hidden", !panelOpen);
+    drawn();
+  };
+  const panelToggle =
+    env.panelToggle === false
+      ? null
+      : {
+          get open() {
+            return panelOpen;
+          },
+          toggle: () => setPanelOpen(!panelOpen),
+        };
   const drawn = () => {
     root.render(
       h(
         RF.ReactFlowProvider,
         null,
-        h(Markers),
-        h(Flow, { page, path, selectedId: selected, onChoose: choose, labelSize, titleWidth, diagram, transition, arrangement }),
+        h(Markers, { prefix: markerPrefix }),
+        h(Flow, {
+          page,
+          layoutKey,
+          markerPrefix,
+          selectedId: selected,
+          onChoose: choose,
+          labelSize,
+          titleWidth,
+          diagram,
+          transition,
+          arrangement,
+          fullscreen: fsState,
+          panelToggle,
+        }),
       ),
     );
   };
 
   function legend() {
     const kinds = NODE_KINDS.filter((kind) => page.mermaid?.nodes.some((n) => n.kind === kind));
+    const summary = el("summary", { "aria-label": "Legend", title: "Legend & box positions" });
+    summary.innerHTML =
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>';
     return el(
       "details",
       { class: "legend" },
-      el("summary", null, "Legend"),
+      summary,
       el(
         "p",
         { class: "legend-how" },
@@ -669,8 +894,8 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
   /** A click on a box: a box with Opens goes to that page, any other box is selected (and put in the address). */
   function choose(id) {
     const opens = id && opensOf(id);
-    if (opens) return nav.go(opens, { transition: { direction: "down", box: id } });
-    nav.replace(
+    if (opens && nav?.go) return nav.go(opens, { transition: { direction: "down", box: id } });
+    nav?.replace?.(
       id ? `${location.hash.split("/")[0]}/${encodeURIComponent(id)}` : location.hash.split("/")[0],
     );
     if (id) showPanel();
@@ -679,8 +904,11 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
 
   function opensOf(id) {
     const section = page.sections.find((s) => s.id === id);
-    const link = linksOf(item(section, "Opens")?.value ?? "")[0];
-    return link && route(path, link.href)?.href;
+    const raw = item(section, "Opens")?.value ?? "";
+    if (!raw) return null;
+    const link = linksOf(raw)[0];
+    if (link) return resolveRoute(path, link.href)?.href ?? link.href;
+    return raw.trim() || null;
   }
 
   // ---- The panel ----
@@ -763,7 +991,7 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
       ),
       sub && paragraph(sub, "sub"),
       ...about.map((text) => paragraph(text)),
-      value("Shot") && shotCrop(screens, value("Shot")),
+      value("Shot") && shotCrop && shotCrop(screens, value("Shot")),
       ...section.items
         .filter((it) => it.key === "Breaks" || it.key === "Drift")
         .map((it) =>
@@ -795,10 +1023,33 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
       links("Machines", value("Machines")),
       links("Docs", value("Docs")),
       connections(id),
-      value("Shot") && shotView(screens, value("Shot")),
+      value("Shot") && shotView && shotView(screens, value("Shot")),
       links("See", value("See")),
-      links("Opens", value("Opens")),
+      opensSection(id, value("Opens")),
     ]);
+  }
+
+  function opensSection(id, value) {
+    if (!value) return null;
+    const list = linksOf(value);
+    if (list.length) return links("Opens", value);
+    const target = value.trim();
+    if (!target || !nav?.go) return null;
+    const label = openLabel?.(target) ?? target;
+    return el(
+      "section",
+      null,
+      el("h3", null, "Opens"),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "link-button",
+          onclick: () => nav.go(target, { transition: { direction: "down", box: id } }),
+        },
+        `Open ${label} →`,
+      ),
+    );
   }
 
   function inline(markdown) {
@@ -818,7 +1069,7 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
         "ul",
         null,
         list.map((l) => {
-          const to = route(path, l.href);
+          const to = resolveRoute(path, l.href);
           return el(
             "li",
             null,
@@ -879,9 +1130,315 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
     select(id) {
       if (id !== selected) select(id);
     },
+    setFullscreen(active) {
+      if (!fsState) return;
+      fsState = { ...fsState, active: Boolean(active) };
+      drawn();
+    },
+    setPanelOpen,
     dispose() {
       disposePanel();
       root.unmount();
     },
   };
+}
+
+// ---- Shared map navigation & fullscreen host ----
+
+let activeFullscreen = null;
+let fullscreenEscWired = false;
+
+function wireFullscreenEsc() {
+  if (fullscreenEscWired) return;
+  fullscreenEscWired = true;
+  // Window bubble phase runs after document-level modal/palette/lightbox Esc handlers.
+  addEventListener("keydown", (event) => {
+    if (
+      event.key !== "Escape" ||
+      event.defaultPrevented ||
+      !activeFullscreen ||
+      !activeFullscreen.esc ||
+      event.target?.closest?.("dialog, [role='dialog']")
+    ) {
+      return;
+    }
+    event.preventDefault();
+    activeFullscreen.set(false);
+  });
+}
+
+/**
+ * Coordinates full-screen state across a page: at most one host is full screen at a time,
+ * focus returns to the trigger on exit, and Esc exits unless a dialog or document handler consumed it.
+ */
+export function createFullscreen({ target, bodyClass = null, onChange = null, esc = true } = {}) {
+  wireFullscreenEsc();
+  let active = false;
+  let returnFocus = null;
+  const listeners = new Set();
+  if (onChange) listeners.add(onChange);
+
+  function set(next) {
+    next = Boolean(next);
+    if (active === next) return;
+    if (next) {
+      returnFocus = document.activeElement;
+      if (activeFullscreen && activeFullscreen !== api) activeFullscreen.set(false);
+    }
+    active = next;
+    target?.classList.toggle("is-fullscreen", next);
+    if (bodyClass) document.body.classList.toggle(bodyClass, next);
+    activeFullscreen = next ? api : null;
+    for (const fn of listeners) fn(next);
+    if (!next) {
+      // A drill-down unmounts the trigger, and a click in Safari never focuses it.
+      const focusTarget =
+        returnFocus?.isConnected && returnFocus !== document.body
+          ? returnFocus
+          : target?.querySelector("[data-atlas-fullscreen]");
+      returnFocus = null;
+      if (focusTarget && typeof focusTarget.focus === "function") {
+        focusTarget.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  const api = {
+    get active() {
+      return active;
+    },
+    esc,
+    set,
+    toggle: () => set(!active),
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    dispose() {
+      if (active) set(false);
+      listeners.clear();
+    },
+  };
+  return api;
+}
+
+/** Parses every `<script type="text/atlas-map">` under `root` into a Map of id -> { id, title, caption, page }. */
+export function parseMapScripts(root = document) {
+  const pages = new Map();
+  for (const script of root.querySelectorAll('script[type="text/atlas-map"]')) {
+    const id = script.dataset.id;
+    if (!id) continue;
+    const title = script.dataset.title || id;
+    const caption = script.dataset.caption || "";
+    const raw = script.textContent.trim();
+    const text = raw.startsWith("# ")
+      ? raw
+      : `# ${title}\n\n${caption ? `${caption}\n\n` : ""}${raw}`;
+    const page = parsePage(text);
+    if (page.problems.length) {
+      console.warn(`Map "${id}" parse notes:`, page.problems);
+    }
+    pages.set(id, { id, title: page.title || title, caption, page });
+  }
+  return pages;
+}
+
+/**
+ * Mounts an interactive map host into `host` over `pages` (Map or plain object of id -> { title?, page }),
+ * owning the drill-down trail, overlay breadcrumbs, parent-box lookup for zoom-out transitions,
+ * single-active full screen with focus return, and Esc handling.
+ */
+export function mountMaps(host, pages, rootId, options = {}) {
+  const pageMap = pages instanceof Map ? pages : new Map(Object.entries(pages ?? {}));
+  const pageEntry = (id) => {
+    const entry = pageMap.get(id);
+    return entry?.page ? entry : null;
+  };
+  if (!host) return null;
+  if (rootId && !pageEntry(rootId) && !options.lazy) return null;
+
+  let trail = rootId && pageEntry(rootId) ? [rootId] : [];
+  let currentMap = null;
+  let mounted = false;
+
+  let fs = null;
+  let ownsFullscreen = false;
+  let unsubFs = null;
+
+  if (options.fullscreen !== false) {
+    if (options.fullscreen && typeof options.fullscreen.set === "function") {
+      fs = options.fullscreen;
+      unsubFs = fs.subscribe((next) => currentMap?.setFullscreen(next));
+    } else {
+      const target = options.fullscreenTarget ?? host.closest?.(".map-frame") ?? host;
+      const bodyClass =
+        options.fullscreenBodyClass === undefined ? "has-fullscreen-map" : options.fullscreenBodyClass;
+      fs = createFullscreen({
+        target,
+        bodyClass,
+        onChange(next) {
+          currentMap?.setFullscreen(next);
+        },
+      });
+      ownsFullscreen = true;
+    }
+  }
+
+  function findParentBox(parentId, childId) {
+    const parent = pageEntry(parentId)?.page;
+    if (!parent) return null;
+    const section = parent.sections.find((s) =>
+      s.items.some((it) => it.key === "Opens" && it.value.trim() === childId),
+    );
+    return section?.id ?? null;
+  }
+
+  function pathTo(targetId) {
+    if (!rootId || !pageEntry(rootId) || !pageEntry(targetId)) return null;
+    if (targetId === rootId) return [rootId];
+    const visited = new Set([rootId]);
+    const queue = [[rootId]];
+    while (queue.length) {
+      const path = queue.shift();
+      const page = pageEntry(path.at(-1))?.page;
+      if (!page) continue;
+      for (const s of page.sections) {
+        const opens = s.items.find((it) => it.key === "Opens")?.value?.trim();
+        if (!opens || !pageEntry(opens) || visited.has(opens)) continue;
+        const next = [...path, opens];
+        if (opens === targetId) return next;
+        visited.add(opens);
+        queue.push(next);
+      }
+    }
+    return null;
+  }
+
+  function buildCrumbs() {
+    if (options.crumbs === false || trail.length < 2) return null;
+    const nav = document.createElement("nav");
+    nav.className = "crumbs";
+    nav.setAttribute("aria-label", "Map breadcrumb");
+    trail.forEach((id, index) => {
+      if (index > 0) {
+        const sep = document.createElement("span");
+        sep.setAttribute("aria-hidden", "true");
+        sep.textContent = "›";
+        nav.append(sep);
+      }
+      const label = pageEntry(id)?.title || id;
+      if (index === trail.length - 1) {
+        const span = document.createElement("span");
+        span.setAttribute("aria-current", "page");
+        span.textContent = label;
+        nav.append(span);
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          const box = findParentBox(trail[index], trail[index + 1]);
+          openTrail(trail.slice(0, index + 1), { direction: "up", box });
+        });
+        nav.append(btn);
+      }
+    });
+    return nav;
+  }
+
+  function openTrail(nextTrail, transition, selectBoxId = null) {
+    if (!nextTrail?.length) return;
+    const currentId = nextTrail.at(-1);
+    const entry = pageEntry(currentId);
+    if (!entry) return;
+    trail = [...nextTrail];
+    currentMap?.dispose();
+    const env = {
+      openLabel: (id) => pageEntry(id)?.title ?? id,
+      ...(options.panelOpen !== undefined ? { panelOpen: options.panelOpen } : {}),
+      ...(typeof options.env === "function" ? options.env() : options.env),
+    };
+    currentMap = createMap(host, {
+      page: entry.page,
+      path: currentId,
+      crumbs: buildCrumbs(),
+      transition,
+      fullscreen: fs
+        ? {
+            active: fs.active,
+            toggle: () => fs.toggle(),
+          }
+        : null,
+      nav: {
+        go: (target, opts) => {
+          if (options.onOpen?.(target, opts) === true) return;
+          if (!pageEntry(target)) return;
+          const idx = trail.indexOf(target);
+          const next = idx >= 0 ? trail.slice(0, idx + 1) : [...trail, target];
+          openTrail(next, opts?.transition);
+        },
+        replace: options.replace,
+      },
+      env,
+    });
+    mounted = true;
+    if (selectBoxId) currentMap.select(selectBoxId);
+    options.onNavigate?.([...trail], { transition, selectBoxId });
+  }
+
+  function open(targetId, { transition, selectBoxId = null, trail: explicitTrail } = {}) {
+    const targetTrail = explicitTrail ?? pathTo(targetId) ?? (pageEntry(targetId) ? [targetId] : null);
+    if (!targetTrail) return false;
+    if (mounted && currentMap && trail.at(-1) === targetId && !transition) {
+      currentMap.select(selectBoxId);
+    } else {
+      openTrail(targetTrail, transition, selectBoxId);
+    }
+    return true;
+  }
+
+  const api = {
+    get currentId() {
+      return trail.at(-1) ?? null;
+    },
+    get isFullscreen() {
+      return Boolean(fs?.active);
+    },
+    findParentBox,
+    owns: (id) => Boolean(pathTo(id)),
+    open,
+    openTrail,
+    select(boxId) {
+      currentMap?.select(boxId);
+    },
+    setFullscreen(next) {
+      fs?.set(next);
+    },
+    setPanelOpen(next) {
+      currentMap?.setPanelOpen(next);
+    },
+    ensureMounted() {
+      if (!mounted) {
+        if (trail.length) openTrail(trail);
+      } else {
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      }
+    },
+    unmountMap() {
+      currentMap?.dispose();
+      currentMap = null;
+      mounted = false;
+    },
+    dispose() {
+      unsubFs?.();
+      unsubFs = null;
+      if (ownsFullscreen) fs?.dispose();
+      currentMap?.dispose();
+      currentMap = null;
+      mounted = false;
+    },
+  };
+
+  if (!options.lazy && trail.length) openTrail(trail);
+  return api;
 }
