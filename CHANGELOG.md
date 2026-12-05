@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.5] - 2026-12-05
+
 ### Changed
 - `/atlas`: in the `doc` and `multidoc` starters, an embedded map spans up to 1280px across the page instead of the 700px text column, and stands taller, so it can be read beside its details panel. `data-width="text"` keeps a map in the column.
 
