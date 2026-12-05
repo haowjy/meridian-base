@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.7] - 2026-12-05
+
 ### Fixed
 - `/atlas`: in the `multidoc` starter, a wide map re-sizes when the sidebar collapses or opens, instead of keeping its old width and spilling under the sidebar. Between 720px and 900px its details panel sits beside the map again, instead of a cut-off panel over a half-empty map.
 
