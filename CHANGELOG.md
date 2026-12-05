@@ -11,7 +11,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ### Fixed
 - `/atlas` starters: map labels showed a literal `&amp;`.
-- `/atlas` engine: a Tailwind `@theme static` token block is read like `@theme`, so a project on Tailwind v4 static tokens gets its colors.
+- `/atlas` engine: a token block the config lists as `@theme static` (Tailwind v4 static tokens) is served as `:root`, so the viewer gets its colors; before, it was served under its own selector, which browsers ignore.
 - `/atlas`: American spelling throughout (`color`, `center`, `neighbor`, `labeled`), so the engine can be copied unchanged into an en-US project.
 
 ## [0.25.2] - 2026-12-04
