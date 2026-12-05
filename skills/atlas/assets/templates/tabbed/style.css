@@ -122,7 +122,7 @@ code {
   padding: 1px 5px;
   border-radius: 4px;
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---- Topbar ---- */
@@ -1018,7 +1018,7 @@ code {
 
 .panel li {
   margin: 6px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .box-list .sub-line {

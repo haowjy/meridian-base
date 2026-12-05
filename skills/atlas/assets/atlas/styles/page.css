@@ -1195,7 +1195,7 @@ input {
   border-radius: 4px;
   background: var(--map-muted);
   color: var(--map-foreground);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .panel ul {
@@ -1212,7 +1212,7 @@ input {
 
 .panel li {
   margin: 6px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .panel ul.paths li {
@@ -1736,7 +1736,7 @@ button.crop:focus-visible {
 .shot-region-text {
   display: grid;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---- A .context page over the whole window ---- */
@@ -1764,7 +1764,7 @@ button.crop:focus-visible {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .doc-scroll,

@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Fixed
+- `/atlas`: inline code in a table cell no longer breaks mid-word and squeezes its column; it wraps at spaces, and a table too wide for the page scrolls.
+
 ## [0.25.3] - 2026-12-05
 
 ### Changed

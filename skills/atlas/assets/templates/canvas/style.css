@@ -1052,7 +1052,7 @@ input {
   border-radius: 4px;
   background: var(--surface-muted);
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .panel ul {
@@ -1069,7 +1069,7 @@ input {
 
 .panel li {
   margin: 6px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .panel ul.paths li {
@@ -1462,7 +1462,7 @@ input {
   border-radius: 4px;
   background: var(--surface-muted);
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .read-prose pre {
