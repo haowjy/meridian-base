@@ -59,9 +59,26 @@ const stripHtml = (text) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const wrapLines = (text, charW, maxW) => {
+  if (!text) return 0;
+  let lines = 1;
+  let lineW = 0;
+  for (const word of text.split(/\s+/)) {
+    const w = word.length * charW;
+    if (lineW > 0 && lineW + charW + w > maxW) {
+      lines++;
+      lineW = w;
+    } else {
+      lineW = lineW > 0 ? lineW + charW + w : w;
+    }
+  }
+  return lines;
+};
+
 /**
  * Estimates a box's rendered size from its label text when no DOM measurement is available.
- * Matches `.card` in page.css (min-width 120px, max-width 186px, 13.5px title, 11.5px sub).
+ * Calibrated to `.card` (min 120px, max 186px, 27px x-pad+border, 20px title line box, 15px sub
+ * line) and `.note-card` (max 220px, 22px x-pad+border, 16.2px line) in page.css.
  */
 export function estimateNodeSize(node) {
   const [rawName, ...rawRole] = String(node.label ?? "")
@@ -70,19 +87,21 @@ export function estimateNodeSize(node) {
   const name = stripHtml(rawName);
   const role = stripHtml(rawRole.join(" "));
   if (node.kind === "note") {
-    const w = Math.min(200, name.length * 6.4);
-    const lines = Math.max(1, Math.ceil((name.length * 6.4) / 200));
-    return { width: Math.ceil(w + 28), height: Math.max(48, 22 + 16 * lines) };
+    const innerMax = 198;
+    const w = Math.min(innerMax, name.length * 6.2);
+    const lines = Math.max(1, wrapLines(name, 6.2, innerMax));
+    return { width: Math.ceil(w + 22), height: Math.max(48, Math.ceil(16 + 16.2 * lines)) };
   }
-  const innerMax = 159;
-  const contentWidth = Math.min(innerMax, Math.max(name.length * 7.6, role.length * 6));
-  const width = Math.ceil(Math.max(120, Math.min(186, contentWidth + 27)));
-  const innerWidth = Math.max(1, width - 27);
-  const nameLines = Math.max(1, Math.ceil((name.length * 7.6) / innerWidth));
-  const roleLines = role ? Math.max(1, Math.ceil((role.length * 6) / innerWidth)) : 0;
+  const padX = 27;
+  const innerMax = 186 - padX;
+  const contentWidth = Math.min(innerMax, Math.max(name.length * 7.3, role.length * 6.2));
+  const width = Math.ceil(Math.max(120, Math.min(186, contentWidth + padX)));
+  const innerWidth = Math.max(1, width - padX);
+  const nameLines = Math.max(1, wrapLines(name, 7.3, innerWidth));
+  const roleLines = role ? wrapLines(role, 6.2, innerWidth) : 0;
   return {
     width,
-    height: Math.ceil(20 + nameLines * 17 + (roleLines ? 3 + roleLines * 15 : 0)),
+    height: Math.ceil(20 + nameLines * 20 + (roleLines ? 3 + roleLines * 15 : 0)),
   };
 }
 
