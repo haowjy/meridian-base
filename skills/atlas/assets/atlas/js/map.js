@@ -494,6 +494,7 @@ function Flow({
   const measured = RF.useNodesInitialized();
   // Laid out once on mount and per Reset; drags and resizes never re-run layout.
   const [placement, setPlacement] = useState({ laid: -1, reset: 0 });
+  const [layoutError, setLayoutError] = useState(null);
   const laidOut = placement.laid === placement.reset;
   const areaNow = useRef(area);
   areaNow.current = area;
@@ -501,6 +502,7 @@ function Flow({
   useEffect(() => {
     if (!measured || laidOut) return;
     let cancelled = false;
+    setLayoutError(null);
     const sizes = new Map(flow.getNodes().map((n) => [n.id, n.measured]));
     const authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }]));
     const saved = savedLayout(layoutKey);
@@ -516,27 +518,33 @@ function Flow({
       sizes,
       labelSize,
       authored,
-    }).then(({ positions, frames: layoutFrames }) => {
-      if (cancelled) return;
-      setNodes((current) =>
-        current.map((n) => {
-          if (n.type === "frame") {
-            const frame = layoutFrames.get(n.data.id);
+    })
+      .then(({ positions, frames: layoutFrames }) => {
+        if (cancelled) return;
+        setNodes((current) =>
+          current.map((n) => {
+            if (n.type === "frame") {
+              const frame = layoutFrames.get(n.data.id);
+              return {
+                ...n,
+                position: frame ? { x: frame.x, y: frame.y } : n.position,
+                style: frame ? { width: frame.w, height: frame.h } : {},
+              };
+            }
             return {
               ...n,
-              position: frame ? { x: frame.x, y: frame.y } : n.position,
-              style: frame ? { width: frame.w, height: frame.h } : {},
+              position: useSaved ? saved[n.id] : positions.get(n.id),
+              style: {},
             };
-          }
-          return {
-            ...n,
-            position: useSaved ? saved[n.id] : positions.get(n.id),
-            style: {},
-          };
-        }),
-      );
-      setPlacement((p) => ({ ...p, laid: p.reset }));
-    });
+          }),
+        );
+        setPlacement((p) => ({ ...p, laid: p.reset }));
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Atlas layout failed:", error);
+        setLayoutError(error?.message || "Could not lay out this diagram.");
+      });
     return () => {
       cancelled = true;
     };
@@ -721,6 +729,7 @@ function Flow({
 
   const reset = () => {
     saveLayout(layoutKey, null);
+    setLayoutError(null);
     setPlacement((p) => ({ ...p, reset: p.reset + 1 }));
   };
 
@@ -756,6 +765,7 @@ function Flow({
         "aria-label": `${page.title} diagram`,
       },
       h(RF.Background, { variant: RF.BackgroundVariant.Dots, gap: 20, size: 1 }),
+      layoutError && h("div", { className: "diagram-error", role: "alert" }, layoutError),
       h(
         RF.Panel,
         { position: "bottom-right", className: "diagram-zoom" },
