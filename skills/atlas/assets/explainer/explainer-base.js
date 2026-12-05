@@ -93,13 +93,15 @@
     );
   }
 
+  const wideArea = (node) => node.closest(".doc-stage") ?? document.documentElement;
+
   // A map frame spans up to maxWidth px, centered in the area beside any navigation
   // (the window in doc), so a map isn't confined to the text column; data-width="text"
   // keeps it in the column.
   function sizeWideMaps(root = document, { maxWidth = WIDE_MAP } = {}) {
     if (!root) return;
     for (const frame of root.querySelectorAll('.map-frame:not([data-width="text"])')) {
-      const area = frame.closest(".doc-stage") ?? document.documentElement;
+      const area = wideArea(frame);
       const areaLeft = area === document.documentElement ? 0 : area.getBoundingClientRect().left;
       const col = (frame.closest(".prose") ?? frame.parentElement).getBoundingClientRect();
       const gutter = area.clientWidth < 720 ? 16 : 32;
@@ -112,6 +114,12 @@
         wide ? `${areaLeft + (area.clientWidth - width) / 2 - col.left}px` : "",
       );
     }
+  }
+
+  // Collapsing the sidebar resizes the area beside it but not the window, so watch the area.
+  function watchWideMaps(root) {
+    if (!root) return;
+    new ResizeObserver(() => sizeWideMaps(root)).observe(wideArea(root));
   }
 
   function mountMapFrame(frame, mapPages, options = {}) {
@@ -149,6 +157,7 @@
     isMac,
     isEditableTarget,
     sizeWideMaps,
+    watchWideMaps,
     mountMapFrame,
     mountMapFrames,
   };

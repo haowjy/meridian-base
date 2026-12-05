@@ -1,10 +1,10 @@
 /* Single-Document Markdown Reader glue.
  * Shared runtimes loaded before this file:
  *   assets/atlas-map.js       (AtlasMap)  — parseMapScripts, mountMaps
- *   assets/explainer-base.js  (AtlasBase) — initTheme, sizeWideMaps, mountMapFrames
+ *   assets/explainer-base.js  (AtlasBase) — initTheme, watchWideMaps, mountMapFrames
  *   assets/explainer-docs.js  (AtlasDocs) — parseMarkdown, enhanceProse, createToc */
 (() => {
-  const { initTheme, sizeWideMaps, mountMapFrames } = globalThis.AtlasBase;
+  const { initTheme, watchWideMaps, mountMapFrames } = globalThis.AtlasBase;
   const { parseMarkdown, enhanceProse, createToc } = globalThis.AtlasDocs;
 
   const topbarTitle = document.getElementById("topbarTitle");
@@ -22,7 +22,7 @@
 
   window.addEventListener("scroll", updateScrollProgress, { passive: true });
   window.addEventListener("resize", updateScrollProgress, { passive: true });
-  window.addEventListener("resize", () => sizeWideMaps(docContent), { passive: true });
+  watchWideMaps(docContent);
 
   const toc = createToc({
     rail: document.getElementById("tocRail"),

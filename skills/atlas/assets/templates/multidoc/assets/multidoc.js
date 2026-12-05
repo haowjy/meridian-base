@@ -1,11 +1,11 @@
 /* Multi-Document Handbook glue: grouped doc tree, doc switching, Prev/Next pager, and doc search.
  * Shared runtimes loaded before this file:
  *   assets/atlas-map.js       (AtlasMap)   — parseMapScripts, mountMaps
- *   assets/explainer-base.js  (AtlasBase)  — initTheme, setHash, slugify, sizeWideMaps, mountMapFrames
+ *   assets/explainer-base.js  (AtlasBase)  — initTheme, setHash, slugify, watchWideMaps, mountMapFrames
  *   assets/explainer-docs.js  (AtlasDocs)  — parseMarkdown, stripMarkdown, enhanceProse, createToc
  *   assets/explainer-shell.js (AtlasShell) — createSidebar, createPalette, bindShellShortcuts */
 (() => {
-  const { initTheme, setHash, slugify, sizeWideMaps, mountMapFrames } = globalThis.AtlasBase;
+  const { initTheme, setHash, slugify, watchWideMaps, mountMapFrames } = globalThis.AtlasBase;
   const { parseMarkdown, stripMarkdown, enhanceProse, createToc } = globalThis.AtlasDocs;
   const { createSidebar, createPalette, bindShellShortcuts } = globalThis.AtlasShell;
 
@@ -59,7 +59,7 @@
     ? globalThis.AtlasMap.parseMapScripts()
     : new Map();
 
-  window.addEventListener("resize", () => sizeWideMaps(docContent), { passive: true });
+  watchWideMaps(docContent);
 
   // ---- Build full-text search index (docs + headings) ----
 

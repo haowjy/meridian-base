@@ -257,7 +257,6 @@ input {
 .map-frame .map-workspace {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
   height: clamp(380px, 52vh, 520px);
   min-height: 0;
   font-size: 13px;
@@ -266,13 +265,11 @@ input {
 
 .map-frame.is-wide .map-workspace {
   height: clamp(440px, 66vh, 680px);
-  grid-template-columns: minmax(0, 1fr) 300px;
 }
 
 .map-frame.is-fullscreen .map-workspace {
   flex: 1;
   height: auto;
-  grid-template-columns: minmax(0, 1fr) 340px;
 }
 
 @media (max-width: 720px) {

@@ -95,7 +95,10 @@ rebuild the classic-script map bundle if the engine changed, then refresh the
 explainer's vendored files without replacing its HTML, styles, data, or media.
 `--refresh-assets` copies only the optional shared modules (`marked.min.js`,
 `explainer-base.*`, `explainer-docs.*`, `explainer-shell.*`, `explainer-media.*`)
-that the page's `index.html` references or already has in `assets/`.
+that the page's `index.html` references or already has in `assets/`. It also
+copies `atlas-map.css`, the map's styles. A page scaffolded before v0.25.6 doesn't
+link that file yet: add `<link rel="stylesheet" href="assets/atlas-map.css" />` to
+its `<head>` before `style.css`, or its dotted arrows draw solid.
 
 ```sh
 node <skill-dir>/scripts/bundle-map.mjs
