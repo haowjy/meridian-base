@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/atlas` docs: `SKILL.md` says both outputs are copies and how to keep each current after the skill updates; the walkthrough's refresh section speaks to an explainer's author, not the skill's maintainer.
+
 ## [0.25.7] - 2026-12-05
 
 ### Fixed
