@@ -45,7 +45,7 @@ that box, with a breadcrumb. Besides level pages the directory may hold:
 
 A level page may begin with `- View: <kind>` before its Mermaid block. The viewer shows the value beside the page title; it is descriptive only and may be any non-empty value.
 
-A level page is a `flowchart` (`flowchart LR|RL|TD|TB|BT`; automatic layout honors the header's direction). Keep a page under ~12 boxes: when a diagram grows past that, move part of it to a child page that a box `Opens` instead of drawing one huge diagram. Each box is
+A level page is a `flowchart` (`flowchart LR|RL|TD|TB|BT`; automatic layout honors the header's direction). When a diagram gets hard to follow (often somewhere past a dozen boxes, sooner with many arrows), move part of it to a child page that a box `Opens` instead of drawing one huge diagram. Each box is
 `id["name<br/><small>role</small>"]:::kind` with a `## id` section giving a one-line sub, `Kind`, `Paths`
 (backticked repo paths), `Docs`, `Machines`, `Opens`, `Breaks`, `Drift`, `See`, `Keys` (the credentials the box
 holds: env vars, secrets, tokens, as free text) or `Shot` (`- Shot: <shot>` or `- Shot: <shot>/<region>`, a
@@ -141,7 +141,7 @@ It needs the project to be a git repository: it lists files with `git ls-files`.
 
 Grammar (a Mermaid line the format doesn't allow, a box without its section, numbered arrows out of order,
 a note linked to nothing); authored `%% at` positions that overlap boxes or leave an arrow unroutable;
-a warning (non-fatal) when a page has more than 12 boxes; every path, link and `#id` resolving; every `coverage` directory under some box;
+every path, link and `#id` resolving; every `coverage` directory under some box;
 every service with its page; every journey step's map link and flow reached; flow participants being box ids;
 state machine pages indexed and on a box; dependency rows matching the breaks computed from value imports
 (a break with no row, a row with no break, a wrong example file), and file-rule rows matching each file's
