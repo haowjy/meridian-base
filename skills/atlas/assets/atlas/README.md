@@ -36,30 +36,58 @@ node tools/atlas/serve.mjs tools/atlas/example/atlas.config.mjs   # http://local
 `- [Label](page.md)`; the first is the home page. Any level page a box's `Opens` names is a child, drilled into from
 that box, with a breadcrumb. Besides level pages the directory may hold:
 
-- `journeys/index.md` and one page per journey (`nav.journeys`), `flows/index.md` and one sequence diagram per
-  flow, each linked from a journey step's `Map` line;
+- `journeys/index.md` and one page per journey (`nav.journeys`; a step is a `##` heading with `Does:`, `Sees:`,
+  `- Map:` and `- Shot:` lines, as in `example/architecture/journeys/`), `flows/index.md` and one sequence
+  diagram per flow, each linked from a journey step's `Map` line;
 - `dependencies.md` (`nav.dependencies`): the rules, and a table `| from | to | rule | example file |` of
   the places the code breaks them, one row per break; with a file rule, a second table
   `| file | imports |`, one row per importing file and module (the rule is named in the section heading;
-  with several file rules a third column `rule` says which).
+  with several file rules a third column `rule` says which). `example/architecture/dependencies.md` shows both.
 
 A level page may begin with `- View: <kind>` before its Mermaid block. The viewer shows the value beside the page title; it is descriptive only and may be any non-empty value.
 
-A level page is a `flowchart` (`flowchart LR|RL|TD|TB|BT`; automatic layout honors the header's direction). When a diagram gets hard to follow (often somewhere past a dozen boxes, sooner with many arrows), move part of it to a child page that a box `Opens` instead of drawing one huge diagram. Each box is
-`id["name<br/><small>role</small>"]:::kind` with a `## id` section giving a one-line sub, `Kind`, `Paths`
-(backticked repo paths), `Docs`, `Machines`, `Opens`, `Breaks`, `Drift`, `See`, `Keys` (the credentials the box
-holds: env vars, secrets, tokens, as free text) or `Shot` (`- Shot: <shot>` or `- Shot: <shot>/<region>`, a
-screenshot from the config's `screens` manifest, cropped to the region when one is named) items. Kinds: `person`,
-`client`, `service`, `store`, `external`, `files`, `domain`, `feature`, `module`, `package`, `context`,
-`group`, `note`. Arrows are `a -->|"1. sends it"| b` (`<-->` for both ways); numbered ones are the main path. A dotted arrow,
-`a -.->|"is handed the store"| b`, is a dependency handed in (a port, a callback), drawn dashed in the Map. With
-`arrows.imports`, a solid arrow between two code boxes (`domain`, `feature`, `module`, `package`) needs an import
-behind it: a value import, not a type-only one. A dependency with no value import behind it is drawn dotted:
-a port or callback handed in, or a relation through types alone (`a -.->|"takes the Row type of"| b`); the
-label says which. The check lists the rest.
+A level page is a `flowchart` (`flowchart LR|RL|TD|TB|BT`; layout follows the header's direction). When a
+diagram gets hard to follow (often somewhere past a dozen boxes, sooner with many arrows), move part of it to
+a child page that a box `Opens` instead of drawing one huge diagram. Each box is
+`id["name<br/><small>role</small>"]:::kind`, with a `## id` section after the diagram:
 
-A level may frame boxes that belong together with a labeled Mermaid subgraph. In the viewer it is a **frame**, not a box. Use the exact form
-`subgraph id["Label"]`, put existing box declarations inside it, and close it with `end`:
+```markdown
+## api
+
+The only service. Its routes take a request and its store keeps what they are given.
+
+- Kind: service
+- Paths: `services/api`
+- Keys: `API_TOKEN` (signs a post's id)
+- Opens: [api](api.md)
+```
+
+The first paragraph is the one-line sub the details panel shows; prose after the items is depth. Items, one
+per line, several values separated by commas:
+
+| item | holds |
+|---|---|
+| `Kind` | required; must equal the box's `:::kind` |
+| `Paths` | backticked repo paths the box stands for |
+| `Opens` | a link to the child page this box drills into; that page becomes its child in the tree |
+| `See` | a link to a page or box elsewhere, without making it a child (required on a `context` box) |
+| `Docs`, `Machines` | links to docs and state machine pages about the box |
+| `Breaks`, `Drift` | free text: a dependency rule it breaks, a place docs and code disagree |
+| `Keys` | free text: the credentials it holds (env vars, secrets, tokens) |
+| `Shot` | `<shot>` or `<shot>/<region>` from the config's `screens` manifest |
+
+Kinds: `person`, `client`, `service`, `store`, `external`, `files`, `domain`, `feature`, `module`, `package`,
+`context`, `group`, `note`. A `note` box takes no section; join it to one box with `note -.- box`.
+Arrows are `a -->|"1. sends it"| b` (`<-->` for both ways); numbered ones are the
+main path. A dotted arrow, `a -.->|"is handed the store"| b`, is a dependency handed in (a port, a callback),
+drawn dashed in the Map. With `arrows.imports`, a solid arrow between two code boxes (`domain`, `feature`,
+`module`, `package`) needs a value import behind it, not a type-only one; draw a dependency through types
+alone dotted too (`a -.->|"takes the Row type of"| b`), with the label saying which. `check.mjs` names each
+solid arrow that has no import.
+
+A level may frame boxes that belong together with a labeled Mermaid subgraph. In the viewer it is a **frame**, not a box. Declare each
+member box inside `subgraph id["Label"]` … `end` (not again outside it); arrows may stay outside. Frames
+don't nest:
 
 ```mermaid
 subgraph records["Recorded things"]
@@ -70,15 +98,13 @@ end
 
 Frames are structural boundaries, not boxes: they need no `##` section and cannot be the endpoint of an arrow.
 The parser and check reject an unreadable or unclosed subgraph, an empty frame, duplicate ids, and a frame
-member that is not a box. The ELK automatic layout keeps a frame's members together as a compound container,
-leaves unrelated boxes outside, and preserves the page's flowchart direction.
-The frame follows its members when they are dragged or restored from saved positions. Keep frames for a
-real boundary or collection of parts; do not add them just to decorate a diagram.
+member that is not a box. Layout keeps a frame's members together and unrelated boxes outside, and the frame follows its members
+when they move. Keep frames for a real boundary or collection of parts, not decoration.
 
-**Box positions.** ELK layered places a page's boxes automatically (honoring `flowchart LR|RL|TD|TB|BT`,
-keeping frames together, and prioritizing numbered arrows); where a page needs hand-tuned placement or
-stable positions, it may carry its own. Inside the Mermaid block, after the diagram, one
-`%% at <box id> <x> <y>` line per box (Mermaid reads `%%` as a comment, so Read view and GitHub ignore them):
+**Box positions.** ELK places a page's boxes automatically, following the `flowchart` direction, keeping
+frames together and keeping numbered arrows straight. A page that needs a hand arrangement carries its own
+positions: one `%% at <box id> <x> <y>` line per box inside the Mermaid block, after the diagram (Mermaid
+reads `%%` as a comment, so Read view and GitHub ignore them):
 
 ```mermaid
   %% at writer 0 0
@@ -86,17 +112,16 @@ stable positions, it may carry its own. Inside the Mermaid block, after the diag
   %% at db 660 0
 ```
 
-`x` and `y` are whole numbers, the box's top-left corner in layout units (pixels at zoom 1, independent of
-window size). A typical box is about 190 wide and 60 to 80 high, so 330 across and 130 down leaves room for
-a label. Frames still follow their members. A box without a line is placed by ELK around the placed ones;
-a line for an id that is not a box on the page, a repeated id, a malformed line, overlapping boxes, or an
-arrow the router can't route cleanly fails the check with the page and box ids to adjust. To save positions
-from the viewer, drag the boxes, open the Legend, and press "Save layout" (writes the `%% at` lines into
-the page file through the dev server; over `file://` in standalone explainers, the button copies the lines
-to the clipboard). From the command line, `node tools/atlas/layout.mjs <config> [page...] [--write] [--only-missing]`
-runs the same ELK layout and prints or writes `%% at` lines. A reader's own drags (kept in their browser)
-win over the page's positions; Reset layout clears them and returns to the page's saved positions if it has
-them, else ELK.
+`x` and `y` are whole numbers: the box's top-left corner in pixels at zoom 1. A box is about 190 wide and 60
+to 80 high, so steps of 330 across and 130 down leave room for a label. A box without a line is placed by
+ELK around the placed ones. The check fails a line naming no box on the page, a repeated id, a malformed
+line, overlapping boxes and an arrow the router can't route, naming the page and box ids to move.
+
+Three ways to write them: drag boxes in the viewer and press "Save layout" in the legend (it writes the
+lines into the page through the dev server); run
+`node tools/atlas/layout.mjs <config> [page...] [--write] [--only-missing]` for ELK's positions as a
+starting point; or edit the numbers by hand and rerun the check. A reader's own drags stay in their
+browser and win over the page's positions until they press Reset layout.
 
 A journey step's `Shot` item fills the step card with the screenshot.
 
@@ -132,8 +157,9 @@ disk on each request), and `repo/<path>`: any file git tracks, as text
 uncommitted edits show; untracked files are refused except new unignored ones under `pagesDir`. Ignored
 files (`.env`, `node_modules`), anything with `..` in it, and binary files are refused. `index.html` is sent
 with a Content-Security-Policy (scripts only from the server and the pinned CDN), so a script inside a
-rendered Markdown file does not run; `serve.mjs` also answers only to `localhost` and `127.0.0.1` on its port. `pnpm dev:funnel`-style tunnels that
-publish the dev server also publish what it serves; on a private repository whose dev server serves nothing else, set `serveSource: false`.
+rendered Markdown file does not run; `serve.mjs` also answers only to `localhost` and `127.0.0.1` on its port. A tunnel that publishes the dev
+server publishes what it serves too; on a private repository whose dev server serves nothing else, set
+`serveSource: false`.
 
 ## What the check catches
 

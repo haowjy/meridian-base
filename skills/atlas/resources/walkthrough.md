@@ -31,7 +31,7 @@ when you intend to replace the starter files, including edits to them.
 A `<script type="text/atlas-map" data-id="...">` block defines one React Flow
 map. Use the [Markdown Atlas format](../assets/atlas/README.md#the-pages):
 one fenced Mermaid flowchart, a `:::kind` on each box, quoted arrow labels, and
-`## <box-id>` sections for inspector notes. In an explainer, `- Opens:` names
+`## <box-id>` sections for what the details panel shows. In an explainer, `- Opens:` names
 another block's `data-id`, not a Markdown file. Keep the starter's map mount
 and its map ID in sync. A child map only needs a script block, not a second
 mount.

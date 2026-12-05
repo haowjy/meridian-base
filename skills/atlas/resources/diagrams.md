@@ -25,6 +25,5 @@ provide a textual account of the essential relationships.
 
 Validate the Mermaid source as Markdown or `.mmd` (`/md-validation`); passing
 the containing HTML file to that checker can skip its diagrams. Then inspect
-labels, connection endpoints,
-clipping, and readability at the delivered size. Syntax validation cannot
-catch an incorrect or misleading relationship.
+labels, connection endpoints, clipping, and readability at the delivered size.
+Syntax validation can't catch a wrong or misleading relationship.
