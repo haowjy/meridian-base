@@ -331,7 +331,7 @@ function Arrow({ data, markerEnd, markerStart }) {
 
 const edgeTypes = { arrow: Arrow };
 
-/** The arrowheads every edge refers to by id, coloured from tokens by CSS. */
+/** The arrowheads every edge refers to by id, colored from tokens by CSS. */
 function Markers({ prefix }) {
   const arrow = (className) =>
     h(

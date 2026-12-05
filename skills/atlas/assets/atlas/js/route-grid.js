@@ -21,7 +21,7 @@ const CROSS = 14;
 const CROSS_STEP = 34;
 const CROSS_FRAME = 40;
 const ADJACENT = 5;
-const OFF_CENTRE = 0.3;
+const OFF_CENTER = 0.3;
 const LANES_BEYOND = 14;
 const MAX_NODES = 150000;
 
@@ -180,7 +180,7 @@ export function createGrid({ boxes, titles, outlines, frames }) {
       const across = side === 0 || side === 2;
       const lo = across ? box.x : box.y;
       const hi = across ? box.x + box.w : box.y + box.h;
-      const centre = (lo + hi) / 2;
+      const center = (lo + hi) / 2;
       const edge = [box.y, box.x + box.w, box.y + box.h, box.x][side];
       const first = across ? Math.ceil(ci(lo + PORT_MARGIN)) : Math.ceil(cj(lo + PORT_MARGIN));
       const last = across ? Math.floor(ci(hi - PORT_MARGIN)) : Math.floor(cj(hi - PORT_MARGIN));
@@ -206,7 +206,7 @@ export function createGrid({ boxes, titles, outlines, frames }) {
         const stub = Math.abs(px(i) - point.x) + Math.abs(py(j) - point.y);
         out.push({
           state: n * 4 + dir,
-          g: stub + Math.abs(along - centre) * OFF_CENTRE,
+          g: stub + Math.abs(along - center) * OFF_CENTER,
           x: point.x,
           y: point.y,
           side,

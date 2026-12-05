@@ -7,7 +7,7 @@
  *      runs along an end box except straight out of its side;
  *   3. an arrow leaves and enters its boxes squarely on a side, clear of the corners, and no two arrows
  *      run parallel and overlapping closer than MIN_APART;
- *   4. a label sits centred on a straight run of its own arrow, inside the run, and touches no box, frame title
+ *   4. a label sits centered on a straight run of its own arrow, inside the run, and touches no box, frame title
  *      or border, other label, or any arrow's route but its own run.
  * Run: `bun test` in this engine directory, or `ATLAS_CONFIG=<project config> bun test tools/atlas` from a project root.
  */
@@ -181,7 +181,7 @@ function assertRoutes(input, routed, where) {
         rect.y + rect.h <= s1 - LABEL_MARGIN + EPS
       );
     });
-    assert.ok(host >= 0, `${name}: not centred on a run of its arrow`);
+    assert.ok(host >= 0, `${name}: not centered on a run of its arrow`);
     for (const box of boxes) assert.ok(!rectsOverlap(rect, box), `${name}: covers box ${box.id}`);
     for (const t of titles) assert.ok(!rectsOverlap(rect, t), `${name}: covers a frame title`);
     for (const o of outlines)

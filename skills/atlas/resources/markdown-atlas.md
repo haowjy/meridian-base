@@ -18,7 +18,7 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
   unreadable. What doesn't fit goes in a box's section or a child page.
 - **A name and a one-line role on every box**, in the reader's words, so the
   diagram reads without the panel.
-- **A labelled Mermaid `subgraph` is a frame around a real boundary or
+- **A labeled Mermaid `subgraph` is a frame around a real boundary or
   collection of boxes:** write `subgraph id["Label"]`, put the existing boxes
   inside, and close with `end`. The viewer lays its members out as a block,
   keeps unrelated boxes outside, and follows the members when they move. A frame

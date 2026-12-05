@@ -876,9 +876,9 @@ if (config.arrows?.imports) {
   }
 }
 
-// ---- Colours ----
+// ---- Colors ----
 
-// Only the token files hold a colour; the page sheet paints with --map-* roles, each of which the
+// Only the token files hold a color; the page sheet paints with --map-* roles, each of which the
 // config maps to a token, or mixes from such roles itself.
 const source = tokenSource(config, repo);
 const tokens = readTokens(source.root, source.tokens);
@@ -889,7 +889,7 @@ for (const block of tokens.missing) fail("tokens", `${block}: no such block.`);
   const mapped = source.tokens.roles ?? {};
   const used = new Set();
   const raw = css.match(/#[0-9a-fA-F]{3,8}\b|\b(?:oklch|oklab|rgba?|hsla?|hwb|lab|lch)\(/g);
-  if (raw) fail("styles/page.css", `holds a raw colour (${raw[0]}): use a --map-* role.`);
+  if (raw) fail("styles/page.css", `holds a raw color (${raw[0]}): use a --map-* role.`);
   for (const match of css.matchAll(/var\(\s*--([\w-]+)\s*(,)?/g)) {
     const [, name, fallback] = match;
     if (own.has(name) || fallback) continue;

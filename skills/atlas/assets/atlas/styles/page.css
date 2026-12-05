@@ -1,7 +1,7 @@
 /*
- * The viewers' layout and the diagram's look. Colours come only from the --map-* roles: the
+ * The viewers' layout and the diagram's look. Colors come only from the --map-* roles: the
  * config maps each role to a token of the project (served as tokens.css), and the few built here
- * are mixed from those. check.mjs fails on a raw colour, a role the config doesn't map, or a
+ * are mixed from those. check.mjs fails on a raw color, a role the config doesn't map, or a
  * variable nothing defines.
  */
 

@@ -495,7 +495,7 @@ const DEFAULT_DARK = { attribute: "data-theme", value: "dark" };
   },
   "./frames.js"(__exports, __require) {
 /*
- * The geometry of frames (labelled outlines around boxes): how far a frame stands off its members,
+ * The geometry of frames (labeled outlines around boxes): how far a frame stands off its members,
  * where its label sits, and the shape a frame has for the boxes where they are now. A frame is derived
  * from its members whenever the map is drawn, never saved. No DOM.
  */
@@ -959,7 +959,7 @@ function withAuthored(auto, level, authored) {
       );
     });
   };
-  const neighbours = (id) => {
+  const neighbors = (id) => {
     const linked = [...level.edges, ...(level.noteLinks ?? [])].flatMap((e) =>
       e.from === id ? [e.to] : e.to === id ? [e.from] : [],
     );
@@ -971,7 +971,7 @@ function withAuthored(auto, level, authored) {
     const { width: w, height: h } = sizes.get(node.id);
     const wanted = auto.positions.get(node.id);
     let spot = valid(node.id, { ...wanted, w, h }) ? wanted : null;
-    const anchors = neighbours(node.id).map((other) => rectOf(other, positions.get(other)));
+    const anchors = neighbors(node.id).map((other) => rectOf(other, positions.get(other)));
     if (!anchors.length && positions.size)
       anchors.push(...[...positions].map(([other, p]) => rectOf(other, p)));
     for (const anchor of anchors) {
@@ -1126,7 +1126,7 @@ const CROSS = 14;
 const CROSS_STEP = 34;
 const CROSS_FRAME = 40;
 const ADJACENT = 5;
-const OFF_CENTRE = 0.3;
+const OFF_CENTER = 0.3;
 const LANES_BEYOND = 14;
 const MAX_NODES = 150000;
 
@@ -1285,7 +1285,7 @@ function createGrid({ boxes, titles, outlines, frames }) {
       const across = side === 0 || side === 2;
       const lo = across ? box.x : box.y;
       const hi = across ? box.x + box.w : box.y + box.h;
-      const centre = (lo + hi) / 2;
+      const center = (lo + hi) / 2;
       const edge = [box.y, box.x + box.w, box.y + box.h, box.x][side];
       const first = across ? Math.ceil(ci(lo + PORT_MARGIN)) : Math.ceil(cj(lo + PORT_MARGIN));
       const last = across ? Math.floor(ci(hi - PORT_MARGIN)) : Math.floor(cj(hi - PORT_MARGIN));
@@ -1311,7 +1311,7 @@ function createGrid({ boxes, titles, outlines, frames }) {
         const stub = Math.abs(px(i) - point.x) + Math.abs(py(j) - point.y);
         out.push({
           state: n * 4 + dir,
-          g: stub + Math.abs(along - centre) * OFF_CENTRE,
+          g: stub + Math.abs(along - center) * OFF_CENTER,
           x: point.x,
           y: point.y,
           side,
@@ -1674,7 +1674,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   }
 
   /** A route through a straight run of its own for the label: tries the runs nearest the direct way. */
-  function viaRun(starts, goals, size, centres) {
+  function viaRun(starts, goals, size, centers) {
     const { x0, y0, x1, y1 } = grid.bounds;
     const stride = Math.max(
       2,
@@ -1686,7 +1686,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       const lanes = Math.ceil((along / 2 + LABEL_MARGIN) / pitch);
       for (let y = y0; y <= y1; y += stride * pitch)
         for (let x = x0; x <= x1; x += stride * pitch) {
-          const detour = centres.reduce((sum, c) => sum + Math.abs(c.x - x) + Math.abs(c.y - y), 0);
+          const detour = centers.reduce((sum, c) => sum + Math.abs(c.x - x) + Math.abs(c.y - y), 0);
           candidates.push({ x, y, flat, lanes, detour: detour + (flat ? 0 : 20) });
         }
     }
@@ -1707,7 +1707,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       if (!labelFree(rect, [], -1)) continue;
       const forward = c.flat ? R : D;
       const order =
-        centres[0] && (c.flat ? centres[0].x > c.x : centres[0].y > c.y) ? [1, -1] : [-1, 1];
+        centers[0] && (c.flat ? centers[0].x > c.x : centers[0].y > c.y) ? [1, -1] : [-1, 1];
       for (const way of order) {
         const dir = way === -1 ? forward : forward ^ 2;
         const [first, last] = way === -1 ? [run[0], run.at(-1)] : [run.at(-1), run[0]];
@@ -1744,7 +1744,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   }
 
   const results = new Array(arrows.length);
-  const centreOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const centerOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
   for (const index of order) {
     const arrow = arrows[index];
@@ -1769,8 +1769,8 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       if (size) {
         rect = placeLabel(points, size);
         if (!rect) {
-          const centres = [centreOf(A), centreOf(B)];
-          const via = viaRun(starts, goals, size, centres);
+          const centers = [centerOf(A), centerOf(B)];
+          const via = viaRun(starts, goals, size, centers);
           if (via) {
             found = via;
             rect = via.rect;
@@ -1785,12 +1785,12 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     }
     grid.end();
     if (!found) {
-      const [p, q] = [centreOf(A), centreOf(B)];
+      const [p, q] = [centerOf(A), centerOf(B)];
       const horizontal = Math.abs(p.x - q.x) > Math.abs(p.y - q.y);
       const pt = (b, o) =>
         horizontal
-          ? { x: o.x > centreOf(b).x ? b.x + b.w : b.x, y: centreOf(b).y }
-          : { x: centreOf(b).x, y: o.y > centreOf(b).y ? b.y + b.h : b.y };
+          ? { x: o.x > centerOf(b).x ? b.x + b.w : b.x, y: centerOf(b).y }
+          : { x: centerOf(b).x, y: o.y > centerOf(b).y ? b.y + b.h : b.y };
       results[index] = { points: [pt(A, q), pt(B, p)], label: null, exact: false };
       continue;
     }
@@ -1823,12 +1823,12 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
 
 /** The order arrows are routed in: the numbered path first, then the shortest first. */
 function priority({ boxes, arrows }) {
-  const centre = (id) => ({
+  const center = (id) => ({
     x: boxes.get(id).x + boxes.get(id).w / 2,
     y: boxes.get(id).y + boxes.get(id).h / 2,
   });
   const span = (e) => {
-    const [p, q] = [centre(e.from), centre(e.to)];
+    const [p, q] = [center(e.from), center(e.to)];
     return Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
   };
   return arrows
@@ -2241,7 +2241,7 @@ function Arrow({ data, markerEnd, markerStart }) {
 
 const edgeTypes = { arrow: Arrow };
 
-/** The arrowheads every edge refers to by id, coloured from tokens by CSS. */
+/** The arrowheads every edge refers to by id, colored from tokens by CSS. */
 function Markers({ prefix }) {
   const arrow = (className) =>
     h(

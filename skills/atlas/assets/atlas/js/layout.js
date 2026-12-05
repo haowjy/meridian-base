@@ -342,7 +342,7 @@ function withAuthored(auto, level, authored) {
       );
     });
   };
-  const neighbours = (id) => {
+  const neighbors = (id) => {
     const linked = [...level.edges, ...(level.noteLinks ?? [])].flatMap((e) =>
       e.from === id ? [e.to] : e.to === id ? [e.from] : [],
     );
@@ -354,7 +354,7 @@ function withAuthored(auto, level, authored) {
     const { width: w, height: h } = sizes.get(node.id);
     const wanted = auto.positions.get(node.id);
     let spot = valid(node.id, { ...wanted, w, h }) ? wanted : null;
-    const anchors = neighbours(node.id).map((other) => rectOf(other, positions.get(other)));
+    const anchors = neighbors(node.id).map((other) => rectOf(other, positions.get(other)));
     if (!anchors.length && positions.size)
       anchors.push(...[...positions].map(([other, p]) => rectOf(other, p)));
     for (const anchor of anchors) {

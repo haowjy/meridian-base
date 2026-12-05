@@ -1,5 +1,5 @@
 /*
- * The geometry of frames (labelled outlines around boxes): how far a frame stands off its members,
+ * The geometry of frames (labeled outlines around boxes): how far a frame stands off its members,
  * where its label sits, and the shape a frame has for the boxes where they are now. A frame is derived
  * from its members whenever the map is drawn, never saved. No DOM.
  */

@@ -153,7 +153,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   }
 
   /** A route through a straight run of its own for the label: tries the runs nearest the direct way. */
-  function viaRun(starts, goals, size, centres) {
+  function viaRun(starts, goals, size, centers) {
     const { x0, y0, x1, y1 } = grid.bounds;
     const stride = Math.max(
       2,
@@ -165,7 +165,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       const lanes = Math.ceil((along / 2 + LABEL_MARGIN) / pitch);
       for (let y = y0; y <= y1; y += stride * pitch)
         for (let x = x0; x <= x1; x += stride * pitch) {
-          const detour = centres.reduce((sum, c) => sum + Math.abs(c.x - x) + Math.abs(c.y - y), 0);
+          const detour = centers.reduce((sum, c) => sum + Math.abs(c.x - x) + Math.abs(c.y - y), 0);
           candidates.push({ x, y, flat, lanes, detour: detour + (flat ? 0 : 20) });
         }
     }
@@ -186,7 +186,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       if (!labelFree(rect, [], -1)) continue;
       const forward = c.flat ? R : D;
       const order =
-        centres[0] && (c.flat ? centres[0].x > c.x : centres[0].y > c.y) ? [1, -1] : [-1, 1];
+        centers[0] && (c.flat ? centers[0].x > c.x : centers[0].y > c.y) ? [1, -1] : [-1, 1];
       for (const way of order) {
         const dir = way === -1 ? forward : forward ^ 2;
         const [first, last] = way === -1 ? [run[0], run.at(-1)] : [run.at(-1), run[0]];
@@ -223,7 +223,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   }
 
   const results = new Array(arrows.length);
-  const centreOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const centerOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
   for (const index of order) {
     const arrow = arrows[index];
@@ -248,8 +248,8 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       if (size) {
         rect = placeLabel(points, size);
         if (!rect) {
-          const centres = [centreOf(A), centreOf(B)];
-          const via = viaRun(starts, goals, size, centres);
+          const centers = [centerOf(A), centerOf(B)];
+          const via = viaRun(starts, goals, size, centers);
           if (via) {
             found = via;
             rect = via.rect;
@@ -264,12 +264,12 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     }
     grid.end();
     if (!found) {
-      const [p, q] = [centreOf(A), centreOf(B)];
+      const [p, q] = [centerOf(A), centerOf(B)];
       const horizontal = Math.abs(p.x - q.x) > Math.abs(p.y - q.y);
       const pt = (b, o) =>
         horizontal
-          ? { x: o.x > centreOf(b).x ? b.x + b.w : b.x, y: centreOf(b).y }
-          : { x: centreOf(b).x, y: o.y > centreOf(b).y ? b.y + b.h : b.y };
+          ? { x: o.x > centerOf(b).x ? b.x + b.w : b.x, y: centerOf(b).y }
+          : { x: centerOf(b).x, y: o.y > centerOf(b).y ? b.y + b.h : b.y };
       results[index] = { points: [pt(A, q), pt(B, p)], label: null, exact: false };
       continue;
     }
@@ -302,12 +302,12 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
 
 /** The order arrows are routed in: the numbered path first, then the shortest first. */
 function priority({ boxes, arrows }) {
-  const centre = (id) => ({
+  const center = (id) => ({
     x: boxes.get(id).x + boxes.get(id).w / 2,
     y: boxes.get(id).y + boxes.get(id).h / 2,
   });
   const span = (e) => {
-    const [p, q] = [centre(e.from), centre(e.to)];
+    const [p, q] = [center(e.from), center(e.to)];
     return Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
   };
   return arrows
