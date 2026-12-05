@@ -42,24 +42,24 @@ generated from them with `uv run scripts/models_table.py`.
 <!-- models-table:start -->
 | Alias | Description |
 |---|---|
-| `argon` | Creative writing and editing long manuscripts; send the text inline, since its tool calling is unreliable. |
+| `argon` | Creative writing and editing long manuscripts. |
 | `argon-contributor` | `argon` on a free endpoint that may train on your prompts; never for manuscripts the author hasn't cleared. |
-| `astra` | The hardest cross-system decisions, and finding bugs, security issues and regressions. Slow. |
+| `astra` | Pick for problems that need proof or unusual persistence: deep debugging, regressions, exhaustive edge cases, security, and tricky shell and environment work. Expensive and slow. |
 | `composer` | Cheap coder for bounded edits, tests and implementing a settled plan. |
-| `deepseek` | Cheap coder for concrete repo changes, tool loops and bulk drafting. |
+| `deepseek` | Cheap coder for bounded repo changes, tool loops and bulk drafting. |
 | `deepseekpro` | Legacy alias for `deepseek`. |
-| `fable` | Escalation only: a second opinion when a strong model runs out of depth. Slowest and priciest. |
-| `glm` | Open-weight coder for backend, repo-scale work and 3D builds; mid-pack on frontend UI, behind Opus and Fable on design taste. |
+| `fable` | Pick only for rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use. |
+| `glm` | Open-weight coder for backend, repo-scale work and 3D builds; mid-pack on frontend UI and design taste. |
 | `grok` | Long-horizon coding and knowledge work. Slow. |
 | `haiku` | Summaries, classification, notes and light parallel subagents. |
 | `hydrogen` | Fast, cheap worker for agentic coding, UI builds and tool loops. |
 | `kimi` | Long coding and research over large inputs; good at frontend. Slow. |
-| `luna` | Cheap general worker for implementation, exploration and summaries; check its claims. |
+| `luna` | Cheap general worker for bounded implementation, exploration and summaries. |
 | `muse` | Coding and computer use on simpler and UI tasks. |
 | `muse-contributor` | `muse` on a free endpoint that may train on your prompts; use only when that's acceptable. |
-| `neon` | Google's Gemini 4 Neon: judging user-facing behavior and how an interaction feels, and frontend and UX work. Runs only in an `agy` session the user starts; Meridian never launches it. |
-| `opus` | Orchestration, conversation, writing, and judging code quality and direction. |
-| `sol` | Hard technical analysis, complex coding and long implementation. Slow. |
+| `neon` | Pick to carry out instructions exactly; for fixes, refinements, and cleanup that simplifies code (deleting duplication and dead code); for frontend and UX work and judging how an interaction feels; for user-facing writing. Fine at architecture. |
+| `opus` | Pick for most work: orchestration, implementation, review, writing and long sessions. |
+| `sol` | Pick for long implementation that needs brute strength and for hard technical analysis; reliable on server work. Slow. |
 | `sonnet` | Daily implementation, frontend polish, documents and bounded review. |
 | `terra` | Fast computer use and clear technical writing. |
 <!-- models-table:end -->
