@@ -256,7 +256,9 @@
 
   // ---- Optional embedded React Flow maps ----
 
-  const mapPages = globalThis.AtlasMap?.parseMapScripts ? globalThis.AtlasMap.parseMapScripts() : new Map();
+  const mapPages = globalThis.AtlasMap?.parseMapScripts
+    ? globalThis.AtlasMap.parseMapScripts()
+    : new Map();
 
   function mountMapFrame(frame) {
     const rootId = frame.dataset.map;

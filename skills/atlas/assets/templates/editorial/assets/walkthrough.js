@@ -37,7 +37,10 @@
       themeBtn.title = label;
     }
   }
-  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" || (!document.documentElement.hasAttribute("data-theme") && systemDark.matches));
+  applyTheme(
+    document.documentElement.getAttribute("data-theme") === "dark" ||
+      (!document.documentElement.hasAttribute("data-theme") && systemDark.matches),
+  );
   themeBtn?.addEventListener("click", () => {
     applyTheme(document.documentElement.getAttribute("data-theme") !== "dark");
   });
@@ -69,7 +72,8 @@
         const parsed = parseMapRef(ref.target);
         return parsed ? { ...parsed, label: ref.label || "" } : null;
       }
-      if (ref.group && ref.node) return { group: ref.group, node: ref.node, label: ref.label || "" };
+      if (ref.group && ref.node)
+        return { group: ref.group, node: ref.node, label: ref.label || "" };
     }
     return null;
   }
@@ -80,7 +84,10 @@
     for (const { frame, ctrl } of mapHosts) {
       if (ctrl.owns(link.group)) {
         ctrl.open(link.group, { selectBoxId: link.node });
-        frame.scrollIntoView({ behavior: reduceMotion.matches ? "instant" : "smooth", block: "center" });
+        frame.scrollIntoView({
+          behavior: reduceMotion.matches ? "instant" : "smooth",
+          block: "center",
+        });
         return;
       }
     }
@@ -94,7 +101,9 @@
     btn.className = "jump";
     const entry = mapPages.get(link.group)?.page;
     const node = entry?.mermaid?.nodes.find((n) => n.id === link.node);
-    const fallbackLabel = node ? node.label.split(/<br\s*\/?>/)[0].replace(/<[^>]+>/g, "") : link.node;
+    const fallbackLabel = node
+      ? node.label.split(/<br\s*\/?>/)[0].replace(/<[^>]+>/g, "")
+      : link.node;
     btn.textContent = `Show in map: ${link.label || fallbackLabel} →`;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -201,10 +210,12 @@
       const lit = hovered || focused || chosen;
       fig.classList.toggle("has-lit", Boolean(lit));
       if (lit) mask.setAttribute("d", maskPath(byId[lit]));
-      fig.querySelectorAll("[data-co]").forEach((el) => el.classList.toggle("is-lit", el.dataset.co === lit));
-      fig
-        .querySelectorAll(".co-badge, .co-item")
-        .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.co === chosen)));
+      fig.querySelectorAll("[data-co]").forEach((el) => {
+        el.classList.toggle("is-lit", el.dataset.co === lit);
+      });
+      fig.querySelectorAll(".co-badge, .co-item").forEach((el) => {
+        el.setAttribute("aria-pressed", String(el.dataset.co === chosen));
+      });
 
       const z = chosen ? zoomFor(byId[chosen]) : null;
       const canZoom = Boolean(z && z.s > 1.05);
@@ -314,10 +325,12 @@
     const segs = [...fig.querySelectorAll(".vid-seg")];
     const fills = segs.map((s) => s.firstElementChild);
     const chapterBtns = [...fig.querySelectorAll(".chapter")];
-    const segEnd = (i) => (i + 1 < segs.length ? Number(segs[i + 1].dataset.start) : video.duration);
+    const segEnd = (i) =>
+      i + 1 < segs.length ? Number(segs[i + 1].dataset.start) : video.duration;
 
     const layout = () => {
-      if (video.videoWidth && video.videoHeight) fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
+      if (video.videoWidth && video.videoHeight)
+        fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
       if (!Number.isFinite(video.duration)) return;
       segs.forEach((s, i) => {
         s.style.flexGrow = Math.max(0.001, segEnd(i) - Number(s.dataset.start));
@@ -340,7 +353,9 @@
       chapterBtns.forEach((b, i) => {
         if (t >= Number(b.dataset.time)) current = i;
       });
-      chapterBtns.forEach((b, i) => b.setAttribute("aria-current", String(i === current)));
+      chapterBtns.forEach((b, i) => {
+        b.setAttribute("aria-current", String(i === current));
+      });
     };
 
     video.addEventListener("loadedmetadata", () => {
@@ -350,13 +365,13 @@
     video.addEventListener("timeupdate", sync);
     video.addEventListener("seeked", sync);
 
-    chapterBtns.forEach((b) =>
+    chapterBtns.forEach((b) => {
       b.addEventListener("click", () => {
         video.currentTime = Number(b.dataset.time);
         sync();
         video.play().catch(() => {});
-      }),
-    );
+      });
+    });
 
     if (track) {
       const seekTo = (x) => {
@@ -449,7 +464,8 @@
     }
 
     stepDots.innerHTML = STEPS.map(
-      (s, i) => `<button type="button" class="step-dot" data-step="${i}" aria-label="Step ${i + 1}: ${esc(s.title)}"></button>`,
+      (s, i) =>
+        `<button type="button" class="step-dot" data-step="${i}" aria-label="Step ${i + 1}: ${esc(s.title)}"></button>`,
     ).join("");
 
     function renderStep(i) {
@@ -482,7 +498,9 @@
     function setStepMode(mode) {
       stepMode = mode;
       stepper.dataset.mode = mode;
-      modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      modeBtns.forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+      });
       if (mode === "all") renderAllSteps();
       else renderStep(stepIndex);
     }
@@ -493,7 +511,9 @@
     });
     stepPrev.addEventListener("click", () => renderStep(stepIndex - 1));
     stepNext.addEventListener("click", () => renderStep(stepIndex + 1));
-    modeBtns.forEach((b) => b.addEventListener("click", () => setStepMode(b.dataset.mode)));
+    modeBtns.forEach((b) => {
+      b.addEventListener("click", () => setStepMode(b.dataset.mode));
+    });
     stepper.addEventListener("keydown", (e) => {
       if (stepMode !== "step") return;
       if (e.key === "ArrowLeft" && stepIndex > 0) renderStep(stepIndex - 1);

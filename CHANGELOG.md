@@ -7,6 +7,10 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 ### Changed
 - `/atlas`: scaffold offline HTML explainers with `init-explainer.mjs` and six editable starters (`editorial`, `tabbed`, `canvas`, `scrolly`, `doc`, `multidoc`). The shared React Flow map engine replaces the standalone Markdown compiler and SVG renderer.
 - `/atlas`: the viewer gets a collapsible level tree, breadcrumb top bar, `⌘K` search across levels, a `Read | Map` toggle, full screen and icon map controls.
+- `/atlas`: tests run with `bun test`; the engine and starters follow Biome (`biome.json`, the same formatting and rules as meridian-flow). `routes.test.mjs` checks a project atlas only when `ATLAS_CONFIG` names one.
+
+### Fixed
+- `/atlas` starters: map labels showed a literal `&amp;`.
 
 ## [0.25.2] - 2026-12-04
 

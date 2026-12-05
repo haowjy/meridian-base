@@ -30,7 +30,8 @@
   --radius-sm: 6px;
   --topbar-h: 44px;
   --rail-w: 240px;
-  --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Map roles used by atlas-map.js */
@@ -216,7 +217,9 @@ input {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 220px;
-  transition: color 120ms ease, background 120ms ease;
+  transition:
+    color 120ms ease,
+    background 120ms ease;
 }
 
 .topbar-crumbs button:hover {
@@ -254,7 +257,10 @@ input {
   color: var(--muted);
   cursor: pointer;
   flex: none;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .icon-btn:hover {
@@ -271,9 +277,15 @@ input {
   height: 16px;
 }
 
-.icon-btn .icon-sun { display: none; }
-[data-theme="dark"] .icon-btn .icon-moon { display: none; }
-[data-theme="dark"] .icon-btn .icon-sun { display: block; }
+.icon-btn .icon-sun {
+  display: none;
+}
+[data-theme="dark"] .icon-btn .icon-moon {
+  display: none;
+}
+[data-theme="dark"] .icon-btn .icon-sun {
+  display: block;
+}
 
 .search-trigger {
   appearance: none;
@@ -288,7 +300,10 @@ input {
   color: var(--muted);
   font-size: 12.5px;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
 .search-trigger:hover {
@@ -344,7 +359,9 @@ input {
   border-right: 1px solid var(--border);
   min-height: 0;
   overflow: hidden;
-  transition: width 160ms ease, border-color 160ms ease;
+  transition:
+    width 160ms ease,
+    border-color 160ms ease;
 }
 
 .app-shell.is-rail-collapsed .nav-rail {
@@ -412,7 +429,9 @@ input {
   font-weight: 400;
   text-align: left;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .rail-children .rail-item {
@@ -546,7 +565,9 @@ input {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .icon-button:hover {
@@ -579,7 +600,10 @@ input {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease;
 }
 
 .text-button:hover {
@@ -619,7 +643,9 @@ input {
   border-radius: var(--radius);
   color: var(--muted);
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .legend summary::-webkit-details-marker {
@@ -678,18 +704,59 @@ input {
 
 /* ---- Node kinds & cards ---- */
 
-.kind-person { --fill: color-mix(in oklab, var(--map-warning) 13%, var(--map-card)); --stroke: var(--map-warning); }
-.kind-client { --fill: color-mix(in oklab, var(--map-warning) 8%, var(--map-card)); --stroke: var(--map-warning); --border-style: dashed; }
-.kind-service { --fill: color-mix(in oklab, var(--map-focus) 16%, var(--map-card)); --stroke: var(--map-focus); }
-.kind-store { --fill: color-mix(in oklab, var(--map-ink-subtle) 15%, var(--map-card)); --stroke: var(--map-ink-subtle); }
-.kind-external { --fill: var(--map-card); --stroke: var(--map-ink-subtle); --border-style: dashed; }
-.kind-files { --fill: color-mix(in oklab, var(--map-ink-subtle) 10%, var(--map-card)); --stroke: var(--map-ink-subtle); --border-style: dotted; }
-.kind-domain { --fill: color-mix(in oklab, var(--map-focus) 12%, var(--map-card)); --stroke: var(--map-link); }
-.kind-feature { --fill: color-mix(in oklab, var(--map-focus) 7%, var(--map-card)); --stroke: var(--map-link); --border-style: dashed; }
-.kind-module { --fill: var(--map-muted); --stroke: var(--map-quiet); }
-.kind-package { --fill: var(--map-card); --stroke: var(--map-foreground); }
-.kind-group { --fill: color-mix(in oklab, var(--map-focus) 15%, var(--map-card)); --stroke: var(--map-link); }
-.kind-context { --fill: transparent; --stroke: var(--map-border); --border-style: dotted; }
+.kind-person {
+  --fill: color-mix(in oklab, var(--map-warning) 13%, var(--map-card));
+  --stroke: var(--map-warning);
+}
+.kind-client {
+  --fill: color-mix(in oklab, var(--map-warning) 8%, var(--map-card));
+  --stroke: var(--map-warning);
+  --border-style: dashed;
+}
+.kind-service {
+  --fill: color-mix(in oklab, var(--map-focus) 16%, var(--map-card));
+  --stroke: var(--map-focus);
+}
+.kind-store {
+  --fill: color-mix(in oklab, var(--map-ink-subtle) 15%, var(--map-card));
+  --stroke: var(--map-ink-subtle);
+}
+.kind-external {
+  --fill: var(--map-card);
+  --stroke: var(--map-ink-subtle);
+  --border-style: dashed;
+}
+.kind-files {
+  --fill: color-mix(in oklab, var(--map-ink-subtle) 10%, var(--map-card));
+  --stroke: var(--map-ink-subtle);
+  --border-style: dotted;
+}
+.kind-domain {
+  --fill: color-mix(in oklab, var(--map-focus) 12%, var(--map-card));
+  --stroke: var(--map-link);
+}
+.kind-feature {
+  --fill: color-mix(in oklab, var(--map-focus) 7%, var(--map-card));
+  --stroke: var(--map-link);
+  --border-style: dashed;
+}
+.kind-module {
+  --fill: var(--map-muted);
+  --stroke: var(--map-quiet);
+}
+.kind-package {
+  --fill: var(--map-card);
+  --stroke: var(--map-foreground);
+}
+.kind-group {
+  --fill: color-mix(in oklab, var(--map-focus) 15%, var(--map-card));
+  --stroke: var(--map-link);
+}
+.kind-context {
+  --fill: transparent;
+  --stroke: var(--map-border);
+  --border-style: dotted;
+}
 
 .swatch {
   display: inline-block;
@@ -724,7 +791,9 @@ input {
   color: var(--map-foreground);
   text-align: center;
   cursor: pointer;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .card-label {
@@ -792,7 +861,9 @@ input {
   pointer-events: none;
 }
 
-.group-frame.is-fractured { border: 0; }
+.group-frame.is-fractured {
+  border: 0;
+}
 
 .frame-member-outline {
   position: absolute;
@@ -867,8 +938,12 @@ input {
   font-weight: 600;
 }
 
-.arch-arrow { fill: var(--map-quiet); }
-.arch-arrow-step { fill: var(--map-link); }
+.arch-arrow {
+  fill: var(--map-quiet);
+}
+.arch-arrow-step {
+  fill: var(--map-link);
+}
 
 /* ---- Right inspector panel (340px) ---- */
 
@@ -1279,7 +1354,10 @@ input {
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease, box-shadow 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease,
+    box-shadow 110ms ease;
 }
 
 .mode-segmented button:hover {
@@ -1516,7 +1594,9 @@ input {
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 110ms ease, border-color 110ms ease;
+  transition:
+    background 110ms ease,
+    border-color 110ms ease;
 }
 
 .read-action-btn:hover {
@@ -1534,7 +1614,10 @@ input {
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease;
 }
 
 .read-focus-btn:hover {

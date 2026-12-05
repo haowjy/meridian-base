@@ -59,6 +59,7 @@
           <kbd class="kbd" id="searchKbd">⌘K</kbd>
         </button>
 
+        <!-- biome-ignore lint/a11y/useSemanticElements: a segmented control; fieldset sizing breaks the inline toolbar. -->
         <div class="mode-segmented" id="modeToggle" role="group" aria-label="View mode">
           <button type="button" data-mode="read" aria-pressed="false">Read</button>
           <button type="button" data-mode="map" aria-pressed="true">Map</button>
@@ -190,7 +191,7 @@ Holds the durable state and audit receipts.
 flowchart LR
   claim["Claim lease<br/><small>one active owner</small>"]:::module
   run["Run task<br/><small>isolated context</small>"]:::feature
-  settle["Settle &amp; persist<br/><small>atomic receipt</small>"]:::service
+  settle["Settle & persist<br/><small>atomic receipt</small>"]:::service
 
   claim -->|"lease acquired"| run
   run -->|"completed"| settle

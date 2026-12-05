@@ -12,7 +12,7 @@ const SAMPLE_SHOT_SVG =
       '<rect x="80" y="164" width="420" height="24" rx="4" fill="#18181b"/>' +
       '<rect x="80" y="212" width="680" height="14" rx="4" fill="#d4d4d8"/>' +
       '<rect x="80" y="560" width="1120" height="72" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>' +
-    "</svg>",
+      "</svg>",
   );
 
 globalThis.EXPLAINER_SCREENS = {

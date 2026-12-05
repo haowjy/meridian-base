@@ -15,7 +15,10 @@ test("the shipped map bundle matches the generator and parses maps as a classic 
   const script = fileURLToPath(new URL("../scripts/bundle-map.mjs", import.meta.url));
   execFileSync(process.execPath, [script, output]);
   const bundle = readFileSync(output, "utf8");
-  const shipped = readFileSync(new URL("../assets/atlas/vendor/atlas-map.js", import.meta.url), "utf8");
+  const shipped = readFileSync(
+    new URL("../assets/atlas/vendor/atlas-map.js", import.meta.url),
+    "utf8",
+  );
   assert.ok(bundle === shipped, "Rebuild the shipped bundle with scripts/bundle-map.mjs.");
 
   const context = createContext({});
@@ -35,10 +38,18 @@ test("the shipped map bundle matches the generator and parses maps as a classic 
   assert.equal(typeof positionLines, "function");
 
   const source = [
-    "# Request path", "", "```mermaid", "flowchart LR",
-    'reader["Reader"]:::person', 'intake["Intake"]:::service',
-    'reader -->|"sends request"| intake', "```", "",
-    "## intake", "Checks the request.", "- Opens: intake-detail",
+    "# Request path",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    'reader["Reader"]:::person',
+    'intake["Intake"]:::service',
+    'reader -->|"sends request"| intake',
+    "```",
+    "",
+    "## intake",
+    "Checks the request.",
+    "- Opens: intake-detail",
   ].join("\n");
   const page = parsePage(source);
   assert.deepEqual(page.problems, []);

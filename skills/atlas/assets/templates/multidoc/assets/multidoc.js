@@ -171,7 +171,9 @@
     docOrder.push(id);
   }
 
-  const mapPages = globalThis.AtlasMap?.parseMapScripts ? globalThis.AtlasMap.parseMapScripts() : new Map();
+  const mapPages = globalThis.AtlasMap?.parseMapScripts
+    ? globalThis.AtlasMap.parseMapScripts()
+    : new Map();
 
   // ---- Build full-text search index (docs + headings) ----
 

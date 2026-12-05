@@ -28,7 +28,11 @@ function roundedPath(points) {
   let d = `M ${points[0].x} ${points[0].y}`;
   for (let k = 1; k < points.length - 1; k++) {
     const [a, b, c] = points.slice(k - 1, k + 2);
-    const r = Math.min(ROUND, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.hypot(c.x - b.x, c.y - b.y) / 2);
+    const r = Math.min(
+      ROUND,
+      Math.hypot(b.x - a.x, b.y - a.y) / 2,
+      Math.hypot(c.x - b.x, c.y - b.y) / 2,
+    );
     const toward = (p) => {
       const len = Math.hypot(p.x - b.x, p.y - b.y) || 1;
       return { x: b.x + ((p.x - b.x) / len) * r, y: b.y + ((p.y - b.y) / len) * r };
@@ -105,20 +109,28 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     const h = size.height;
     const lengths = [0];
     for (let k = 1; k < points.length; k++)
-      lengths.push(lengths[k - 1] + Math.abs(points[k].x - points[k - 1].x) + Math.abs(points[k].y - points[k - 1].y));
+      lengths.push(
+        lengths[k - 1] +
+          Math.abs(points[k].x - points[k - 1].x) +
+          Math.abs(points[k].y - points[k - 1].y),
+      );
     const whole = lengths.at(-1);
     let best = null;
     for (let k = 1; k < points.length; k++) {
       const [a, b] = [points[k - 1], points[k]];
       const flat = a.y === b.y;
-      const lo = (flat ? Math.min(a.x, b.x) : Math.min(a.y, b.y)) + (flat ? w : h) / 2 + LABEL_MARGIN;
-      const hi = (flat ? Math.max(a.x, b.x) : Math.max(a.y, b.y)) - (flat ? w : h) / 2 - LABEL_MARGIN;
+      const lo =
+        (flat ? Math.min(a.x, b.x) : Math.min(a.y, b.y)) + (flat ? w : h) / 2 + LABEL_MARGIN;
+      const hi =
+        (flat ? Math.max(a.x, b.x) : Math.max(a.y, b.y)) - (flat ? w : h) / 2 - LABEL_MARGIN;
       if (lo > hi) continue;
       const mid = (lo + hi) / 2;
       for (let step = 0; ; step += 4) {
         for (const c of step ? [mid - step, mid + step] : [mid]) {
           if (c < lo || c > hi) continue;
-          const rect = flat ? { x: c - w / 2, y: a.y - h / 2, w, h } : { x: a.x - w / 2, y: c - h / 2, w, h };
+          const rect = flat
+            ? { x: c - w / 2, y: a.y - h / 2, w, h }
+            : { x: a.x - w / 2, y: c - h / 2, w, h };
           const along = lengths[k - 1] + Math.abs(flat ? c - a.x : c - a.y);
           const score = Math.abs(along / whole - 0.5) * 100 + (flat ? 0 : 8) + step * 0.05;
           if ((!best || score < best.score) && labelFree(rect, points, k)) best = { rect, score };
@@ -133,13 +145,20 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   function plain(starts, goals) {
     const states = grid.search(starts, goals);
     if (!states) return null;
-    return { states, start: starts.find((p) => p.state === states[0]), goal: goals.get(states.at(-1)).port };
+    return {
+      states,
+      start: starts.find((p) => p.state === states[0]),
+      goal: goals.get(states.at(-1)).port,
+    };
   }
 
   /** A route through a straight run of its own for the label: tries the runs nearest the direct way. */
   function viaRun(starts, goals, size, centres) {
     const { x0, y0, x1, y1 } = grid.bounds;
-    const stride = Math.max(2, Math.ceil(Math.sqrt(((x1 - x0) * (y1 - y0)) / (pitch * pitch * ANCHOR_SAMPLES))));
+    const stride = Math.max(
+      2,
+      Math.ceil(Math.sqrt(((x1 - x0) * (y1 - y0)) / (pitch * pitch * ANCHOR_SAMPLES))),
+    );
     const candidates = [];
     for (const flat of [true, false]) {
       const along = flat ? size.width : size.height;
@@ -154,18 +173,26 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     let tries = 0;
     for (const c of candidates) {
       if (tries >= ANCHOR_TRIES) break;
-      const rect = { x: c.x - size.width / 2, y: c.y - size.height / 2, w: size.width, h: size.height };
+      const rect = {
+        x: c.x - size.width / 2,
+        y: c.y - size.height / 2,
+        w: size.width,
+        h: size.height,
+      };
       const run = [];
       for (let k = -c.lanes; k <= c.lanes; k++)
         run.push(c.flat ? { x: c.x + k * pitch, y: c.y } : { x: c.x, y: c.y + k * pitch });
       if (!run.every((p) => grid.free(p.x, p.y, c.flat ? 1 : 2))) continue;
       if (!labelFree(rect, [], -1)) continue;
       const forward = c.flat ? R : D;
-      const order = centres[0] && (c.flat ? centres[0].x > c.x : centres[0].y > c.y) ? [1, -1] : [-1, 1];
+      const order =
+        centres[0] && (c.flat ? centres[0].x > c.x : centres[0].y > c.y) ? [1, -1] : [-1, 1];
       for (const way of order) {
         const dir = way === -1 ? forward : forward ^ 2;
         const [first, last] = way === -1 ? [run[0], run.at(-1)] : [run.at(-1), run[0]];
-        const middle = (way === -1 ? run : [...run].reverse()).slice(1, -1).map((p) => grid.stateAt(p.x, p.y, dir));
+        const middle = (way === -1 ? run : [...run].reverse())
+          .slice(1, -1)
+          .map((p) => grid.stateAt(p.x, p.y, dir));
         const startState = grid.stateAt(first.x, first.y, dir);
         const endState = grid.stateAt(last.x, last.y, dir);
         tries++;
@@ -213,7 +240,11 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     let rect = null;
     let points = null;
     if (found) {
-      points = corners([{ x: found.start.x, y: found.start.y }, ...found.states.map((s) => grid.point(s)), { x: found.goal.x, y: found.goal.y }]);
+      points = corners([
+        { x: found.start.x, y: found.start.y },
+        ...found.states.map((s) => grid.point(s)),
+        { x: found.goal.x, y: found.goal.y },
+      ]);
       if (size) {
         rect = placeLabel(points, size);
         if (!rect) {
@@ -222,7 +253,11 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
           if (via) {
             found = via;
             rect = via.rect;
-            points = corners([{ x: via.start.x, y: via.start.y }, ...via.states.map((s) => grid.point(s)), { x: via.goal.x, y: via.goal.y }]);
+            points = corners([
+              { x: via.start.x, y: via.start.y },
+              ...via.states.map((s) => grid.point(s)),
+              { x: via.goal.x, y: via.goal.y },
+            ]);
           }
         }
       }
@@ -232,7 +267,9 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
       const [p, q] = [centreOf(A), centreOf(B)];
       const horizontal = Math.abs(p.x - q.x) > Math.abs(p.y - q.y);
       const pt = (b, o) =>
-        horizontal ? { x: o.x > centreOf(b).x ? b.x + b.w : b.x, y: centreOf(b).y } : { x: centreOf(b).x, y: o.y > centreOf(b).y ? b.y + b.h : b.y };
+        horizontal
+          ? { x: o.x > centreOf(b).x ? b.x + b.w : b.x, y: centreOf(b).y }
+          : { x: centreOf(b).x, y: o.y > centreOf(b).y ? b.y + b.h : b.y };
       results[index] = { points: [pt(A, q), pt(B, p)], label: null, exact: false };
       continue;
     }
@@ -247,9 +284,15 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
 
   let bounds = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const grow = (x0, y0, x1, y1) => {
-    bounds = { x0: Math.min(bounds.x0, x0), y0: Math.min(bounds.y0, y0), x1: Math.max(bounds.x1, x1), y1: Math.max(bounds.y1, y1) };
+    bounds = {
+      x0: Math.min(bounds.x0, x0),
+      y0: Math.min(bounds.y0, y0),
+      x1: Math.max(bounds.x1, x1),
+      y1: Math.max(bounds.y1, y1),
+    };
   };
-  for (const r of [...list, ...outlines, ...frames.map((f) => f.title), ...labels]) grow(r.x, r.y, r.x + r.w, r.y + r.h);
+  for (const r of [...list, ...outlines, ...frames.map((f) => f.title), ...labels])
+    grow(r.x, r.y, r.x + r.w, r.y + r.h);
   for (const r of results) {
     for (const p of r.points) grow(p.x, p.y, p.x, p.y);
     r.d = roundedPath(r.points);
@@ -259,7 +302,10 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
 
 /** The order arrows are routed in: the numbered path first, then the shortest first. */
 function priority({ boxes, arrows }) {
-  const centre = (id) => ({ x: boxes.get(id).x + boxes.get(id).w / 2, y: boxes.get(id).y + boxes.get(id).h / 2 });
+  const centre = (id) => ({
+    x: boxes.get(id).x + boxes.get(id).w / 2,
+    y: boxes.get(id).y + boxes.get(id).h / 2,
+  });
   const span = (e) => {
     const [p, q] = [centre(e.from), centre(e.to)];
     return Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
@@ -315,7 +361,12 @@ export function levelInput({ rects, frames, edges, noteLinks, labelSize }) {
       solid: !f.fractured,
     })),
     arrows: [
-      ...edges.map((e) => ({ from: e.from, to: e.to, label: e.label ? labelSize(e) : null, step: e.step })),
+      ...edges.map((e) => ({
+        from: e.from,
+        to: e.to,
+        label: e.label ? labelSize(e) : null,
+        step: e.step,
+      })),
       ...noteLinks.map((l) => ({ from: l.from, to: l.to, label: null, step: null })),
     ],
   };
@@ -324,5 +375,9 @@ export function levelInput({ rects, frames, edges, noteLinks, labelSize }) {
 /** Routes a level as the viewer draws it: { arrows (one per edge), links (one per note link), bounds }. */
 export function routeLevel(level) {
   const { arrows, bounds } = routeArrows(levelInput(level));
-  return { arrows: arrows.slice(0, level.edges.length), links: arrows.slice(level.edges.length), bounds };
+  return {
+    arrows: arrows.slice(0, level.edges.length),
+    links: arrows.slice(level.edges.length),
+    bounds,
+  };
 }

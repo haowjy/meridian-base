@@ -973,7 +973,13 @@ function buildChrome() {
   const cmdDialog = el(
     "div",
     { class: "cmd-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Search boxes" },
-    el("div", { class: "cmd-input-row" }, cmdSearchIcon, cmdInput, el("kbd", { class: "kbd" }, "Esc")),
+    el(
+      "div",
+      { class: "cmd-input-row" },
+      cmdSearchIcon,
+      cmdInput,
+      el("kbd", { class: "kbd" }, "Esc"),
+    ),
     cmdResults,
   );
   const cmdBackdrop = el(

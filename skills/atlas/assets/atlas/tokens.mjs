@@ -11,7 +11,20 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_DARK } from "./js/pages.js";
 
 const ENGINE = dirname(fileURLToPath(import.meta.url));
-const ROLES = ["background", "foreground", "card", "quiet", "border", "border-subtle", "focus", "link", "danger", "danger-tint", "warning", "sans"];
+const ROLES = [
+  "background",
+  "foreground",
+  "card",
+  "quiet",
+  "border",
+  "border-subtle",
+  "focus",
+  "link",
+  "danger",
+  "danger-tint",
+  "warning",
+  "sans",
+];
 
 /**
  * The token files a config's colours come from, and the directory they are relative to: the
@@ -22,7 +35,12 @@ export function tokenSource(config, repo) {
   return {
     root: ENGINE,
     tokens: {
-      files: [{ file: "default-tokens.css", blocks: [":root", `[${DEFAULT_DARK.attribute}="${DEFAULT_DARK.value}"]`] }],
+      files: [
+        {
+          file: "default-tokens.css",
+          blocks: [":root", `[${DEFAULT_DARK.attribute}="${DEFAULT_DARK.value}"]`],
+        },
+      ],
       dark: DEFAULT_DARK,
       roles: Object.fromEntries(ROLES.map((role) => [role, `--${role}`])),
     },

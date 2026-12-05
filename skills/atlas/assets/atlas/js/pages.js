@@ -176,7 +176,9 @@ export function positionLines(positions) {
   const at = [...positions];
   const x0 = Math.min(...at.map(([, p]) => p.x));
   const y0 = Math.min(...at.map(([, p]) => p.y));
-  return at.map(([id, p]) => `%% at ${id} ${Math.round(p.x - x0)} ${Math.round(p.y - y0)}`).join("\n");
+  return at
+    .map(([id, p]) => `%% at ${id} ${Math.round(p.x - x0)} ${Math.round(p.y - y0)}`)
+    .join("\n");
 }
 
 function parseMermaidLine(mermaid, line, n, fail) {
@@ -185,7 +187,8 @@ function parseMermaidLine(mermaid, line, n, fail) {
     if (mermaid.type === "flowchart" && /^%% at(\s|$)/.test(line)) {
       const m = new RegExp(`^%% at (${ID}) (-?\\d+) (-?\\d+)$`).exec(line);
       if (!m) fail(n, "A position line is `%% at <box id> <x> <y>` with whole numbers.");
-      else if (mermaid.positions.some((p) => p.id === m[1])) fail(n, `Box ${m[1]} has two positions.`);
+      else if (mermaid.positions.some((p) => p.id === m[1]))
+        fail(n, `Box ${m[1]} has two positions.`);
       else mermaid.positions.push({ id: m[1], x: Number(m[2]), y: Number(m[3]), line: n });
     }
     return;
@@ -203,7 +206,10 @@ function parseMermaidLine(mermaid, line, n, fail) {
   if (mermaid.type === "sequence") return parseSequenceLine(mermaid, line, n, fail);
   const frame = LINE.subgraph.exec(line);
   if (frame) {
-    if (mermaid.frames.some((candidate) => candidate.id === frame[1]) || mermaid.nodes.some((node) => node.id === frame[1])) {
+    if (
+      mermaid.frames.some((candidate) => candidate.id === frame[1]) ||
+      mermaid.nodes.some((node) => node.id === frame[1])
+    ) {
       fail(n, `frame ${frame[1]} is declared more than once or conflicts with a box.`);
       return;
     }
@@ -267,7 +273,8 @@ function parseMermaidLine(mermaid, line, n, fail) {
     return;
   }
   const tailOpen = mermaid.frames.find((candidate) => candidate.open);
-  if (tailOpen) fail(n, `A mermaid line the format doesn't allow inside frame ${tailOpen.id}: ${line}`);
+  if (tailOpen)
+    fail(n, `A mermaid line the format doesn't allow inside frame ${tailOpen.id}: ${line}`);
   else fail(n, `A mermaid line the format doesn't allow: ${line}`);
 }
 

@@ -46,10 +46,12 @@ export function initExplainer(targetDir, { template = "editorial", force = false
     const starterFiles = readdirSync(source, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => relative(source, join(entry.parentPath, entry.name)));
-    const runtimeFiles = [...Object.values(runtime), ...(withMarked ? ["marked.min.js"] : [])].map((name) =>
-      join("assets", name),
+    const runtimeFiles = [...Object.values(runtime), ...(withMarked ? ["marked.min.js"] : [])].map(
+      (name) => join("assets", name),
     );
-    const taken = [...starterFiles, ...runtimeFiles].filter((file) => existsSync(join(targetDir, file)));
+    const taken = [...starterFiles, ...runtimeFiles].filter((file) =>
+      existsSync(join(targetDir, file)),
+    );
     if (taken.length) {
       throw new Error(
         `${targetDir} already has ${taken.join(", ")}. Pass --force to overwrite them with the starter's files.`,
@@ -65,7 +67,10 @@ export function refreshAssets(targetDir) {
   const index = join(targetDir, "index.html");
   if (!existsSync(index)) throw new Error(`No explainer at ${targetDir}: it has no index.html.`);
   const html = readFileSync(index, "utf8");
-  copyAssets(targetDir, html.includes("marked.min.js") || existsSync(join(targetDir, "assets/marked.min.js")));
+  copyAssets(
+    targetDir,
+    html.includes("marked.min.js") || existsSync(join(targetDir, "assets/marked.min.js")),
+  );
 }
 
 const usage = `Usage:

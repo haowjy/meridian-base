@@ -15,7 +15,7 @@ const SAMPLE_SHOT_SVG =
       '<rect x="384" y="212" width="680" height="14" rx="4" fill="#d4d4d8"/>' +
       '<rect x="384" y="240" width="610" height="14" rx="4" fill="#d4d4d8"/>' +
       '<rect x="384" y="560" width="816" height="72" rx="8" fill="#f4f4f5" stroke="#d4d4d8"/>' +
-    "</svg>",
+      "</svg>",
   );
 
 globalThis.EXPLAINER_SCREENS = {
@@ -54,7 +54,8 @@ globalThis.EXPLAINER_STEPS = [
     id: "step-1",
     group: "Core flow",
     title: "Trigger the action",
-    summary: "The user clicks the primary control; the UI responds immediately while the command runs.",
+    summary:
+      "The user clicks the primary control; the UI responds immediately while the command runs.",
     details: [
       "Replace SAMPLE_SHOT_SVG with a real captured PNG in images/.",
       "Update region coordinates (x, y, w, h) to highlight exact UI controls.",

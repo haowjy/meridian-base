@@ -49,7 +49,13 @@ for (const [index, doc] of (config.documents ?? []).entries()) {
   const where = `config documents[${index}]`;
   if (!doc || typeof doc !== "object" || typeof doc.title !== "string" || !doc.title.trim())
     fail(where, "needs a non-empty title.");
-  if (!doc || typeof doc.path !== "string" || !doc.path || doc.path.includes("\\") || doc.path.split("/").some((part) => !part || part === "." || part === ".."))
+  if (
+    !doc ||
+    typeof doc.path !== "string" ||
+    !doc.path ||
+    doc.path.includes("\\") ||
+    doc.path.split("/").some((part) => !part || part === "." || part === "..")
+  )
     fail(where, "needs a repository-relative path.");
   else if (!existsSync(join(repo, doc.path))) fail(where, `path ${doc.path} doesn't exist.`);
   else if (!shown(doc.path)) fail(where, `path ${doc.path} isn't shown by the viewer.`);
@@ -158,7 +164,8 @@ for (const { file, path, page } of levels) {
       fail(`${file}:${n.line}`, `box ${n.id} has unknown kind ${n.kind}.`);
   }
   for (const p of page.mermaid.positions)
-    if (!nodeIds.has(p.id)) fail(`${file}:${p.line}`, `a position for ${p.id}, which is not a box on this page.`);
+    if (!nodeIds.has(p.id))
+      fail(`${file}:${p.line}`, `a position for ${p.id}, which is not a box on this page.`);
   const frameIds = new Set();
   for (const frame of frames) {
     if (frameIds.has(frame.id) || nodeIds.has(frame.id))
@@ -169,9 +176,15 @@ for (const { file, path, page } of levels) {
     for (const id of frame.nodes) {
       const node = nodes.find((n) => n.id === id);
       if (!node)
-        fail(`${file}:${frame.line}`, `frame ${frame.id} names ${id}, but no box with that id is declared.`);
+        fail(
+          `${file}:${frame.line}`,
+          `frame ${frame.id} names ${id}, but no box with that id is declared.`,
+        );
       else if (node.frame !== frame.id)
-        fail(`${file}:${node.line}`, `box ${id} is listed in frame ${frame.id}, but its declaration is outside it.`);
+        fail(
+          `${file}:${node.line}`,
+          `box ${id} is listed in frame ${frame.id}, but its declaration is outside it.`,
+        );
     }
   }
   for (const node of nodes)
@@ -850,7 +863,9 @@ if (config.arrows?.imports) {
     const ours = new Set(files(here));
     const theirs = files(skill);
     const differ = theirs.filter(
-      (f) => !ours.has(f) || readFileSync(join(here, f), "utf8") !== readFileSync(join(skill, f), "utf8"),
+      (f) =>
+        !ours.has(f) ||
+        readFileSync(join(here, f), "utf8") !== readFileSync(join(skill, f), "utf8"),
     );
     differ.push(...[...ours].filter((f) => !theirs.includes(f)));
     if (differ.length)

@@ -19,7 +19,7 @@
       </span>
     </div>
 
-    <nav class="view-tabs" role="tablist" aria-label="Walkthrough views">
+    <div class="view-tabs" role="tablist" aria-label="Walkthrough views">
       <button type="button" class="view-tab" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-view="overview">
         <span>Overview</span>
       </button>
@@ -31,7 +31,7 @@
         <span>Evidence</span>
         <span class="tab-count" id="evidenceCount">1</span>
       </button>
-    </nav>
+    </div>
 
     <div class="topbar-actions">
       <button type="button" class="icon-btn theme-btn" id="themeBtn" aria-label="Switch to dark theme" title="Switch to dark theme">
@@ -79,7 +79,7 @@
 flowchart LR
   user["User<br/><small>triggers action</small>"]:::person
   ui["UI surface<br/><small>optimistic feedback</small>"]:::module
-  worker["Command handler<br/><small>validates &amp; settles</small>"]:::group
+  worker["Command handler<br/><small>validates & settles</small>"]:::group
   store["Durable store<br/><small>state + receipt</small>"]:::store
 
   user -->|"1. clicks action"| ui
@@ -158,6 +158,7 @@ Records the inverse patch so Undo is exact.
         <h2>Evidence gallery</h2>
         <p class="ev-sub">Captured screenshots and clips from the running app.</p>
       </div>
+      <!-- biome-ignore lint/a11y/useSemanticElements: a segmented control; fieldset sizing breaks the inline toolbar. -->
       <div class="ev-filters" role="group" aria-label="Filter evidence">
         <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All</button>
         <button type="button" class="filter-pill" data-filter="flow" aria-pressed="false">Flow</button>
@@ -173,7 +174,7 @@ Records the inverse patch so Undo is exact.
     <div class="modal-head">
       <div class="modal-head-text">
         <span class="modal-tag" id="evModalTag"></span>
-        <h3 id="evModalTitle"></h3>
+        <h3 id="evModalTitle">Evidence</h3>
       </div>
       <button type="button" class="icon-btn" id="evModalClose" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>

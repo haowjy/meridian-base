@@ -44,8 +44,10 @@ A page may carry its own box positions as `%% at <id> <x> <y>` lines in its Merm
 Legend's "Copy box positions" through `positionLines`). A box without one is placed around the placed
 ones, never over them. The opening view is the Fit view, so no box starts under an overlay.
 
-Run `node --test` in this directory after a change to [`routes.js`](js/routes.js), [`route-grid.js`](js/route-grid.js), [`frames.js`](js/frames.js) or
+Run `bun test` in this directory after a change to [`routes.js`](js/routes.js), [`route-grid.js`](js/route-grid.js), [`frames.js`](js/frames.js) or
 [`layout.js`](js/layout.js): `test/routes.test.mjs` is what "a correct route" means and fails on any page of `example/` or of
-the atlas in `ATLAS_CONFIG` (when set or present). Add a property to the test before relying on it.
+the atlas in `ATLAS_CONFIG` when set (a project runs `ATLAS_CONFIG=<its config> bun test tools/atlas`). Add a property to the test before relying on it.
+
+The engine follows Biome (2-space indent, 100 columns, recommended rules); `vendor/` is generated or third-party and stays out of it.
 
 How the viewer, routes, Map layout and server work: [`.context/CONTEXT.md`](.context/CONTEXT.md).
