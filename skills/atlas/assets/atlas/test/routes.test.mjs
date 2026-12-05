@@ -17,7 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { coversTitle, frameShapes, titleSpots } from "../js/frames.js";
-import { layoutLevel } from "../js/layout.js";
+import { estimateLabelSize, estimateNodeSize, layoutLevel } from "../js/layout.js";
 import { loadLevelPages, parsePage, positionLines } from "../js/pages.js";
 import { CLEAR, FRAME_CLEAR, PORT_MARGIN } from "../js/route-grid.js";
 import { levelInput, routeArrows } from "../js/routes.js";
@@ -211,9 +211,6 @@ function assertRoutes(input, routed, where) {
 
 // ---- Pages ----
 
-const wordsWidth = (text, em) => text.length * em;
-const BOX_TEXT = /<br\s*\/?>/;
-
 async function loadAtlas(configFile) {
   const config = (await import(pathToFileURL(configFile))).default;
   const root = resolve(dirname(configFile), config.root);
@@ -222,38 +219,15 @@ async function loadAtlas(configFile) {
 }
 
 /** A page as the viewer lays it out, with box sizes from their text (the viewer measures them). */
-function layoutPage(
+async function layoutPage(
   page,
   authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }])),
 ) {
-  const { nodes, frames = [], edges, noteLinks } = page.mermaid;
-  const sizes = new Map(
-    nodes.map((n) => {
-      const [name, ...role] = n.label.replace(/<\/?small>/g, "").split(BOX_TEXT);
-      // The viewer wraps a box's text at about 190px, so a long role makes a taller box, not a wider one.
-      const text =
-        n.kind === "note"
-          ? Math.min(220, wordsWidth(n.label, 6.4))
-          : Math.min(190, Math.max(wordsWidth(name, 9), wordsWidth(role.join(" "), 6.6)));
-      const roleLines = Math.max(1, Math.ceil(wordsWidth(role.join(" "), 6.6) / 190));
-      return [
-        n.id,
-        {
-          width: Math.ceil(text + 36),
-          height: n.kind === "note" ? 56 : role.length ? 44 + 18 * roleLines : 44,
-        },
-      ];
-    }),
-  );
-  const labelSize = (e) => {
-    const text = wordsWidth(e.label, 6.6);
-    return {
-      width: Math.ceil(Math.min(124, text) + 14),
-      height: Math.ceil(Math.ceil(text / 124) * 16 + 8),
-    };
-  };
-  const level = { nodes, frames, edges, noteLinks, sizes, labelSize, authored };
-  const laid = layoutLevel(level, { width: 1280, height: 800 });
+  const { nodes, frames = [], edges, noteLinks, direction } = page.mermaid;
+  const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
+  const labelSize = estimateLabelSize;
+  const level = { nodes, frames, edges, noteLinks, direction, sizes, labelSize, authored };
+  const laid = await layoutLevel(level, { width: 1280, height: 800 });
   const rects = new Map(
     nodes.map((n) => [
       n.id,
@@ -318,7 +292,7 @@ for (const [label, configFile] of ATLASES) {
     const rand = random(7);
     let routes = 0;
     for (const level of await pagesOf(configFile)) {
-      const p = layoutPage(level.page);
+      const p = await layoutPage(level.page);
       let rects = p.rects;
       const where = `${label} ${level.id}`;
       assert.equal(
@@ -347,7 +321,7 @@ for (const [label, configFile] of ATLASES) {
   test(`${label}: no dragged box covers a frame title while a spot is free`, async () => {
     const rand = random(11);
     for (const level of await pagesOf(configFile)) {
-      const p = layoutPage(level.page);
+      const p = await layoutPage(level.page);
       if (!p.level.frames.length) continue;
       let rects = p.rects;
       const all = [...rects.values()];
@@ -507,7 +481,7 @@ test("every page keeps its authored positions, places a box without one clear of
   for (const [label, configFile] of ATLASES) {
     for (const level of await pagesOf(configFile)) {
       const where = `${label} ${level.id}`;
-      const auto = layoutPage(level.page, new Map());
+      const auto = await layoutPage(level.page, new Map());
       const ids = [...auto.rects.keys()];
       const text = positionLines(new Map(ids.map((id) => [id, auto.rects.get(id)])));
       const full = parsePage(flowchart(text)); // the lines alone parse; ids are checked against the page below
@@ -516,7 +490,7 @@ test("every page keeps its authored positions, places a box without one clear of
       for (const missing of [null, ids[Math.floor(rand() * ids.length)], ids[0], ids.at(-1)]) {
         const subset = new Map(authored);
         subset.delete(missing);
-        const p = layoutPage(level.page, subset);
+        const p = await layoutPage(level.page, subset);
         for (const [id, at] of subset)
           assert.deepEqual(
             { x: p.rects.get(id).x, y: p.rects.get(id).y },

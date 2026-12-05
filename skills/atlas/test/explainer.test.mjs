@@ -15,6 +15,7 @@ const runtime = [
   ["js/jsx-runtime.js", "jsx-runtime.js"],
   ["vendor/xyflow-react-12.12.0.umd.js", "xyflow.min.js"],
   ["vendor/xyflow-react-12.12.0-base.css", "xyflow-base.css"],
+  ["vendor/elk-0.10.0.bundled.js", "elk.bundled.js"],
   ["vendor/atlas-map.js", "atlas-map.js"],
 ];
 const starterFiles = ["index.html", "style.css", "data.js"];

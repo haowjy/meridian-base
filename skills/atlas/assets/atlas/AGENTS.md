@@ -6,6 +6,7 @@
 - [page and screen parsing](js/pages.js)
 - [edge routing](js/routes.js)
 - [layout](js/layout.js)
+- [layout CLI](layout.mjs)
 - [viewer server](server.mjs)
 
 A viewer and a check for a project's atlas pages. The pages and the config are the
@@ -28,8 +29,9 @@ to adopt it and lists the config; [example/](example/) is a working toy.
   the current theme.
 - A repo path from the address bar goes through `fetchRepoEntry`, which checks the URL the browser
   will request. The server serves only what git tracks, as `text/plain` with `nosniff` and a
-  `sandbox` CSP, never as HTML or SVG; don't widen that.
-- React, ReactDOM, `@xyflow/react` and `marked` live in `vendor/`, shared by the viewer and the
+  `sandbox` CSP, never as HTML or SVG; `POST /atlas/positions` accepts only git-tracked pages under
+  `pagesDir` and rewrites only `%% at` lines inside the mermaid block. Don't widen that.
+- React, ReactDOM, `@xyflow/react`, `elkjs` (`vendor/elk-0.10.0.bundled.js`), and `marked` live in `vendor/`, shared by the viewer and the
   explainer starters; to bump one, replace the file, update every path that names its version, and
   rerun `scripts/bundle-map.mjs`. Mermaid loads from the CDN with an integrity hash. React stays on
   18 (19 has no UMD build).
@@ -40,9 +42,11 @@ to adopt it and lists the config; [example/](example/) is a working toy.
   A frame is derived from its member boxes whenever the map is drawn, not saved as independent layout.
 
 A page may carry its own box positions as `%% at <id> <x> <y>` lines in its Mermaid block (parsed in
-[`pages.js`](js/pages.js), checked in `check.mjs`, applied by [`layout.js`](js/layout.js) before any automatic placement, written by the
-Legend's "Copy box positions" through `positionLines`). A box without one is placed around the placed
-ones, never over them. The opening view is the Fit view, so no box starts under an overlay.
+[`pages.js`](js/pages.js), checked in `check.mjs`, applied by [`layout.js`](js/layout.js) before ELK automatic placement, saved by the
+Legend's "Save layout" through `POST /atlas/positions` or copied to the clipboard over `file://`, and
+written from the command line by [`layout.mjs`](layout.mjs)). A box without one is placed by ELK around the placed
+ones, never over them. The opening view starts at a readable zoom (`READABLE_ZOOM`) when the page is
+larger than the viewport so the reader pans rather than squinting; Fit zooms to show the whole page.
 
 Run `bun test` in this directory after a change to [`routes.js`](js/routes.js), [`route-grid.js`](js/route-grid.js), [`frames.js`](js/frames.js) or
 [`layout.js`](js/layout.js): `test/routes.test.mjs` is what "a correct route" means and fails on any page of `example/` or of

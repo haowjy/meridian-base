@@ -5,15 +5,16 @@
  *   /atlas/atlas.config.mjs    the project's config file, whatever it is called on disk
  *   /atlas/tokens.css        the project's colors, built from its token files (tokens.mjs)
  *   /atlas/repo/<path>       a repo file as text (or an image), or a directory as JSON
+ *   POST /atlas/positions    rewrites `%% at` lines on a git-tracked page under pagesDir
  * Repo paths are served only if git tracks them (or, for the pages directory, lists them as
  * new and not ignored), so `.env`, ignored files and `node_modules` are never served; a symlink
- * is followed only if its target would be served too. Read-only, GET and HEAD.
+ * is followed only if its target would be served too.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { globRegExp } from "./js/pages.js";
+import { globRegExp, parsePage, positionLines, replacePositionLines } from "./js/pages.js";
 import { readTokens, tokenSource } from "./tokens.mjs";
 
 export const ENTRY = "/atlas/";
@@ -52,7 +53,7 @@ export async function createAtlasServer(configFile) {
   const docs = (config.docs ?? []).map(globRegExp);
   const pagesDir = config.pagesDir;
 
-  let listed = { at: 0, files: new Set(), dirs: new Map() };
+  let listed = { at: 0, gitTracked: new Set(), files: new Set(), dirs: new Map() };
   /** Tracked files, plus untracked unignored ones under the pages directory so a new page opens before it is added. */
   function tracked() {
     if (Date.now() - listed.at < REFRESH_MS) return listed;
@@ -60,8 +61,9 @@ export async function createAtlasServer(configFile) {
       execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
         .split("\0")
         .filter(Boolean);
+    const gitTracked = new Set(git("ls-files", "-z"));
     const files = new Set([
-      ...git("ls-files", "-z"),
+      ...gitTracked,
       ...git("ls-files", "-z", "--others", "--exclude-standard", "--", pagesDir),
     ]);
     const dirs = new Map();
@@ -73,7 +75,7 @@ export async function createAtlasServer(configFile) {
         dirs.get(dir).set(parts[i], i + 1 < parts.length);
       }
     }
-    listed = { at: Date.now(), files, dirs };
+    listed = { at: Date.now(), gitTracked, files, dirs };
     return listed;
   }
 
@@ -163,18 +165,119 @@ export async function createAtlasServer(configFile) {
     };
   }
 
-  return function handle(rawPath) {
+  function savePositionsResponse(rawBody) {
+    const fail = (status, message) => ({
+      status,
+      headers: { ...hardened, "content-type": "text/plain; charset=utf-8" },
+      body: message,
+    });
+    let payload;
+    try {
+      payload = JSON.parse(rawBody || "");
+    } catch {
+      return fail(400, "Invalid JSON body.");
+    }
+    const repoPath = payload?.path;
+    if (
+      typeof repoPath !== "string" ||
+      !repoPath ||
+      /(^|\/)\.\.?(\/|$)|\\|\0/.test(repoPath) ||
+      !repoPath.startsWith(`${pagesDir}/`) ||
+      !repoPath.endsWith(".md")
+    ) {
+      return fail(403, `Only pages under ${pagesDir}/ can be saved.`);
+    }
+    const { gitTracked } = tracked();
+    if (!gitTracked.has(repoPath)) {
+      return fail(403, `Page ${repoPath} is not tracked by git.`);
+    }
+    let real;
+    try {
+      real = fs.realpathSync(path.join(root, repoPath));
+    } catch {
+      return missing;
+    }
+    const realPath = path.relative(root, real).split(path.sep).join("/");
+    if (
+      real === root ||
+      /^\.\.(\/|$)/.test(realPath) ||
+      !realPath.startsWith(`${pagesDir}/`) ||
+      !gitTracked.has(realPath) ||
+      !fs.statSync(real).isFile()
+    ) {
+      return fail(403, `Page ${repoPath} cannot be written.`);
+    }
+    const text = fs.readFileSync(real, "utf8");
+    const page = parsePage(text);
+    if (page.mermaid?.type !== "flowchart") {
+      return fail(400, `Page ${repoPath} does not have a flowchart mermaid block.`);
+    }
+    const rawPositions = payload?.positions;
+    const rawEntries = Array.isArray(rawPositions)
+      ? rawPositions
+      : rawPositions && typeof rawPositions === "object"
+        ? Object.entries(rawPositions)
+        : null;
+    if (!rawEntries?.length) {
+      return fail(400, "No box positions provided.");
+    }
+    const nodeIds = new Set(page.mermaid.nodes.map((n) => n.id));
+    const entries = [];
+    const seen = new Set();
+    for (const [id, pos] of rawEntries) {
+      if (typeof id !== "string" || !nodeIds.has(id)) {
+        return fail(400, `Box "${id}" is not declared on ${repoPath}.`);
+      }
+      if (seen.has(id)) {
+        return fail(400, `Duplicate box position for "${id}".`);
+      }
+      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) {
+        return fail(400, `Invalid coordinates for box "${id}".`);
+      }
+      seen.add(id);
+      entries.push([id, { x: pos.x, y: pos.y }]);
+    }
+    const lines = positionLines(entries);
+    const updated = replacePositionLines(text, lines);
+    if (updated === null) {
+      return fail(400, `Page ${repoPath} has no closed mermaid block.`);
+    }
+    fs.writeFileSync(real, updated, "utf8");
+    return {
+      status: 200,
+      headers: { ...hardened, "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ ok: true, lines }),
+    };
+  }
+
+  return function handle(rawPath, options = {}) {
     let pathname;
     try {
       pathname = decodeURIComponent(rawPath);
     } catch {
       return reject;
     }
+    const method = options.method ?? "GET";
     if (pathname === ENTRY.slice(0, -1)) return { status: 302, headers: { location: ENTRY } };
     if (!pathname.startsWith(ENTRY)) return null;
     // A path that climbs, or hides a separator, is refused whatever it names.
     if (/(^|\/)\.\.?(\/|$)|\\|\0/.test(pathname)) return reject;
     const rest = pathname.slice(ENTRY.length - 1);
+    if (method === "POST") {
+      if (rest === "/positions") return savePositionsResponse(options.body);
+      return {
+        status: 405,
+        headers: { ...hardened, "content-type": "text/plain; charset=utf-8" },
+        body: "Method not allowed",
+      };
+    }
+    if (method !== "GET" && method !== "HEAD") {
+      return {
+        status: 405,
+        headers: { ...hardened, "content-type": "text/plain; charset=utf-8" },
+        body: "Method not allowed",
+      };
+    }
     if (rest === "/") return engineFile("/index.html");
     if (rest === "/atlas.config.mjs")
       return {
@@ -226,6 +329,38 @@ function isBinary(file) {
   } finally {
     fs.closeSync(fd);
   }
+}
+
+/** Reads a UTF-8 request body up to `maxBytes`, rejecting oversized payloads. */
+export function readRequestBody(req, maxBytes = 256 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let done = false;
+    req.on("data", (chunk) => {
+      if (done) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        done = true;
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!done) {
+        done = true;
+        resolve(Buffer.concat(chunks).toString("utf8"));
+      }
+    });
+    req.on("error", (err) => {
+      if (!done) {
+        done = true;
+        reject(err);
+      }
+    });
+  });
 }
 
 /** Writes a handle() response to a Node response. */

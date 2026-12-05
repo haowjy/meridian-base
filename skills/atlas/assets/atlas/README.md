@@ -13,6 +13,7 @@ tree. Read it first.
 
 ```sh
 node tools/atlas/check.mjs tools/atlas/example/atlas.config.mjs
+node tools/atlas/layout.mjs tools/atlas/example/atlas.config.mjs   # print ELK %% at positions
 node tools/atlas/serve.mjs tools/atlas/example/atlas.config.mjs   # http://localhost:4848/atlas/
 ```
 
@@ -44,7 +45,7 @@ that box, with a breadcrumb. Besides level pages the directory may hold:
 
 A level page may begin with `- View: <kind>` before its Mermaid block. The viewer shows the value beside the page title; it is descriptive only and may be any non-empty value.
 
-A level page is a `flowchart`; each box is
+A level page is a `flowchart` (`flowchart LR|RL|TD|TB|BT`; automatic layout honors the header's direction). Keep a page under ~12 boxes: when a diagram grows past that, move part of it to a child page that a box `Opens` instead of drawing one huge diagram. Each box is
 `id["name<br/><small>role</small>"]:::kind` with a `## id` section giving a one-line sub, `Kind`, `Paths`
 (backticked repo paths), `Docs`, `Machines`, `Opens`, `Breaks`, `Drift`, `See`, `Keys` (the credentials the box
 holds: env vars, secrets, tokens, as free text) or `Shot` (`- Shot: <shot>` or `- Shot: <shot>/<region>`, a
@@ -69,15 +70,15 @@ end
 
 Frames are structural boundaries, not boxes: they need no `##` section and cannot be the endpoint of an arrow.
 The parser and check reject an unreadable or unclosed subgraph, an empty frame, duplicate ids, and a frame
-member that is not a box. The layout keeps a frame's members together in a sensible grid, widening gaps
-for arrows and labels, orders frames by the numbered path, leaves unrelated boxes outside, and places
-outside boxes beside what they connect to.
+member that is not a box. The ELK automatic layout keeps a frame's members together as a compound container,
+leaves unrelated boxes outside, and preserves the page's flowchart direction.
 The frame follows its members when they are dragged or restored from saved positions. Keep frames for a
 real boundary or collection of parts; do not add them just to decorate a diagram.
 
-**Box positions.** The automatic layout places a page's boxes; where it reads badly, the page may carry its
-own. Inside the Mermaid block, after the diagram, one `%% at <box id> <x> <y>` line per box (Mermaid reads
-`%%` as a comment, so Read view and GitHub ignore them):
+**Box positions.** ELK layered places a page's boxes automatically (honoring `flowchart LR|RL|TD|TB|BT`,
+keeping frames together, and prioritizing numbered arrows); where a page needs hand-tuned placement or
+stable positions, it may carry its own. Inside the Mermaid block, after the diagram, one
+`%% at <box id> <x> <y>` line per box (Mermaid reads `%%` as a comment, so Read view and GitHub ignore them):
 
 ```mermaid
   %% at writer 0 0
@@ -87,11 +88,15 @@ own. Inside the Mermaid block, after the diagram, one `%% at <box id> <x> <y>` l
 
 `x` and `y` are whole numbers, the box's top-left corner in layout units (pixels at zoom 1, independent of
 window size). A typical box is about 190 wide and 60 to 80 high, so 330 across and 130 down leaves room for
-a label. Frames still follow their members. A box without a line is placed by the automatic layout around
-the placed ones; a line for an id that is not a box on the page, a repeated id or a malformed line fails
-the check with its line. To get the lines without writing them, drag the boxes in the viewer, open the
-Legend and press "Copy box positions", then paste the lines over the old ones. A reader's own drags
-(kept in their browser) win over the page's positions; Reset layout returns to them.
+a label. Frames still follow their members. A box without a line is placed by ELK around the placed ones;
+a line for an id that is not a box on the page, a repeated id, a malformed line, overlapping boxes, or an
+arrow the router can't route cleanly fails the check with the page and box ids to adjust. To save positions
+from the viewer, drag the boxes, open the Legend, and press "Save layout" (writes the `%% at` lines into
+the page file through the dev server; over `file://` in standalone explainers, the button copies the lines
+to the clipboard). From the command line, `node tools/atlas/layout.mjs <config> [page...] [--write] [--only-missing]`
+runs the same ELK layout and prints or writes `%% at` lines. A reader's own drags (kept in their browser)
+win over the page's positions; Reset layout clears them and returns to the page's saved positions if it has
+them, else ELK.
 
 A journey step's `Shot` item fills the step card with the screenshot.
 
@@ -135,7 +140,8 @@ publish the dev server also publish what it serves; on a private repository whos
 It needs the project to be a git repository: it lists files with `git ls-files`.
 
 Grammar (a Mermaid line the format doesn't allow, a box without its section, numbered arrows out of order,
-a note linked to nothing); every path, link and `#id` resolving; every `coverage` directory under some box;
+a note linked to nothing); authored `%% at` positions that overlap boxes or leave an arrow unroutable;
+a warning (non-fatal) when a page has more than 12 boxes; every path, link and `#id` resolving; every `coverage` directory under some box;
 every service with its page; every journey step's map link and flow reached; flow participants being box ids;
 state machine pages indexed and on a box; dependency rows matching the breaks computed from value imports
 (a break with no row, a row with no break, a wrong example file), and file-rule rows matching each file's

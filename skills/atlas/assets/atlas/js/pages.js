@@ -38,7 +38,7 @@ const ID = "[A-Za-z][A-Za-z0-9_-]*";
 // A hyphen joins two parts of an id; one before an arrow's dashes ("a-->>b") is the arrow's.
 const SEQ_ID = "[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*";
 const LINE = {
-  header: /^flowchart (?:LR|RL|TB|TD|BT)$/,
+  header: /^flowchart (LR|RL|TB|TD|BT)$/,
   subgraph: new RegExp(`^subgraph (${ID})\\["([^"]+)"\\]$`),
   end: /^end$/,
   node: new RegExp(`^(${ID})\\["([^"]*)"\\]:::(\\w+)$`),
@@ -59,7 +59,7 @@ const LABEL_TAGS = /<br\/>|<\/?small>/g;
  * @returns {{
  *   title: string, view: string | null, intro: string,
  *   mermaid: null | {
- *     type: "flowchart" | "sequence" | null, source: string, line: number,
+ *     type: "flowchart" | "sequence" | null, direction: "LR" | "RL" | "TB" | "TD" | "BT" | null, source: string, line: number,
  *     nodes: {id, label, kind, line, frame: string | null}[], frames: {id, label, line, nodes: string[]}[],
  *     edges: {from, to, both, handedIn, label, step, line}[],
  *     noteLinks: {from, to, line}[],
@@ -107,6 +107,7 @@ export function parsePage(text) {
         else
           page.mermaid = {
             type: null,
+            direction: null,
             source: "",
             line: n,
             nodes: [],
@@ -174,11 +175,50 @@ export function parsePage(text) {
  */
 export function positionLines(positions) {
   const at = [...positions];
+  if (!at.length) return "";
   const x0 = Math.min(...at.map(([, p]) => p.x));
   const y0 = Math.min(...at.map(([, p]) => p.y));
   return at
     .map(([id, p]) => `%% at ${id} ${Math.round(p.x - x0)} ${Math.round(p.y - y0)}`)
     .join("\n");
+}
+
+/**
+ * Replaces every `%% at` line inside the first mermaid fenced block of `text` with `lines`
+ * (a newline-joined string from `positionLines`), leaving the rest of the file untouched.
+ * Returns null if `text` has no closed mermaid block.
+ */
+export function replacePositionLines(text, lines) {
+  const src = text.split("\n");
+  let open = -1;
+  let close = -1;
+  let fenceLen = 0;
+  for (let i = 0; i < src.length; i++) {
+    const marker = /^(`{3,})\s*(\S*)\s*$/.exec(src[i].trim());
+    if (!marker) continue;
+    if (open < 0) {
+      if (marker[2] === "mermaid") {
+        open = i;
+        fenceLen = marker[1].length;
+      }
+    } else if (marker[1].length >= fenceLen && !marker[2]) {
+      close = i;
+      break;
+    }
+  }
+  if (open < 0 || close < 0) return null;
+  const body = src.slice(open + 1, close);
+  const posLine = body.find((l) => /^%% at(\s|$)/.test(l.trim()));
+  const indentedLine = body.find((l) => /^\s+\S/.test(l));
+  const indent = (posLine ?? indentedLine)?.match(/^(\s*)/)?.[1] ?? "  ";
+  const kept = body.filter((l) => !/^%% at(\s|$)/.test(l.trim()));
+  const next = lines
+    ? lines
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => `${indent}${l}`)
+    : [];
+  return [...src.slice(0, open + 1), ...kept, ...next, ...src.slice(close)].join("\n");
 }
 
 function parseMermaidLine(mermaid, line, n, fail) {
@@ -194,8 +234,11 @@ function parseMermaidLine(mermaid, line, n, fail) {
     return;
   }
   if (!mermaid.type) {
-    if (LINE.header.test(line)) mermaid.type = "flowchart";
-    else if (LINE.sequenceHeader.test(line)) mermaid.type = "sequence";
+    const header = LINE.header.exec(line);
+    if (header) {
+      mermaid.type = "flowchart";
+      mermaid.direction = header[1];
+    } else if (LINE.sequenceHeader.test(line)) mermaid.type = "sequence";
     else
       fail(
         n,

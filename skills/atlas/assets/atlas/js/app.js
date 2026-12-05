@@ -312,6 +312,26 @@ async function mount(r, routeTransition) {
           adjustablePanel,
           showPanel,
           panelToggle: false,
+          savePositions: async (repoPath, positions) => {
+            const response = await fetch("positions", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                path: repoPath,
+                positions: Object.fromEntries(positions),
+              }),
+            });
+            if (!response.ok) {
+              throw new Error((await response.text()) || response.statusText);
+            }
+            const { lines } = await response.json();
+            const next = [];
+            for (const line of lines.split("\n").filter(Boolean)) {
+              const m = /^%% at (\S+) (-?\d+) (-?\d+)$/.exec(line);
+              if (m) next.push({ id: m[1], x: Number(m[2]), y: Number(m[3]), line: 0 });
+            }
+            level.page.mermaid.positions = next;
+          },
           el,
         },
       });

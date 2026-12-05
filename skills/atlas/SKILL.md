@@ -31,7 +31,9 @@ the version, date, or edition they describe.
   blocks.
 - **Durable Markdown Atlas** (`resources/markdown-atlas.md` + `assets/atlas/`):
   Markdown pages with one Mermaid diagram each, living beside what they
-  describe when people or agents will keep editing them over time.
+  describe when people or agents will keep editing them over time. Keep each
+  page under ~12 boxes: use a box that opens its own page instead of one huge
+  diagram.
 - **Making media** (`resources/media.md` + `scripts/`): `screens.json` region
   manifests, web capture (`capture-regions.mjs`), image callout baking
   (`annotate-image.mjs`), and video prep (`prep-video.mjs`).
