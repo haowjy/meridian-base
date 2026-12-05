@@ -19,7 +19,7 @@ to adopt it and lists the config; [example/](example/) is a working toy.
 - Keep it free of project names: nothing here outside comments may name the project it is used in,
   its directories or its packages (the project's own paths belong in its `atlas.config.mjs`).
 - [`pages.js`](js/pages.js) parses a page and has no DOM and no Node APIs, so `check.mjs` and the viewer read
-  pages the same way. Change the page format there, in `check.mjs` and in the README together. A
+  pages the same way. Change the page format there, in [`check-pages.mjs`](check-pages.mjs) and in the README together. A
   Mermaid `subgraph` is called a frame in code and reader-facing messages; `group` remains only a
   box kind, never the React Flow node type for a frame.
 - [`index.html`](index.html) and `styles/` ([`map.css`](styles/map.css), [`page.css`](styles/page.css)) hold no content and no colors: they paint with `--map-*`

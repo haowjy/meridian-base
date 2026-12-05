@@ -16,7 +16,7 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 - [`index.html`](../index.html) is the only page. It holds no content and no colors: the server ([`server.mjs`](../server.mjs))
   hands it the project's config at `/atlas/atlas.config.mjs` and every repo file at `/atlas/repo/<path>`.
 - No build step; ES modules in [`js/`](../js). [`pages.js`](../js/pages.js) parses a page and has no DOM and no Node APIs, so
-  [`check.mjs`](../check.mjs) and the viewer read pages the same way: change the format there, in [`check.mjs`](../check.mjs), and in
+  [`check.mjs`](../check.mjs) and the viewer read pages the same way: change the format there, in [`check-pages.mjs`](../check-pages.mjs), and in
   the project's README together. [`config.js`](../js/config.js) is the project's config as the viewer uses it (the one place
   that imports it). [`markdown.js`](../js/markdown.js) renders Markdown and Mermaid and turns every link into a `#` route (or
   a GitHub URL when the dev server wouldn't show the file); [`files.js`](../js/files.js) paints what the doc view shows for a
@@ -131,6 +131,15 @@ router, a grid A*, has the same search but no separation, which is why it overla
   example atlas and a project atlas (`ATLAS_CONFIG`) laid out and with each box dragged, and on seeded random cases.
   Not guaranteed: a box with more arrows than its sides have lanes, many labels in a small area, boxes
   overlapping. The test generates no case with more than two arrows per box on average.
+
+## Validation
+
+[`check.mjs`](../check.mjs) assembles the project checks. `runCheck(configFile)` returns the
+diagnostics and summary without printing or exiting; only the CLI does that.
+[`check-pages.mjs`](../check-pages.mjs) validates page format and cross-page links.
+[`check-dependencies.mjs`](../check-dependencies.mjs) matches dependency rules against their
+documented breaks. It shares the import scan under box Paths with the arrow check, but reads
+file-rule directories separately so imports outside box Paths don't affect unit rules.
 
 ## The server
 
