@@ -5,7 +5,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 ## [Unreleased]
 
 ### Changed
-- Model notes from use: `opus` (most work; puts its judgment ahead of stated decisions, unneeded confirmations and guardrails), `neon` (follows instructions; fixes, cleanup, simplifying, UI, user-facing writing; can make silent mistakes; drop stale "never launches it"), `sol` (brute-strength long work; can stop early or drift from rules; prompting: checkable finish line, verify claims), `astra` (long brute-force work, scope tightly), `fable` (rare step-back work). Effort notes on `sonnet`, `hydrogen`, `deepseek`.
+- Model notes from use: `opus` (most work; prefer `neon` to carry out a settled decision; prompting: mark decisions settled, name what needs no confirmation, name unwanted guardrails), `neon` (follows instructions; fixes, cleanup, simplifying, UI, user-facing writing; can make silent mistakes; drop stale "never launches it"), `sol` (brute-strength long work; can stop early or drift from rules; prompting: checkable finish line, verify claims), `astra` (long brute-force work, scope tightly), `fable` (rare step-back work). Effort notes on `sonnet`, `hydrogen`, `deepseek`.
 - `/atlas` docs: `SKILL.md` says both outputs are copies and how to keep each current after the skill updates; the walkthrough's refresh section speaks to an explainer's author, not the skill's maintainer.
 
 ## [0.25.7] - 2026-12-05

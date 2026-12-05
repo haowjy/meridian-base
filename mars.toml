@@ -49,7 +49,8 @@ exclude = [
 
 [models.opus]
 harness = "claude"
-description = "Most work: orchestration, implementation, review, writing and long sessions. Tends to put its own judgment ahead of the user's stated decisions, ask for confirmation it doesn't need, and add guardrails nobody asked for."
+description = "Most work: orchestration, implementation, review, writing and long sessions. To carry out a settled decision exactly as given, prefer `neon`."
+prompting = "It tends to reopen settled decisions, ask for confirmation it doesn't need, and add guardrails nobody asked for. Mark what is decided as settled, name what it may do without asking, and say which guardrails are unwanted."
 default_effort = "high"
 match = ["claude*opus*"]
 exclude = ["*:*"]
