@@ -1,7 +1,8 @@
-/*
- * Reads a map page (see README.md for the format). No DOM and no Node APIs, so the viewers and
- * check.mjs parse pages with the same code and cannot disagree about what a page says.
- */
+export function boxLabelParts(label) {
+  const [name, ...role] = label.split(/<br\s*\/?>/);
+  const text = (html) => html.replace(/<[^>]+>/g, "");
+  return { name: text(name), role: text(role.join(" ")) };
+}
 
 export const NODE_KINDS = [
   "person",

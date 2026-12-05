@@ -14,6 +14,8 @@ const MODULES = [
   { id: "./layout.js", file: resolve(atlasJsDir, "layout.js") },
   { id: "./route-grid.js", file: resolve(atlasJsDir, "route-grid.js") },
   { id: "./routes.js", file: resolve(atlasJsDir, "routes.js") },
+  { id: "./fullscreen.js", file: resolve(atlasJsDir, "fullscreen.js") },
+  { id: "./map-panel.js", file: resolve(atlasJsDir, "map-panel.js") },
   { id: "./map.js", file: resolve(atlasJsDir, "map.js") },
   { id: "./mount-maps.js", file: resolve(explainerDir, "mount-maps.js") },
 ];
@@ -57,7 +59,7 @@ export function buildAtlasMapBundle() {
     return `  ${JSON.stringify(id)}(__exports, __require) {\n${body}\n  }`;
   }).join(",\n");
 
-  return `/* Bundled from assets/atlas/js/ (dom, pages, frames, layout, route-grid, routes, map) and assets/explainer/ (mount-maps) for file:// use. */
+  return `/* Bundled from assets/atlas/js/ (dom, pages, frames, layout, route-grid, routes, fullscreen, map-panel, map) and assets/explainer/ (mount-maps) for file:// use. */
 (() => {
   const __modules = {
 ${entries}

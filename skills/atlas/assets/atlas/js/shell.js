@@ -1,4 +1,3 @@
-/* What the viewer shares: persisted panel state, theme, page fetching, and the top bar. */
 import { DARK, storageKey } from "./config.js";
 import { adjustablePanel as createAdjustablePanel, el } from "./dom.js";
 import { parsePage } from "./pages.js";

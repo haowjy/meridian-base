@@ -6,6 +6,7 @@
 - [page and screen parsing](js/pages.js)
 - [edge routing](js/routes.js)
 - [layout](js/layout.js)
+- [map details panel and legend](js/map-panel.js)
 - [layout CLI](layout.mjs)
 - [viewer server](server.mjs)
 
@@ -18,7 +19,7 @@ to adopt it and lists the config; [example/](example/) is a working toy.
 - Keep it free of project names: nothing here outside comments may name the project it is used in,
   its directories or its packages (the project's own paths belong in its `atlas.config.mjs`).
 - [`pages.js`](js/pages.js) parses a page and has no DOM and no Node APIs, so `check.mjs` and the viewer read
-  pages the same way. Change the page format there, in `check.mjs` and in the README together. A
+  pages the same way. Change the page format there, in [`check-pages.mjs`](check-pages.mjs) and in the README together. A
   Mermaid `subgraph` is called a frame in code and reader-facing messages; `group` remains only a
   box kind, never the React Flow node type for a frame.
 - [`index.html`](index.html) and `styles/` ([`map.css`](styles/map.css), [`page.css`](styles/page.css)) hold no content and no colors: they paint with `--map-*`
@@ -34,7 +35,7 @@ to adopt it and lists the config; [example/](example/) is a working toy.
 - To bump a library in `vendor/` (React, ReactDOM, `@xyflow/react`, `elkjs`, `marked`), replace the file,
   update every path that names its version, and rerun the skill's `scripts/bundle-map.mjs` (writes
   `../explainer/atlas-map.js`). React stays on 18 (19 has no UMD build).
-- Expandable content, the top-bar Docs menu included, overlays what is already there; only a split the
+- Expandable content, the mobile sidebar included, overlays what is already there; only a split the
   reader drags, such as the details panel, may resize its neighbor. The router in [`routes.js`](js/routes.js) keeps
   every arrow clear of boxes, frame titles and borders and every label on its own arrow; a dragged frame
   must not enclose an unrelated box. A frame is derived from its members whenever the map is drawn, never
