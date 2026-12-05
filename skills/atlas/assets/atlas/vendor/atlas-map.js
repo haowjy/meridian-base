@@ -63,7 +63,7 @@ const LABEL_TAGS = /<br\/>|<\/?small>/g;
  * @returns {{
  *   title: string, view: string | null, intro: string,
  *   mermaid: null | {
- *     type: "flowchart" | "sequence" | null, direction: "LR" | "RL" | "TB" | "TD" | "BT" | null, source: string, line: number,
+ *     type: "flowchart" | "sequence" | null, direction: "LR" | "RL" | "TB" | "TD" | "BT" | null, source: string, line: number, endLine: number | null,
  *     nodes: {id, label, kind, line, frame: string | null}[], frames: {id, label, line, nodes: string[]}[],
  *     edges: {from, to, both, handedIn, label, step, line}[],
  *     noteLinks: {from, to, line}[],
@@ -96,8 +96,10 @@ function parsePage(text) {
     const line = raw.trim();
     const marker = /^(`{3,})\s*(\S*)\s*$/.exec(line);
     if (fence) {
-      if (marker && marker[1].length >= fence.length && !marker[2]) fence = null;
-      else if (fence.kind === "mermaid") {
+      if (marker && marker[1].length >= fence.length && !marker[2]) {
+        if (fence.kind === "mermaid") page.mermaid.endLine = n;
+        fence = null;
+      } else if (fence.kind === "mermaid") {
         parseMermaidLine(page.mermaid, line, n, fail);
         page.mermaid.source += `${line}\n`;
       }
@@ -114,6 +116,7 @@ function parsePage(text) {
             direction: null,
             source: "",
             line: n,
+            endLine: null,
             nodes: [],
             frames: [],
             edges: [],
@@ -188,29 +191,15 @@ function positionLines(positions) {
 }
 
 /**
- * Replaces every `%% at` line inside the first mermaid fenced block of `text` with `lines`
- * (a newline-joined string from `positionLines`), leaving the rest of the file untouched.
- * Returns null if `text` has no closed mermaid block.
+ * Replaces every `%% at` line inside the page's mermaid fenced block (as located by `parsePage`)
+ * with `lines` (a newline-joined string from `positionLines`), leaving the rest of the file
+ * untouched. Returns null if `text` has no closed mermaid block.
  */
-function replacePositionLines(text, lines) {
+function replacePositionLines(text, lines, mermaid = parsePage(text).mermaid) {
+  if (!mermaid?.line || !mermaid.endLine) return null;
   const src = text.split("\n");
-  let open = -1;
-  let close = -1;
-  let fenceLen = 0;
-  for (let i = 0; i < src.length; i++) {
-    const marker = /^(`{3,})\s*(\S*)\s*$/.exec(src[i].trim());
-    if (!marker) continue;
-    if (open < 0) {
-      if (marker[2] === "mermaid") {
-        open = i;
-        fenceLen = marker[1].length;
-      }
-    } else if (marker[1].length >= fenceLen && !marker[2]) {
-      close = i;
-      break;
-    }
-  }
-  if (open < 0 || close < 0) return null;
+  const open = mermaid.line - 1;
+  const close = mermaid.endLine - 1;
   const body = src.slice(open + 1, close);
   const posLine = body.find((l) => /^%% at(\s|$)/.test(l.trim()));
   const indentedLine = body.find((l) => /^\s+\S/.test(l));
@@ -689,16 +678,12 @@ let elkPromise = null;
 async function getElk() {
   if (!elkPromise) {
     elkPromise = (async () => {
-      let ELK = globalThis.ELK;
-      if (!ELK) {
-        const mod = await import("../vendor/elk-0.10.0.bundled.js");
-        ELK =
-          (typeof mod.default === "function" && mod.default) ||
-          (typeof globalThis.ELK === "function" && globalThis.ELK) ||
-          mod;
-      }
-      // Bun defines globalThis.self without document, which makes elk-worker.min.js assume it runs
-      // in a Web Worker and skip module.exports. Hide self while constructing the first instance.
+      // Browser sets globalThis.ELK via <script>; Bun exports mod.default; Node sets globalThis.ELK via UMD side effect.
+      const ELK =
+        globalThis.ELK ??
+        (await import("../vendor/elk-0.10.0.bundled.js")).default ??
+        globalThis.ELK;
+      // Bun defines globalThis.self without document, making elk-worker skip module.exports.
       if (typeof document === "undefined" && typeof globalThis.self !== "undefined") {
         const prev = globalThis.self;
         globalThis.self = undefined;
@@ -720,9 +705,26 @@ const stripHtml = (text) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const wrapLines = (text, charW, maxW) => {
+  if (!text) return 0;
+  let lines = 1;
+  let lineW = 0;
+  for (const word of text.split(/\s+/)) {
+    const w = word.length * charW;
+    if (lineW > 0 && lineW + charW + w > maxW) {
+      lines++;
+      lineW = w;
+    } else {
+      lineW = lineW > 0 ? lineW + charW + w : w;
+    }
+  }
+  return lines;
+};
+
 /**
  * Estimates a box's rendered size from its label text when no DOM measurement is available.
- * Matches `.card` in page.css (min-width 120px, max-width 186px, 13.5px title, 11.5px sub).
+ * Calibrated to `.card` (min 120px, max 186px, 27px x-pad+border, 20px title line box, 15px sub
+ * line) and `.note-card` (max 220px, 22px x-pad+border, 16.2px line) in page.css.
  */
 function estimateNodeSize(node) {
   const [rawName, ...rawRole] = String(node.label ?? "")
@@ -731,19 +733,21 @@ function estimateNodeSize(node) {
   const name = stripHtml(rawName);
   const role = stripHtml(rawRole.join(" "));
   if (node.kind === "note") {
-    const w = Math.min(200, name.length * 6.4);
-    const lines = Math.max(1, Math.ceil((name.length * 6.4) / 200));
-    return { width: Math.ceil(w + 28), height: Math.max(48, 22 + 16 * lines) };
+    const innerMax = 198;
+    const w = Math.min(innerMax, name.length * 6.2);
+    const lines = Math.max(1, wrapLines(name, 6.2, innerMax));
+    return { width: Math.ceil(w + 22), height: Math.max(48, Math.ceil(16 + 16.2 * lines)) };
   }
-  const innerMax = 159;
-  const contentWidth = Math.min(innerMax, Math.max(name.length * 7.6, role.length * 6));
-  const width = Math.ceil(Math.max(120, Math.min(186, contentWidth + 27)));
-  const innerWidth = Math.max(1, width - 27);
-  const nameLines = Math.max(1, Math.ceil((name.length * 7.6) / innerWidth));
-  const roleLines = role ? Math.max(1, Math.ceil((role.length * 6) / innerWidth)) : 0;
+  const padX = 27;
+  const innerMax = 186 - padX;
+  const contentWidth = Math.min(innerMax, Math.max(name.length * 7.3, role.length * 6.2));
+  const width = Math.ceil(Math.max(120, Math.min(186, contentWidth + padX)));
+  const innerWidth = Math.max(1, width - padX);
+  const nameLines = Math.max(1, wrapLines(name, 7.3, innerWidth));
+  const roleLines = role ? wrapLines(role, 6.2, innerWidth) : 0;
   return {
     width,
-    height: Math.ceil(20 + nameLines * 17 + (roleLines ? 3 + roleLines * 15 : 0)),
+    height: Math.ceil(20 + nameLines * 20 + (roleLines ? 3 + roleLines * 15 : 0)),
   };
 }
 
@@ -958,7 +962,7 @@ async function elkLayout(level, sizes, labelSize) {
  * containers. `level.authored` (id → { x, y }) holds the positions the page itself carries; a box
  * with one stays there, and ELK places the rest around those.
  */
-async function layoutLevel(level, area = { width: 1280, height: 800 }) {
+async function layoutLevel(level) {
   const authored = level.authored ?? new Map();
   const frameDefs = level.frames ?? [];
   const frames = new Map(frameDefs.map((frame) => [frame.id, frame]));
@@ -988,8 +992,45 @@ async function layoutLevel(level, area = { width: 1280, height: 800 }) {
     if (rect) frameRects.set(frame.id, rect);
   }
   const bounds = boundsOf(positions, sizes, frames);
-  const zoom = fitZoom(bounds, area);
-  return { positions, frames: frameRects, bounds, zoom };
+  return { positions, frames: frameRects, bounds };
+}
+
+/**
+ * Lays out a parsed flowchart page using estimated box and label sizes, matching how headless
+ * callers (`check.mjs`, `layout.mjs`, `test/routes.test.mjs`) lay out a page without a DOM.
+ */
+async function layoutPage(
+  page,
+  authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }])),
+) {
+  const { nodes, frames = [], edges, noteLinks, direction } = page.mermaid;
+  const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
+  const labelSize = estimateLabelSize;
+  const level = { nodes, frames, edges, noteLinks, direction, sizes, labelSize, authored };
+  const laid = await layoutLevel(level);
+  const rects = new Map(
+    nodes.map((n) => [
+      n.id,
+      {
+        x: laid.positions.get(n.id).x,
+        y: laid.positions.get(n.id).y,
+        w: sizes.get(n.id).width,
+        h: sizes.get(n.id).height,
+      },
+    ]),
+  );
+  const titleWidth = (label) => label.length * 8;
+  const noteIds = new Set(nodes.filter((n) => n.kind === "note").map((n) => n.id));
+  return {
+    level,
+    positions: laid.positions,
+    bounds: laid.bounds,
+    rects,
+    sizes,
+    labelSize,
+    titleWidth,
+    noteIds,
+  };
 }
 
   __exports.READABLE_ZOOM = READABLE_ZOOM;
@@ -997,6 +1038,7 @@ async function layoutLevel(level, area = { width: 1280, height: 800 }) {
   __exports.estimateLabelSize = estimateLabelSize;
   __exports.fitZoom = fitZoom;
   __exports.layoutLevel = layoutLevel;
+  __exports.layoutPage = layoutPage;
 
   },
   "./route-grid.js"(__exports, __require) {
@@ -1429,7 +1471,7 @@ function createGrid({ boxes, titles, outlines, frames }) {
  * the arrow is a straight line and `exact` is false. No DOM.
  */
 
-const { MEMBER_OUTLINE } = __require("./frames.js");
+const { frameShapes, MEMBER_OUTLINE } = __require("./frames.js");
 const { CLEAR, createGrid, D, R } = __require("./route-grid.js");
 const ROUND = 10;
 /** Room a label keeps from the ends of its run: a bend, a rounded corner or an arrowhead. */
@@ -1790,6 +1832,17 @@ function levelInput({ rects, frames, edges, noteLinks, labelSize }) {
   };
 }
 
+/** Builds routeArrows() input for a laid-out page (from layoutPage), optionally with moved rects. */
+function pageRouteInput(laid, rects = laid.rects) {
+  return levelInput({
+    rects,
+    frames: frameShapes(laid.level.frames, rects, laid.titleWidth, laid.noteIds),
+    edges: laid.level.edges,
+    noteLinks: laid.level.noteLinks,
+    labelSize: laid.labelSize,
+  });
+}
+
 /** Routes a level as the viewer draws it: { arrows (one per edge), links (one per note link), bounds }. */
 function routeLevel(level) {
   const { arrows, bounds } = routeArrows(levelInput(level));
@@ -1802,6 +1855,7 @@ function routeLevel(level) {
 
   __exports.routeArrows = routeArrows;
   __exports.levelInput = levelInput;
+  __exports.pageRouteInput = pageRouteInput;
   __exports.routeLevel = routeLevel;
 
   },
@@ -2190,19 +2244,22 @@ function freeArea(diagram) {
 }
 
 /**
- * Fit the whole level in the free area (Fit button), or open at a readable zoom and let the reader
- * pan when the page is wider or taller than the view (`readable: true`).
+ * Fit the whole level in the free area (Fit button), or open at a readable zoom centered on
+ * `focus` (first box of the numbered path, else middle of the layout) when the page is wider or
+ * taller than the view (`readable: true`).
  */
 function fitLevel(flow, bounds, diagram, options = {}) {
   const free = diagram && freeArea(diagram);
   if (!bounds || !free?.width) return;
-  const { readable = false, ...viewportOptions } = options;
+  const { readable = false, focus = null, ...viewportOptions } = options;
   const fit = fitZoom(bounds, free);
   if (readable && fit < READABLE_ZOOM) {
     const zoom = READABLE_ZOOM;
-    const x = free.x + FIT_PAD;
-    const y = free.y + FIT_PAD;
-    flow.setViewport({ x: x - bounds.x0 * zoom, y: y - bounds.y0 * zoom, zoom }, viewportOptions);
+    const cx = focus ? focus.x + focus.w / 2 : (bounds.x0 + bounds.x1) / 2;
+    const cy = focus ? focus.y + focus.h / 2 : (bounds.y0 + bounds.y1) / 2;
+    const x = free.x + free.width / 2 - cx * zoom;
+    const y = free.y + free.height / 2 - cy * zoom;
+    flow.setViewport({ x, y, zoom }, viewportOptions);
     return;
   }
   const zoom = Math.min(fit, MAX_FIT_ZOOM);
@@ -2299,62 +2356,65 @@ function Flow({
     (a, b) => a.width === b.width && a.height === b.height,
   );
   const measured = RF.useNodesInitialized();
-  // Laid out once per drawing area and per Reset; a drag only changes positions, never this key.
-  const [placement, setPlacement] = useState({ key: null, reset: 0 });
-  const areaKey = `${area.width}x${area.height}:${placement.reset}`;
+  // Laid out once on mount and per Reset; drags and resizes never re-run layout.
+  const [placement, setPlacement] = useState({ laid: -1, reset: 0 });
+  const [layoutError, setLayoutError] = useState(null);
+  const laidOut = placement.laid === placement.reset;
   const areaNow = useRef(area);
   areaNow.current = area;
 
   useEffect(() => {
-    if (!measured || placement.key === areaKey || !area.width) return;
+    if (!measured || laidOut) return;
     let cancelled = false;
+    setLayoutError(null);
     const sizes = new Map(flow.getNodes().map((n) => [n.id, n.measured]));
     const authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }]));
     const saved = savedLayout(layoutKey);
     const useSaved = sourceNodes.every(
       (n) => Number.isFinite(saved[n.id]?.x) && Number.isFinite(saved[n.id]?.y),
     );
-    layoutLevel(
-      {
-        nodes: sourceNodes,
-        frames,
-        edges: sourceEdges,
-        noteLinks,
-        direction: page.mermaid.direction,
-        sizes,
-        labelSize,
-        authored,
-      },
-      area,
-    ).then(({ positions, frames: layoutFrames }) => {
-      if (cancelled) return;
-      setNodes((current) =>
-        current.map((n) => {
-          if (n.type === "frame") {
-            const frame = layoutFrames.get(n.data.id);
+    layoutLevel({
+      nodes: sourceNodes,
+      frames,
+      edges: sourceEdges,
+      noteLinks,
+      direction: page.mermaid.direction,
+      sizes,
+      labelSize,
+      authored,
+    })
+      .then(({ positions, frames: layoutFrames }) => {
+        if (cancelled) return;
+        setNodes((current) =>
+          current.map((n) => {
+            if (n.type === "frame") {
+              const frame = layoutFrames.get(n.data.id);
+              return {
+                ...n,
+                position: frame ? { x: frame.x, y: frame.y } : n.position,
+                style: frame ? { width: frame.w, height: frame.h } : {},
+              };
+            }
             return {
               ...n,
-              position: frame ? { x: frame.x, y: frame.y } : n.position,
-              style: frame ? { width: frame.w, height: frame.h } : {},
+              position: useSaved ? saved[n.id] : positions.get(n.id),
+              style: {},
             };
-          }
-          return {
-            ...n,
-            position: useSaved ? saved[n.id] : positions.get(n.id),
-            style: {},
-          };
-        }),
-      );
-      setPlacement((p) => ({ ...p, key: areaKey }));
-    });
+          }),
+        );
+        setPlacement((p) => ({ ...p, laid: p.reset }));
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Atlas layout failed:", error);
+        setLayoutError(error?.message || "Could not lay out this diagram.");
+      });
     return () => {
       cancelled = true;
     };
   }, [
     measured,
-    placement.key,
-    areaKey,
-    area,
+    laidOut,
     flow,
     page,
     sourceNodes,
@@ -2378,7 +2438,7 @@ function Flow({
   const touches = (e) => selectedId !== null && (e.from === selectedId || e.to === selectedId);
   const rects = useMemo(
     () =>
-      placement.key &&
+      laidOut &&
       new Map(
         nodes
           .filter((n) => n.type !== "frame")
@@ -2387,15 +2447,15 @@ function Flow({
             { x: n.position.x, y: n.position.y, w: n.measured.width, h: n.measured.height },
           ]),
       ),
-    [placement.key, nodes],
+    [laidOut, nodes],
   );
   const frameRects = useMemo(() => {
-    if (!placement.key || !rects) return new Map();
+    if (!laidOut || !rects) return new Map();
     const notes = new Set(
       sourceNodes.filter((node) => node.kind === "note").map((node) => node.id),
     );
     return frameShapes(frames, rects, titleWidth, notes);
-  }, [placement.key, frames, rects, sourceNodes, titleWidth]);
+  }, [laidOut, frames, rects, sourceNodes, titleWidth]);
   // One routing serves every selection: choosing a box changes which labels show, never where arrows run.
   const routes = useMemo(
     () =>
@@ -2408,8 +2468,10 @@ function Flow({
   rectsNow.current = rects;
 
   useEffect(() => {
-    if (!placement.key) return;
+    if (!laidOut) return;
     let timer;
+    const firstStep = sourceEdges.filter((e) => e.step !== null).sort((a, b) => a.step - b.step)[0];
+    const focus = firstStep ? (rectsNow.current?.get(firstStep.from) ?? null) : null;
     const frame = requestAnimationFrame(() => {
       const area = areaNow.current;
       const transitionRect = transition?.box && rectsNow.current?.get(transition.box);
@@ -2420,7 +2482,7 @@ function Flow({
       ) {
         zoomToRect(flow, transitionRect, area, 1.45);
         timer = setTimeout(
-          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true }),
+          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true, focus }),
           80,
         );
         return;
@@ -2441,18 +2503,18 @@ function Flow({
           transitionRect ? 1.45 : 1.5,
         );
         timer = setTimeout(
-          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true }),
+          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true, focus }),
           80,
         );
         return;
       }
-      fitLevel(flow, bounds.current, diagram, { readable: true });
+      fitLevel(flow, bounds.current, diagram, { readable: true, focus });
     });
     return () => {
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
     };
-  }, [placement.key, flow, diagram]);
+  }, [laidOut, placement.reset, sourceEdges, flow, diagram]);
 
   const renderedNodes = useMemo(
     () =>
@@ -2533,7 +2595,8 @@ function Flow({
 
   const reset = () => {
     saveLayout(layoutKey, null);
-    setPlacement((p) => ({ ...p, key: null, reset: p.reset + 1 }));
+    setLayoutError(null);
+    setPlacement((p) => ({ ...p, reset: p.reset + 1 }));
   };
 
   return h(
@@ -2568,6 +2631,7 @@ function Flow({
         "aria-label": `${page.title} diagram`,
       },
       h(RF.Background, { variant: RF.BackgroundVariant.Dots, gap: 20, size: 1 }),
+      layoutError && h("div", { className: "diagram-error", role: "alert" }, layoutError),
       h(
         RF.Panel,
         { position: "bottom-right", className: "diagram-zoom" },

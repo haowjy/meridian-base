@@ -383,19 +383,22 @@ function freeArea(diagram) {
 }
 
 /**
- * Fit the whole level in the free area (Fit button), or open at a readable zoom and let the reader
- * pan when the page is wider or taller than the view (`readable: true`).
+ * Fit the whole level in the free area (Fit button), or open at a readable zoom centered on
+ * `focus` (first box of the numbered path, else middle of the layout) when the page is wider or
+ * taller than the view (`readable: true`).
  */
 function fitLevel(flow, bounds, diagram, options = {}) {
   const free = diagram && freeArea(diagram);
   if (!bounds || !free?.width) return;
-  const { readable = false, ...viewportOptions } = options;
+  const { readable = false, focus = null, ...viewportOptions } = options;
   const fit = fitZoom(bounds, free);
   if (readable && fit < READABLE_ZOOM) {
     const zoom = READABLE_ZOOM;
-    const x = free.x + FIT_PAD;
-    const y = free.y + FIT_PAD;
-    flow.setViewport({ x: x - bounds.x0 * zoom, y: y - bounds.y0 * zoom, zoom }, viewportOptions);
+    const cx = focus ? focus.x + focus.w / 2 : (bounds.x0 + bounds.x1) / 2;
+    const cy = focus ? focus.y + focus.h / 2 : (bounds.y0 + bounds.y1) / 2;
+    const x = free.x + free.width / 2 - cx * zoom;
+    const y = free.y + free.height / 2 - cy * zoom;
+    flow.setViewport({ x, y, zoom }, viewportOptions);
     return;
   }
   const zoom = Math.min(fit, MAX_FIT_ZOOM);
@@ -606,6 +609,8 @@ function Flow({
   useEffect(() => {
     if (!laidOut) return;
     let timer;
+    const firstStep = sourceEdges.filter((e) => e.step !== null).sort((a, b) => a.step - b.step)[0];
+    const focus = firstStep ? (rectsNow.current?.get(firstStep.from) ?? null) : null;
     const frame = requestAnimationFrame(() => {
       const area = areaNow.current;
       const transitionRect = transition?.box && rectsNow.current?.get(transition.box);
@@ -616,7 +621,7 @@ function Flow({
       ) {
         zoomToRect(flow, transitionRect, area, 1.45);
         timer = setTimeout(
-          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true }),
+          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true, focus }),
           80,
         );
         return;
@@ -637,18 +642,18 @@ function Flow({
           transitionRect ? 1.45 : 1.5,
         );
         timer = setTimeout(
-          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true }),
+          () => fitLevel(flow, bounds.current, diagram, { duration: 420, readable: true, focus }),
           80,
         );
         return;
       }
-      fitLevel(flow, bounds.current, diagram, { readable: true });
+      fitLevel(flow, bounds.current, diagram, { readable: true, focus });
     });
     return () => {
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
     };
-  }, [laidOut, placement.reset, flow, diagram]);
+  }, [laidOut, placement.reset, sourceEdges, flow, diagram]);
 
   const renderedNodes = useMemo(
     () =>
