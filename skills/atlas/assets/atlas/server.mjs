@@ -34,7 +34,7 @@ const IMAGE_TYPES = {
   ".webp": "image/webp",
 };
 /** Engine files the browser may load; the example, check and server code stay out. */
-const ENGINE_FILES = /^\/(?:index\.html|js\/[\w.-]+\.js|styles\/page\.css|vendor\/[\w.-]+\.css)$/;
+const ENGINE_FILES = /^\/(?:index\.html|js\/[\w.-]+\.js|styles\/page\.css|vendor\/[\w.-]+\.(?:css|js))$/;
 const REFRESH_MS = 2000;
 
 /**

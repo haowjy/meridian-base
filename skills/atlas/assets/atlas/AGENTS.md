@@ -29,8 +29,10 @@ to adopt it and lists the config; [example/](example/) is a working toy.
 - A repo path from the address bar goes through `fetchRepoEntry`, which checks the URL the browser
   will request. The server serves only what git tracks, as `text/plain` with `nosniff` and a
   `sandbox` CSP, never as HTML or SVG; don't widen that.
-- Third-party scripts are pinned with integrity hashes. To bump one, fetch the new file and
-  recompute its `sha384`. React stays on 18 (19 has no UMD build).
+- React, ReactDOM, `@xyflow/react` and `marked` live in `vendor/`, shared by the viewer and the
+  explainer starters; to bump one, replace the file, update every path that names its version, and
+  rerun `scripts/bundle-map.mjs`. Mermaid loads from the CDN with an integrity hash. React stays on
+  18 (19 has no UMD build).
 - Expandable content must overlay what is already there rather than changing neighbouring geometry;
   this includes the top-bar Docs menu. Arrows and labels come from the router in [`routes.js`](js/routes.js), which keeps every
   arrow clear of boxes, frame titles and borders and every label on its own arrow, free of everything; a
