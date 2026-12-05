@@ -383,9 +383,10 @@ function freeArea(diagram) {
 }
 
 /**
- * Fit the whole level in the free area (Fit button), or open at a readable zoom centered on
- * `focus` (first box of the numbered path, else middle of the layout) when the page is wider or
- * taller than the view (`readable: true`).
+ * Fit the whole level in the free area (Fit button), or, when that would drop below a readable
+ * zoom (`readable: true`), open at READABLE_ZOOM showing the start of the level: on each axis the
+ * layout is centered if it fits and otherwise starts at the free area's edge, moved on only as far
+ * as it takes to show `focus` (the first box of the numbered path).
  */
 function fitLevel(flow, bounds, diagram, options = {}) {
   const free = diagram && freeArea(diagram);
@@ -394,10 +395,19 @@ function fitLevel(flow, bounds, diagram, options = {}) {
   const fit = fitZoom(bounds, free);
   if (readable && fit < READABLE_ZOOM) {
     const zoom = READABLE_ZOOM;
-    const cx = focus ? focus.x + focus.w / 2 : (bounds.x0 + bounds.x1) / 2;
-    const cy = focus ? focus.y + focus.h / 2 : (bounds.y0 + bounds.y1) / 2;
-    const x = free.x + free.width / 2 - cx * zoom;
-    const y = free.y + free.height / 2 - cy * zoom;
+    const offset = (start, end, freeStart, freeSize, focusStart, focusSize) => {
+      if ((end - start) * zoom <= freeSize)
+        return freeStart + (freeSize - (end - start) * zoom) / 2 - start * zoom;
+      const fromStart = freeStart + FIT_PAD - start * zoom;
+      if (
+        focusStart == null ||
+        (focusStart + focusSize) * zoom + fromStart <= freeStart + freeSize - FIT_PAD
+      )
+        return fromStart;
+      return freeStart + FIT_PAD - focusStart * zoom;
+    };
+    const x = offset(bounds.x0, bounds.x1, free.x, free.width, focus?.x, focus?.w);
+    const y = offset(bounds.y0, bounds.y1, free.y, free.height, focus?.y, focus?.h);
     flow.setViewport({ x, y, zoom }, viewportOptions);
     return;
   }
