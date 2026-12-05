@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { estimateLabelSize, estimateNodeSize, layoutLevel } from "./js/layout.js";
+import { layoutPage } from "./js/layout.js";
 import { loadLevelPages, positionLines, replacePositionLines } from "./js/pages.js";
 
 const usage = `Usage:
@@ -63,29 +63,12 @@ if (requestedPages.length) {
 }
 
 for (const level of targets) {
-  const {
-    nodes,
-    frames = [],
-    edges,
-    noteLinks,
-    direction,
-    positions: existing,
-  } = level.page.mermaid;
+  const { nodes, positions: existing } = level.page.mermaid;
   if (!nodes.length) continue;
-  const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
   const authored = values["only-missing"]
     ? new Map(existing.map(({ id, x, y }) => [id, { x, y }]))
     : new Map();
-  const laid = await layoutLevel({
-    nodes,
-    frames,
-    edges,
-    noteLinks,
-    direction,
-    sizes,
-    labelSize: estimateLabelSize,
-    authored,
-  });
+  const laid = await layoutPage(level.page, authored);
   const lines = positionLines(laid.positions);
   if (values.write) {
     const file = join(repo, level.path);

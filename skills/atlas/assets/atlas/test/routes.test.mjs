@@ -17,10 +17,10 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { coversTitle, frameShapes, titleSpots } from "../js/frames.js";
-import { estimateLabelSize, estimateNodeSize, layoutLevel } from "../js/layout.js";
+import { layoutPage } from "../js/layout.js";
 import { loadLevelPages, parsePage, positionLines } from "../js/pages.js";
 import { CLEAR, FRAME_CLEAR, PORT_MARGIN } from "../js/route-grid.js";
-import { levelInput, routeArrows } from "../js/routes.js";
+import { levelInput, pageRouteInput, routeArrows } from "../js/routes.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // A project atlas to check besides the example, e.g. ATLAS_CONFIG=.context/system-architecture/atlas.config.mjs.
@@ -218,43 +218,7 @@ async function loadAtlas(configFile) {
   return loadLevelPages(read, config.pagesDir);
 }
 
-/** A page as the viewer lays it out, with box sizes from their text (the viewer measures them). */
-async function layoutPage(
-  page,
-  authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }])),
-) {
-  const { nodes, frames = [], edges, noteLinks, direction } = page.mermaid;
-  const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
-  const labelSize = estimateLabelSize;
-  const level = { nodes, frames, edges, noteLinks, direction, sizes, labelSize, authored };
-  const laid = await layoutLevel(level);
-  const rects = new Map(
-    nodes.map((n) => [
-      n.id,
-      {
-        x: laid.positions.get(n.id).x,
-        y: laid.positions.get(n.id).y,
-        w: sizes.get(n.id).width,
-        h: sizes.get(n.id).height,
-      },
-    ]),
-  );
-  return { level, rects, labelSize, titleWidth: (label) => label.length * 8, sizes };
-}
-
-const inputFor = (p, rects) =>
-  levelInput({
-    rects,
-    frames: frameShapes(
-      p.level.frames,
-      rects,
-      p.titleWidth,
-      new Set(p.level.nodes.filter((n) => n.kind === "note").map((n) => n.id)),
-    ),
-    edges: p.level.edges,
-    noteLinks: p.level.noteLinks,
-    labelSize: p.labelSize,
-  });
+const inputFor = (p, rects) => pageRouteInput(p, rects);
 
 /** Moves box `id` to a random place that leaves a gap round every other box and frame title. */
 function drag(p, rects, id, rand) {

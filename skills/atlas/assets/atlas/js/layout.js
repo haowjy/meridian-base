@@ -348,3 +348,41 @@ export async function layoutLevel(level) {
   const bounds = boundsOf(positions, sizes, frames);
   return { positions, frames: frameRects, bounds };
 }
+
+/**
+ * Lays out a parsed flowchart page using estimated box and label sizes, matching how headless
+ * callers (`check.mjs`, `layout.mjs`, `test/routes.test.mjs`) lay out a page without a DOM.
+ */
+export async function layoutPage(
+  page,
+  authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }])),
+) {
+  const { nodes, frames = [], edges, noteLinks, direction } = page.mermaid;
+  const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
+  const labelSize = estimateLabelSize;
+  const level = { nodes, frames, edges, noteLinks, direction, sizes, labelSize, authored };
+  const laid = await layoutLevel(level);
+  const rects = new Map(
+    nodes.map((n) => [
+      n.id,
+      {
+        x: laid.positions.get(n.id).x,
+        y: laid.positions.get(n.id).y,
+        w: sizes.get(n.id).width,
+        h: sizes.get(n.id).height,
+      },
+    ]),
+  );
+  const titleWidth = (label) => label.length * 8;
+  const noteIds = new Set(nodes.filter((n) => n.kind === "note").map((n) => n.id));
+  return {
+    level,
+    positions: laid.positions,
+    bounds: laid.bounds,
+    rects,
+    sizes,
+    labelSize,
+    titleWidth,
+    noteIds,
+  };
+}

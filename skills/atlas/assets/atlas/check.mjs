@@ -10,8 +10,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readImports, sourceFilesUnder, under, workspacePackages } from "./imports.mjs";
-import { frameShapes } from "./js/frames.js";
-import { estimateLabelSize, estimateNodeSize, layoutLevel } from "./js/layout.js";
+import { estimateNodeSize, layoutPage } from "./js/layout.js";
 import {
   globRegExp,
   item,
@@ -29,7 +28,7 @@ import {
   unitOf,
   withoutFences,
 } from "./js/pages.js";
-import { levelInput, routeArrows } from "./js/routes.js";
+import { pageRouteInput, routeArrows } from "./js/routes.js";
 import { readTokens, tokenSource } from "./tokens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -331,37 +330,8 @@ for (const { file, path, page } of levels) {
           );
       }
     }
-    const authored = new Map(authoredPositions.map(({ id, x, y }) => [id, { x, y }]));
-    const laid = await layoutLevel({
-      nodes,
-      frames,
-      edges,
-      noteLinks: page.mermaid.noteLinks,
-      direction: page.mermaid.direction,
-      sizes,
-      labelSize: estimateLabelSize,
-      authored,
-    });
-    const rects = new Map(
-      nodes.map((n) => [
-        n.id,
-        {
-          x: laid.positions.get(n.id).x,
-          y: laid.positions.get(n.id).y,
-          w: sizes.get(n.id).width,
-          h: sizes.get(n.id).height,
-        },
-      ]),
-    );
-    const noteIds = new Set(nodes.filter((n) => n.kind === "note").map((n) => n.id));
-    const shapes = frameShapes(frames, rects, (label) => label.length * 8, noteIds);
-    const input = levelInput({
-      rects,
-      frames: shapes,
-      edges,
-      noteLinks: page.mermaid.noteLinks,
-      labelSize: estimateLabelSize,
-    });
+    const laid = await layoutPage(page);
+    const input = pageRouteInput(laid);
     const routed = routeArrows(input);
     for (const [i, route] of routed.arrows.entries()) {
       const arrow = input.arrows[i];
