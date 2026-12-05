@@ -2,7 +2,7 @@
  * Shared runtimes loaded before this file:
  *   assets/atlas-map.js       (AtlasMap)   — parseMapScripts, mountMaps
  *   assets/explainer-base.js  (AtlasBase)  — initTheme, setHash, mountMapFrame
- *   assets/explainer-media.js (AtlasMedia) — esc, parseMapRef, createJumpButton, calloutFigure, videoFigure, dropVideos, pauseVideos, createStepper */
+ *   assets/explainer-media.js (AtlasMedia) — esc, parseMapRef, createJumpButton, calloutFigure, videoFigure, dropVideos, pauseVideos, isInteractiveTarget, createStepper */
 (() => {
   const { initTheme, setHash, mountMapFrame } = globalThis.AtlasBase;
   const {
@@ -13,6 +13,7 @@
     videoFigure,
     dropVideos,
     pauseVideos,
+    isInteractiveTarget,
     createStepper,
   } = globalThis.AtlasMedia;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -116,7 +117,7 @@
   const walkthroughCount = document.getElementById("walkthroughCount");
   if (walkthroughCount) walkthroughCount.textContent = String(STEPS.length);
 
-  const stepperApi = createStepper({
+  createStepper({
     root: document.getElementById("stepper"),
     body: document.getElementById("stepBody"),
     count: document.getElementById("stepCount"),
@@ -129,6 +130,10 @@
     multiMedia: "tabs",
     headingTag: "h2",
     jumpPlacement: "header",
+    isActive: () =>
+      activeView === "walkthrough" &&
+      !isLightboxOpen() &&
+      !mapHosts.some(({ ctrl }) => ctrl.isFullscreen),
   });
 
   // ---- Evidence Gallery & Modal Lightbox ----
@@ -281,38 +286,23 @@
     renderEvidence();
   }
 
-  // ---- Global keyboard shortcuts ----
+  // ---- Lightbox keyboard shortcuts ----
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isLightboxOpen()) {
+    if (!isLightboxOpen()) return;
+    if (e.key === "Escape") {
       e.preventDefault();
       closeLightbox();
       return;
     }
-
-    const tag = e.target?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "VIDEO") return;
-
-    if (isLightboxOpen()) {
-      if (e.key === "ArrowLeft" && lightboxIndex > 0) {
-        e.preventDefault();
-        openLightbox(lightboxIndex - 1);
-      } else if (e.key === "ArrowRight" && lightboxIndex < filteredEvidence.length - 1) {
-        e.preventDefault();
-        openLightbox(lightboxIndex + 1);
-      }
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isInteractiveTarget(e.target)) {
       return;
     }
-
-    const hasFullscreenMap = mapHosts.some(({ ctrl }) => ctrl.isFullscreen);
-    if (activeView === "walkthrough" && stepperApi?.getMode() === "step" && !hasFullscreenMap) {
-      const idx = stepperApi.getIndex();
-      if (e.key === "ArrowLeft" && idx > 0) {
-        e.preventDefault();
-        stepperApi.renderStep(idx - 1);
-      } else if (e.key === "ArrowRight" && idx < STEPS.length - 1) {
-        e.preventDefault();
-        stepperApi.renderStep(idx + 1);
-      }
+    if (e.key === "ArrowLeft" && lightboxIndex > 0) {
+      e.preventDefault();
+      openLightbox(lightboxIndex - 1);
+    } else if (e.key === "ArrowRight" && lightboxIndex < filteredEvidence.length - 1) {
+      e.preventDefault();
+      openLightbox(lightboxIndex + 1);
     }
   });
 

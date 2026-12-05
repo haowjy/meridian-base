@@ -17,10 +17,13 @@ import { globRegExp, linksOf, resolveHref, unitOf } from "./js/pages.js";
 import { readTokens, tokenSource } from "./tokens.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
+let configImportSeq = 0;
 
 export async function runCheck(configFile) {
   configFile = resolve(configFile);
-  const config = (await import(pathToFileURL(configFile).href)).default;
+  const configUrl = pathToFileURL(configFile);
+  configUrl.searchParams.set("v", String(++configImportSeq));
+  const config = (await import(configUrl.href)).default;
   const repo = resolve(dirname(configFile), config.root ?? ".");
   const pagesDir = config.pagesDir;
   const dependenciesPage = config.nav?.dependencies ? config.dependencies.page : null;

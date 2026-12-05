@@ -1,5 +1,6 @@
 import { el } from "./dom.js";
 import { boxLabelParts } from "./pages.js";
+import { createPalette } from "./palette.js";
 
 const SEARCH_ICON =
   '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
@@ -51,110 +52,22 @@ function buildSearchIndex(levels) {
   return entries;
 }
 
+function scoreMatch(item, queryLower) {
+  if (item.idLower === queryLower || item.titleLower === queryLower) return 0;
+  if (item.titleLower.startsWith(queryLower) || item.idLower.startsWith(queryLower)) return 1;
+  if (item.titleLower.includes(queryLower) || item.idLower.includes(queryLower)) return 2;
+  return 3;
+}
+
 export function createSearch(levels, onSelect) {
   const searchIndex = buildSearchIndex(levels);
-  let cmdMatches = [];
-  let cmdActiveIdx = 0;
-  let cmdReturnFocus = null;
-
-  function openSearch() {
-    if (!cmdBackdrop.hidden) return;
-    cmdReturnFocus = document.activeElement;
-    cmdBackdrop.hidden = false;
-    cmdInput.value = "";
-    renderSearchResults("");
-    cmdInput.focus();
-  }
-
-  function closeSearch() {
-    if (cmdBackdrop.hidden) return;
-    cmdBackdrop.hidden = true;
-    if (cmdReturnFocus && typeof cmdReturnFocus.focus === "function") {
-      cmdReturnFocus.focus({ preventScroll: true });
-      cmdReturnFocus = null;
-    }
-  }
-
-  function scoreMatch(item, queryLower) {
-    if (item.idLower === queryLower || item.titleLower === queryLower) return 0;
-    if (item.titleLower.startsWith(queryLower) || item.idLower.startsWith(queryLower)) return 1;
-    if (item.titleLower.includes(queryLower) || item.idLower.includes(queryLower)) return 2;
-    return 3;
-  }
-
-  function renderSearchResults(query) {
-    const trimmed = query.trim().toLowerCase();
-    const terms = trimmed.split(/\s+/).filter(Boolean);
-    cmdMatches = terms.length
-      ? searchIndex
-          .filter((entry) => terms.every((t) => entry.haystack.includes(t)))
-          .sort((a, b) => scoreMatch(a, trimmed) - scoreMatch(b, trimmed))
-      : searchIndex;
-    cmdActiveIdx = 0;
-
-    if (!cmdMatches.length) {
-      cmdResults.replaceChildren(
-        el("div", { class: "cmd-empty" }, `No boxes match "${query.trim()}"`),
-      );
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    cmdMatches.slice(0, 50).forEach((entry, idx) => {
-      const titleRow = el(
-        "span",
-        { class: "cmd-item-title-row" },
-        el("span", { class: "cmd-item-title" }, entry.title),
-        el("span", { class: `chip kind-${entry.kind}` }, entry.kind),
-      );
-      const main = el(
-        "span",
-        { class: "cmd-item-main" },
-        titleRow,
-        entry.sub ? el("span", { class: "cmd-item-sub" }, entry.sub) : null,
-      );
-      const btn = el(
-        "button",
-        {
-          type: "button",
-          class: "cmd-item",
-          role: "option",
-          "aria-selected": String(idx === cmdActiveIdx),
-          "data-index": String(idx),
-          onmouseenter: () => setActiveSearchIndex(idx),
-          onclick: () => selectSearchItem(entry),
-        },
-        main,
-        el("span", { class: "cmd-item-map" }, entry.levelTitle),
-      );
-      frag.append(btn);
-    });
-    cmdResults.replaceChildren(frag);
-  }
-
-  function setActiveSearchIndex(nextIdx) {
-    const items = cmdResults.querySelectorAll(".cmd-item");
-    if (!items?.length) return;
-    cmdActiveIdx = (nextIdx + items.length) % items.length;
-    items.forEach((node, i) => {
-      const active = i === cmdActiveIdx;
-      node.setAttribute("aria-selected", String(active));
-      if (active) node.scrollIntoView({ block: "nearest" });
-    });
-  }
-
-  function selectSearchItem(entry) {
-    closeSearch();
-    onSelect(entry.levelId, entry.boxId);
-  }
-
   const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || "");
+
   const searchTrigger = el("button", {
     type: "button",
     class: "search-trigger",
     "aria-label": "Search boxes",
     title: `Search boxes (${isMac ? "⌘K" : "Ctrl+K"} or /)`,
-    onclick: openSearch,
   });
   searchTrigger.innerHTML = SEARCH_ICON;
   searchTrigger.append(
@@ -169,23 +82,6 @@ export function createSearch(levels, onSelect) {
     "aria-label": "Search boxes across all levels",
     autocomplete: "off",
     spellcheck: "false",
-    oninput: () => renderSearchResults(cmdInput.value),
-    onkeydown: (e) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setActiveSearchIndex(cmdActiveIdx + 1);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setActiveSearchIndex(cmdActiveIdx - 1);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        const hit = cmdMatches[cmdActiveIdx];
-        if (hit) selectSearchItem(hit);
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        closeSearch();
-      }
-    },
   });
   const cmdSearchIcon = el("span", { class: "cmd-search-icon", "aria-hidden": "true" });
   cmdSearchIcon.innerHTML = SEARCH_ICON;
@@ -202,44 +98,65 @@ export function createSearch(levels, onSelect) {
     ),
     cmdResults,
   );
-  const cmdBackdrop = el(
-    "div",
-    {
-      class: "cmd-backdrop",
-      hidden: true,
-      onclick: (e) => {
-        if (e.target === cmdBackdrop) closeSearch();
-      },
+  const cmdBackdrop = el("div", { class: "cmd-backdrop", hidden: true }, cmdDialog);
+
+  const palette = createPalette({
+    trigger: searchTrigger,
+    backdrop: cmdBackdrop,
+    input: cmdInput,
+    results: cmdResults,
+    emptyMessage: (q) => `No boxes match "${q}"`,
+    getMatches: (terms, trimmed) => {
+      const queryLower = trimmed.toLowerCase();
+      return terms.length
+        ? searchIndex
+            .filter((entry) => terms.every((t) => entry.haystack.includes(t)))
+            .sort((a, b) => scoreMatch(a, queryLower) - scoreMatch(b, queryLower))
+        : searchIndex;
     },
-    cmdDialog,
-  );
+    renderItem: (btn, entry) => {
+      const titleRow = el(
+        "span",
+        { class: "cmd-item-title-row" },
+        el("span", { class: "cmd-item-title" }, entry.title),
+        el("span", { class: `chip kind-${entry.kind}` }, entry.kind),
+      );
+      const main = el(
+        "span",
+        { class: "cmd-item-main" },
+        titleRow,
+        entry.sub ? el("span", { class: "cmd-item-sub" }, entry.sub) : null,
+      );
+      btn.append(main, el("span", { class: "cmd-item-map" }, entry.levelTitle));
+    },
+    onSelect: (entry) => onSelect(entry.levelId, entry.boxId),
+  });
 
   return {
     trigger: searchTrigger,
     backdrop: cmdBackdrop,
     get isOpen() {
-      return !cmdBackdrop.hidden;
+      return palette.isOpen();
     },
     handleShortcut(event, inInput) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (cmdBackdrop.hidden) openSearch();
-        else closeSearch();
+        palette.toggle();
         return true;
       }
       if (event.key === "/" && !inInput && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
-        openSearch();
+        palette.open();
         return true;
       }
       if (
         event.key === "Escape" &&
         !event.defaultPrevented &&
         !event.target.closest?.("dialog") &&
-        !cmdBackdrop.hidden
+        palette.isOpen()
       ) {
         event.preventDefault();
-        closeSearch();
+        palette.close();
         return true;
       }
       return false;

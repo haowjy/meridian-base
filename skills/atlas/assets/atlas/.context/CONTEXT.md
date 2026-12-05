@@ -22,7 +22,7 @@ How the viewer and server work, for changing them. The rules an edit must keep a
   a GitHub URL when the dev server wouldn't show the file); [`files.js`](../js/files.js) paints what the doc view shows for a
   path (Markdown, a directory listing, an image, or text as numbered lines); [`app.js`](../js/app.js) is the router (nav,
   history, the current view and full-window docs); [`chrome.js`](../js/chrome.js) owns the sidebar and top bar.
-  [`search.js`](../js/search.js) owns the box index and palette and hands the chosen box back to the router.
+  [`search.js`](../js/search.js) owns the box index and hands the chosen box back to the router, using [`palette.js`](../js/palette.js) (shared with the standalone explainer bundle).
   [`map.js`](../js/map.js) draws a level page
   (React Flow; [`layout.js`](../js/layout.js) places the boxes, [`frames.js`](../js/frames.js) is the frames' geometry, and [`routes.js`](../js/routes.js) with
   [`route-grid.js`](../js/route-grid.js) draws the arrows and places their labels, all without DOM); [`journeys.js`](../js/journeys.js) is the journeys; [`dom.js`](../js/dom.js) holds config-free DOM helpers (`el`, `adjustablePanel`, `copyText`) shared with the standalone explainer bundle; [`shell.js`](../js/shell.js) adds persisted panel state, theme and fetching.
@@ -45,8 +45,8 @@ How the viewer and server work, for changing them. The rules an edit must keep a
   Every other level page is reached by a box's `Opens`; `loadLevelPages` in [`pages.js`](../js/pages.js) builds the set and each page's
   breadcrumb trail, and the viewer and [`check.mjs`](../check.mjs) both call it.
 - [`tokens.mjs`](../tokens.mjs) serves the config's `tokens.roles` at `/atlas/tokens.css` as `--map-<role>: var(<token>)`,
-  after the token files' blocks. `--map-muted`, `--map-surface-subtle`, `--map-ink-2`, `--map-ink-subtle` and `--map-warning-tint` are mixed from
-  roles in [`map.css`](../styles/map.css) (shared with the explainer starters as `assets/atlas-map.css`); viewer-only `--map-scrim` and `--map-shadow-lg` live in [`page.css`](../styles/page.css).
+  after the token files' blocks. `--map-muted`, `--map-surface-subtle`, `--map-ink-2`, `--map-ink-subtle`, `--map-warning-tint`, `--map-scrim` and `--map-shadow-lg` are mixed from
+  roles in [`map.css`](../styles/map.css) (shared with the explainer starters as `assets/atlas-map.css`, along with the `.cmd-*` palette styles).
 - **Screens** ([`screens.js`](../js/screens.js)): the config's `screens` manifest is fetched once at start (`loadScreens`; none if
   the config has none; a manifest that doesn't load or parse is logged to the console and each `Shot` shows a
   "Screenshot unavailable" note in its place, not a blank). `shotCrop` is a CSS background crop of a region (percentages, so it scales with its

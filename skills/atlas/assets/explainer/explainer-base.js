@@ -50,31 +50,7 @@
     };
   }
 
-  async function copyText(text) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        // Fall through to execCommand on restricted origins (e.g. file://)
-      }
-    }
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.append(ta);
-    ta.select();
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    return ok;
-  }
+  const copyText = (text) => globalThis.AtlasMap.copyText(text);
 
   function setHash(hash) {
     const clean = hash.startsWith("#") ? hash : `#${hash}`;
@@ -149,10 +125,7 @@
       frame.append(workspace);
     }
 
-    return globalThis.AtlasMap.mountMaps(workspace, mapPages, rootId, {
-      fullscreenTarget: frame,
-      ...options,
-    });
+    return globalThis.AtlasMap.mountMaps(workspace, mapPages, rootId, options);
   }
 
   function mountMapFrames(root, mapPages, options = {}) {

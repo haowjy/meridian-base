@@ -412,12 +412,12 @@
         if (track.hasPointerCapture(e.pointerId)) seekTo(e.clientX);
       });
       track.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
         if (!Number.isFinite(video.duration)) return;
         if (e.key === "ArrowLeft") {
-          e.preventDefault();
           video.currentTime = Math.max(0, video.currentTime - 1);
-        } else if (e.key === "ArrowRight") {
-          e.preventDefault();
+        } else {
           video.currentTime = Math.min(video.duration, video.currentTime + 1);
         }
       });
@@ -436,6 +436,19 @@
 
   // ---- Walkthrough stepper ----
 
+  function isInteractiveTarget(target) {
+    if (!(target instanceof Element)) return false;
+    if (globalThis.AtlasBase?.isEditableTarget?.(target)) return true;
+    return Boolean(
+      target.closest(
+        'input, textarea, select, video, audio, [contenteditable=""], [contenteditable="true"], ' +
+          '[role="slider"], [role="tab"], [role="tablist"], [role="menuitem"], [role="option"], ' +
+          '[role="listbox"], [role="combobox"], [role="spinbutton"], [role="radio"], [role="radiogroup"], ' +
+          '[role="separator"], [role="treeitem"], [role="gridcell"]',
+      ),
+    );
+  }
+
   function createStepper({
     root,
     body,
@@ -450,7 +463,7 @@
     headingTag = "h2",
     jumpPlacement = "header",
     countFormat = (i, n) => `${i + 1} / ${n}`,
-    keyboardOnRoot = false,
+    isActive = () => true,
   } = {}) {
     if (!root || !body || !steps.length) return null;
 
@@ -622,13 +635,19 @@
       b.addEventListener("click", () => setMode(b.dataset.mode));
     });
 
-    if (keyboardOnRoot) {
-      root.addEventListener("keydown", (e) => {
-        if (stepMode !== "step") return;
-        if (e.key === "ArrowLeft" && stepIndex > 0) renderStep(stepIndex - 1);
-        if (e.key === "ArrowRight" && stepIndex < steps.length - 1) renderStep(stepIndex + 1);
-      });
-    }
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (stepMode !== "step" || !isActive()) return;
+      if (isInteractiveTarget(e.target)) return;
+      if (e.key === "ArrowLeft" && stepIndex > 0) {
+        e.preventDefault();
+        renderStep(stepIndex - 1);
+      } else if (e.key === "ArrowRight" && stepIndex < steps.length - 1) {
+        e.preventDefault();
+        renderStep(stepIndex + 1);
+      }
+    });
 
     renderStep(0);
 
@@ -650,6 +669,7 @@
     videoFigure,
     dropVideos,
     pauseVideos,
+    isInteractiveTarget,
     createStepper,
   };
 })();

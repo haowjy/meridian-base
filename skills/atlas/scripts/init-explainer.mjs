@@ -39,9 +39,17 @@ const optional = {
 };
 
 function selectedOptional(html, targetDir = null) {
-  return Object.entries(optional).filter(
-    ([, name]) => html.includes(name) || (targetDir && existsSync(join(targetDir, "assets", name))),
+  const picked = new Map(
+    Object.entries(optional).filter(
+      ([, name]) =>
+        html.includes(name) || (targetDir && existsSync(join(targetDir, "assets", name))),
+    ),
   );
+  if ([...picked.values()].some((name) => name.startsWith("explainer-"))) {
+    picked.set("explainer/explainer-base.css", "explainer-base.css");
+    picked.set("explainer/explainer-base.js", "explainer-base.js");
+  }
+  return [...picked.entries()];
 }
 
 function copyAssets(targetDir, extra) {

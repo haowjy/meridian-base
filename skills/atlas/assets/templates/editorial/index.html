@@ -140,9 +140,33 @@ Writes the final state and releases the lease.
     </table>
   </div>
 
-  <!-- Optional walkthrough stepper: uncomment and populate EXPLAINER_STEPS + EXPLAINER_SCREENS in data.js
+  <!-- Optional walkthrough stepper: uncomment this block and the sample data in data.js
   <h2>3. Step-by-step walkthrough</h2>
-  <div class="stepper" data-steps="walkthrough"></div>
+  <div class="stepper" id="stepper" data-mode="step">
+    <div class="stepper-bar">
+      <span class="step-count" id="stepCount" aria-live="polite">Step 1 of 2</span>
+      <nav class="step-dots" id="stepDots" aria-label="Jump to step"></nav>
+      <div class="stepper-actions">
+        <div class="segmented" role="group" aria-label="Display mode">
+          <button type="button" class="icon-btn mode-btn" data-mode="step" aria-pressed="true" aria-label="One step at a time" title="One step at a time">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+          </button>
+          <button type="button" class="icon-btn mode-btn" data-mode="all" aria-pressed="false" aria-label="Show all steps" title="Show all steps">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="stepper-nav">
+          <button type="button" class="icon-btn" id="stepPrev" aria-label="Previous step" title="Previous step (←)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="stepNext" aria-label="Next step" title="Next step (→)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="step-body" id="stepBody" aria-live="polite"></div>
+  </div>
   -->
 
   <p class="source-note">

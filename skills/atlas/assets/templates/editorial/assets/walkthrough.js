@@ -49,6 +49,6 @@
     headingTag: "h3",
     jumpPlacement: "footer",
     countFormat: (i, n) => `Step ${i + 1} of ${n}`,
-    keyboardOnRoot: true,
+    isActive: () => !mapHosts.some(({ ctrl }) => ctrl.isFullscreen),
   });
 })();

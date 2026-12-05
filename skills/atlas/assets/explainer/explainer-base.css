@@ -54,6 +54,8 @@
   --map-muted: color-mix(in oklab, var(--map-foreground) 5%, var(--map-card));
   --map-ink-subtle: color-mix(in oklab, var(--map-quiet) 85%, var(--map-card));
   --map-warning-tint: color-mix(in oklab, var(--map-warning) 7%, var(--map-card));
+  --map-scrim: var(--scrim);
+  --map-shadow-lg: var(--shadow-lg);
 }
 
 [data-theme="dark"] {

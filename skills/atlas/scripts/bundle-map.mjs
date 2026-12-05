@@ -9,6 +9,7 @@ const defaultOut = resolve(explainerDir, "atlas-map.js");
 
 const MODULES = [
   { id: "./dom.js", file: resolve(atlasJsDir, "dom.js") },
+  { id: "./palette.js", file: resolve(atlasJsDir, "palette.js") },
   { id: "./pages.js", file: resolve(atlasJsDir, "pages.js") },
   { id: "./frames.js", file: resolve(atlasJsDir, "frames.js") },
   { id: "./layout.js", file: resolve(atlasJsDir, "layout.js") },
@@ -59,7 +60,7 @@ export function buildAtlasMapBundle() {
     return `  ${JSON.stringify(id)}(__exports, __require) {\n${body}\n  }`;
   }).join(",\n");
 
-  return `/* Bundled from assets/atlas/js/ (dom, pages, frames, layout, route-grid, routes, fullscreen, map-panel, map) and assets/explainer/ (mount-maps) for file:// use. */
+  return `/* Bundled from assets/atlas/js/ (dom, palette, pages, frames, layout, route-grid, routes, fullscreen, map-panel, map) and assets/explainer/ (mount-maps) for file:// use. */
 (() => {
   const __modules = {
 ${entries}
@@ -74,10 +75,14 @@ ${entries}
     fn(exports, __require);
     return exports;
   }
+  const { copyText } = __require("./dom.js");
+  const { createPalette } = __require("./palette.js");
   const { createMap, createFullscreen } = __require("./map.js");
   const { mountMaps, parseMapScripts } = __require("./mount-maps.js");
   const { parsePage, positionLines, NODE_KINDS } = __require("./pages.js");
   globalThis.AtlasMap = {
+    copyText,
+    createPalette,
     createMap,
     createFullscreen,
     mountMaps,
@@ -91,7 +96,17 @@ ${entries}
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2] ? resolve(process.argv[2]) : defaultOut;
+  const arg = process.argv[2];
+  if (arg?.startsWith("-")) {
+    const usage = "Usage: node bundle-map.mjs [output-path]";
+    if (arg === "-h" || arg === "--help") {
+      console.log(usage);
+      process.exit(0);
+    }
+    console.error(`Unknown option "${arg}". ${usage}`);
+    process.exit(1);
+  }
+  const out = arg ? resolve(arg) : defaultOut;
   writeFileSync(out, buildAtlasMapBundle(), "utf8");
   console.log(`Wrote ${out}`);
 }
