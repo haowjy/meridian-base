@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/atlas`: the map and details-panel styles live once in the engine's `styles/map.css`, which the viewer and every starter load (starters copy it as `assets/atlas-map.css`); the starters drop their own copies, so dotted arrows, broken frame outlines, layout errors and `- View:` labels now render in `doc` and `multidoc` too. Starter-only map code (`atlas-map.js`, `mountMaps`) moves from the engine to `assets/explainer/`.
+
 ## [0.25.5] - 2026-12-05
 
 ### Changed
