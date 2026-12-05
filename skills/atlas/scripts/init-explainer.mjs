@@ -1,5 +1,5 @@
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { runCli } from "./cli.mjs";
@@ -39,19 +39,32 @@ export function initExplainer(targetDir, { template = "editorial", force = false
   if (!Object.hasOwn(TEMPLATES, template)) {
     throw new Error(`Unknown template "${template}". Use --list to see available templates.`);
   }
-  const index = join(targetDir, "index.html");
-  if (!force && existsSync(index)) {
-    throw new Error(`${index} already exists. Pass --force to overwrite the starter files.`);
-  }
-
   const source = join(assets, "templates", template);
   const html = readFileSync(join(source, "index.html"), "utf8");
+  const withMarked = html.includes("marked.min.js");
+  if (!force) {
+    const starterFiles = readdirSync(source, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(source, join(entry.parentPath, entry.name)));
+    const runtimeFiles = [...Object.values(runtime), ...(withMarked ? ["marked.min.js"] : [])].map((name) =>
+      join("assets", name),
+    );
+    const taken = [...starterFiles, ...runtimeFiles].filter((file) => existsSync(join(targetDir, file)));
+    if (taken.length) {
+      throw new Error(
+        `${targetDir} already has ${taken.join(", ")}. Pass --force to overwrite them with the starter's files.`,
+      );
+    }
+  }
+
   cpSync(source, targetDir, { recursive: true });
-  copyAssets(targetDir, template === "canvas" || html.includes("marked.min.js"));
+  copyAssets(targetDir, withMarked);
 }
 
 export function refreshAssets(targetDir) {
-  const html = readFileSync(join(targetDir, "index.html"), "utf8");
+  const index = join(targetDir, "index.html");
+  if (!existsSync(index)) throw new Error(`No explainer at ${targetDir}: it has no index.html.`);
+  const html = readFileSync(index, "utf8");
   copyAssets(targetDir, html.includes("marked.min.js") || existsSync(join(targetDir, "assets/marked.min.js")));
 }
 

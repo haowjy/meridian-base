@@ -48,7 +48,7 @@ test("each starter copies its author files and offline runtime", (t) => {
 
     const marked = join(dir, "assets/marked.min.js");
     const html = readFileSync(join(dir, "index.html"), "utf8");
-    if (template === "canvas" || html.includes("marked.min.js")) {
+    if (html.includes("marked.min.js")) {
       assert.deepEqual(readFileSync(marked), readFileSync(new URL("vendor/marked.min.js", vendor)));
     } else {
       assert.ok(!existsSync(marked));
@@ -74,7 +74,7 @@ test("scaffolding defaults to editorial and preserves existing edits unless forc
   writeFileSync(index, "<h1>My explainer</h1>");
   const refused = run("--template", "tabbed");
   assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /already exists/);
+  assert.match(refused.stderr, /already has/);
   assert.equal(readFileSync(index, "utf8"), "<h1>My explainer</h1>");
 
   const forced = run("--force");
