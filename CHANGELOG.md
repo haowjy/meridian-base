@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `/atlas`: scaffold offline HTML explainers with `init-explainer.mjs` and four editable starters. The shared React Flow map engine replaces the standalone Markdown compiler and SVG renderer.
+
 ## [0.25.2] - 2026-12-04
 
 ### Changed
