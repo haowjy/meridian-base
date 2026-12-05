@@ -15,10 +15,6 @@ body {
   padding: 12px 10px 20px;
 }
 
-.cmd-dialog {
-  width: min(540px, 100%);
-}
-
 /* ---- Canvas stage & Atlas map workspace ---- */
 
 .canvas-stage {
