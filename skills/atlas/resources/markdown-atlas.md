@@ -13,8 +13,12 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
 
 ## Build and Serve It
 
-Copy `assets/atlas/` into the project (e.g. `tools/atlas/`), unchanged, and
-follow `assets/atlas/README.md`, which holds the page format (box sections,
+Copy `assets/atlas/` into the project (e.g. `tools/atlas/`), unchanged. Where
+the project installs this skill (at `.mars/skills/atlas/`), the check fails while
+the copy differs from it, so copy it again in the same change that upgrades the
+skill, and fix the engine here, never in the copy.
+
+Follow `assets/atlas/README.md`, which holds the page format (box sections,
 items, frames, positions), config keys and check rules; `assets/atlas/example/`
 is a working toy.
 

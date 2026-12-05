@@ -11,11 +11,11 @@ metadata:
 
 Build visual, browsable guides for a human reader across three jobs:
 
-- **Walkthroughs** — how something works or happens, step by step: ordered
+- **Walkthroughs:** how something works or happens, step by step: ordered
   frames or short clips, each with one line of text saying what happens and why.
-- **Explanations** — start from what the reader already knows, show the real
+- **Explanations:** start from what the reader already knows, show the real
   thing, then explain why it works that way.
-- **Relationship maps** — who or what connects to what and how: a system's
+- **Relationship maps:** who or what connects to what and how: a system's
   parts, a story's characters, an organization, a family, or ideas.
 
 Show the thing before explaining it (annotated pictures, short clips, or
@@ -38,7 +38,17 @@ the version, date, or edition they describe.
   manifests, web capture (`capture-regions.mjs`), image callout baking
   (`annotate-image.mjs`), and video prep (`prep-video.mjs`).
 - **Software or codebase subjects** (`resources/codebase.md`): Load only for
-  software — commit stamps, code links, import-checked arrows, state machines
+  software: commit stamps, code links, import-checked arrows, state machines
   from source, and repo atlas checks.
 - **One diagram on another page:** `resources/diagrams.md`.
 - **Custom React node graph:** `resources/react-flow.md`.
+
+## Keep a Copy Current
+
+Both forms copy files out of this skill, so they fall behind when it updates.
+For an explainer, run `scripts/init-explainer.mjs --refresh-assets <dir>`: it
+replaces the shared files under the explainer's `assets/` and leaves its HTML,
+styles, data and media alone (`resources/walkthrough.md`). For an atlas, copy
+`assets/atlas/` over the project's `tools/atlas/` again, in the same change that
+upgrades the skill: where the project installs this skill (at
+`.mars/skills/atlas/`), its check fails while the copy differs from it.
