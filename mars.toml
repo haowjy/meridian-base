@@ -26,7 +26,7 @@ provider = "cursor"
 
 [models.deepseek]
 description = "Cheap coder for concrete repo changes, tool loops and bulk drafting."
-note = "Watch for verbose overthinking and reasoning or tool-call loops in long sessions."
+note = "Keep its tasks bounded: long sessions drift into overthinking and tool-call loops."
 prompting = "Give the desired outcome, relevant source/design context, constraints, acceptance criteria, and concrete verification evidence. Define a coherent objective rather than prescribing each edit."
 default_effort = "high"
 match = ["deepseek*flash*"]
@@ -49,8 +49,8 @@ exclude = [
 
 [models.opus]
 harness = "claude"
-description = "Most work: orchestration, implementation, review, writing and long sessions. To carry out a settled decision exactly as given, prefer `neon`."
-prompting = "It tends to reopen settled decisions, ask for confirmation it doesn't need, and add guardrails nobody asked for. Mark what is decided as settled, name what it may do without asking, and say which guardrails are unwanted."
+description = "Pick for most work: orchestration, implementation, review, writing and long sessions. To carry out a settled decision exactly as given, pick `neon`."
+prompting = "Mark what is decided as settled, name what it may do without asking, and say which guardrails are unwanted: otherwise it reopens decisions, asks for confirmation it doesn't need, and adds guardrails nobody asked for."
 default_effort = "high"
 match = ["claude*opus*"]
 exclude = ["*:*"]
@@ -71,7 +71,7 @@ exclude = ["*:*"]
 
 [models.fable]
 harness = "claude"
-description = "Rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use."
+description = "Pick only for rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use."
 default_effort = "high"
 match = ["claude*fable*"]
 exclude = ["*:*"]
@@ -138,7 +138,8 @@ exclude = [
 ]
 
 [models.neon]
-description = "Google's Gemini 4 Neon: follows instructions closely. Fixes, refinements, and cleanup that simplifies code (deleting duplication and dead code); frontend and UX; judging user-facing behavior and how an interaction feels; fine at architecture; less robotic, user-facing writing when asked. Can make mistakes without saying so: review its work."
+description = "Google's Gemini 4 Neon. Pick to carry out instructions exactly; for fixes, refinements, and cleanup that simplifies code (deleting duplication and dead code); for frontend and UX work and judging how an interaction feels; for user-facing writing. Fine at architecture."
+prompting = "Ask it to report what it changed and what it did not verify, and have its work reviewed: it can make mistakes without saying so. Ask for plain, user-facing wording when the output is read by people."
 note = "Default effort high; avoid low; xhigh is slow and verbose."
 match = ["*gemini*neon*"]
 exclude = [
@@ -157,8 +158,8 @@ provider = "opencode-go"
 
 [models.sol]
 harness = "codex"
-description = "Hard technical analysis and long implementation that needs brute strength; clean server work. Slow. Can stop early or drift from rules it was given."
-prompting = "Outcome-first executor. Include the north-star goal, success criteria, relevant high-level context, constraints, expected output shape, and concrete verification: how to prove the goal is met and what evidence to report. Give it a finish line it can check, and verify its claims."
+description = "Pick for long implementation that needs brute strength and for hard technical analysis; reliable on server work. Slow."
+prompting = "Outcome-first executor. Include the north-star goal, success criteria, relevant high-level context, constraints, expected output shape, and concrete verification: how to prove the goal is met and what evidence to report. Give it a finish line it can check, restate the rules that bind it, and verify its claims: it can stop early or drift from rules it was given."
 match = ["gpt-*-sol"]
 
 [models.terra]
@@ -175,6 +176,7 @@ match = ["gpt-*-luna"]
 
 [models.astra]
 harness = "codex"
-description = "Long brute-force agentic work: hard debugging, exhaustive edge cases, security and terminal tasks. Expensive and slow; targeted fixes tend to sprawl, so scope it tightly."
+description = "Pick for hard problems that need proof or unusual persistence: hard debugging, exhaustive edge cases, security and terminal tasks. Expensive and slow."
+prompting = "Scope the brief tightly and name what it must not touch: targeted fixes tend to sprawl."
 default_effort = "high"
 match = ["gpt-*-astra"]
