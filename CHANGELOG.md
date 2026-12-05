@@ -5,7 +5,12 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 ## [Unreleased]
 
 ### Changed
-- `/atlas`: the map and details-panel styles live once in the engine's `styles/map.css`, which the viewer and every starter load (starters copy it as `assets/atlas-map.css`); the starters drop their own copies, so dotted arrows, broken frame outlines, layout errors and `- View:` labels now render in `doc` and `multidoc` too. Starter-only map code (`atlas-map.js`, `mountMaps`) moves from the engine to `assets/explainer/`.
+- `/atlas`: move shared starter code out of the six templates into classic modules under `assets/explainer/` (`explainer-base`, `explainer-docs`, `explainer-shell`, `explainer-media`), copied on demand by `init-explainer.mjs` when a starter's `index.html` references them. Every starter now remembers its light/dark theme choice; callouts support hover, focus, click, and map-jump legend buttons across `editorial`, `tabbed`, and `scrolly`; the chaptered video player is keyboard-accessible (`role="slider"`, arrow-key seeking, `micro` loop) in both `editorial` and `tabbed`; `canvas` Read mode shares prose/table/code-copy enhancements with `doc` and `multidoc`.
+- `/atlas`: the map, details-panel, and `⌘K` palette styles live once in the engine's `styles/map.css`, which the viewer and every starter load (starters copy it as `assets/atlas-map.css`); the starters drop their own copies, so dotted arrows, broken frame outlines, layout errors and `- View:` labels now render in `doc` and `multidoc` too. The viewer and starters also share one `⌘K` palette (`palette.js`) and clipboard helper (`dom.js`) through `atlas-map.js`; starter-only map code (`atlas-map.js`, `mountMaps`) moves from the engine to `assets/explainer/`.
+- `/atlas` engine: split the map panel, full screen, search and viewer chrome from the canvas and router. Page checks and dependency rules now run through an importable checker; the command-line output and exit codes are unchanged.
+
+### Fixed
+- `/atlas`: `tabbed`'s Walkthrough and Evidence tabs render again (their markup and script used different element ids). Arrow keys a control inside a step handles, such as seeking a video or switching tabs, no longer also change the step. `editorial`'s optional walkthrough steps work when their sample is uncommented.
 
 ## [0.25.5] - 2026-12-05
 

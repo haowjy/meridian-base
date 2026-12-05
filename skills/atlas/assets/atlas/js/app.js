@@ -1,77 +1,46 @@
-/*
- * The viewer: 44px topbar with breadcrumbs and ⌘K cross-map search, collapsible left navigation
- * rail over the level hierarchy and Explore sections, and full-bleed React Flow / Read / Journeys
- * views. The route is the URL hash:
- *   #<level>[/<box>]        a level page, as a Map or as Read (Markdown); the header toggles
- *   #flows/<flow>           #machines   #dependencies   #journeys[/<journey>[/<step>]]
- *   #doc/<path>[/<fragment>] any repo path (Markdown, a file, a directory), full window over whatever was open
- * Every route is a history entry except choosing a box or step, so the browser's Back and the
- * Back button walk the same trail.
- */
+import { createChrome } from "./chrome.js";
 import {
   DEPENDENCIES_PAGE,
-  DOCUMENTS,
   MAP_DIR,
   NAV,
   STATE_MACHINES_INDEX,
   sourceUrl,
   storageKey,
-  TITLE,
 } from "./config.js";
 import { paintEntry } from "./files.js";
+import { createFullscreen } from "./fullscreen.js";
 import { createJourneys } from "./journeys.js";
-import { createFullscreen, createMap } from "./map.js";
-import {
-  docHash,
-  isDocPath,
-  loadFailure,
-  paintInline,
-  paintMarkdown,
-  pathLink,
-  route,
-} from "./markdown.js";
+import { createMap } from "./map.js";
+import { isDocPath, loadFailure, paintInline, paintMarkdown, pathLink, route } from "./markdown.js";
 import { item, loadLevelPages, resolveParticipant } from "./pages.js";
 import { closeFull, loadScreens, shotCrop, shotView } from "./screens.js";
+import { createSearch } from "./search.js";
 import {
   adjustablePanel,
-  currentTheme,
   el,
   fetchRepoEntry,
   fetchRepoFile,
   onThemeChange,
-  panelButton,
   panelToggle,
-  pinTheme,
   showPanel,
 } from "./shell.js";
 
 const root = document.getElementById("root");
 const host = el("main", { class: "view" });
 const MODE_KEY = storageKey("view");
-const RAIL_KEY = storageKey("rail");
 const READ_PAGES = {
   ...(NAV.machines && { machines: STATE_MACHINES_INDEX }),
   ...(NAV.dependencies && { dependencies: DEPENDENCIES_PAGE }),
 };
 
-const ICONS = {
-  panelLeft:
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>',
-  brand:
-    '<svg class="brand-mark" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><path d="M10 6.5h4M17.5 10v4"/></svg>',
-  search:
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
-  sun: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
-  moon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
-  close:
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-};
+const CLOSE_ICON =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
 /** Level id → { id, title, path, page, trail }: every level page (see loadLevelPages). */
 let levels = new Map();
 let navLevels = [];
-/** Flat cross-level box search index built after levels load. */
-let searchIndex = [];
+let search;
+let chrome;
 /** The screens manifest (see screens.js), null when the config names none, or the Error that stopped it loading. */
 let screens = null;
 let mode = "map";
@@ -81,13 +50,6 @@ try {
   // No storage: Map for this visit.
 }
 
-let desktopRailCollapsed = false;
-try {
-  if (localStorage.getItem(RAIL_KEY) === "collapsed") desktopRailCollapsed = true;
-} catch {
-  // No storage: expanded for this visit.
-}
-let mobileRailOpen = false;
 let activeMap = null;
 const fullscreen = createFullscreen({
   target: root,
@@ -165,18 +127,7 @@ addEventListener("keydown", (event) => {
       event.target.tagName === "TEXTAREA" ||
       event.target.isContentEditable);
 
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    if (cmdOpen) closeSearch();
-    else openSearch();
-    return;
-  }
-
-  if (event.key === "/" && !inInput && !event.metaKey && !event.ctrlKey && !event.altKey) {
-    event.preventDefault();
-    openSearch();
-    return;
-  }
+  if (search?.handleShortcut(event, inInput)) return;
 
   if (
     event.key === "[" &&
@@ -184,23 +135,17 @@ addEventListener("keydown", (event) => {
     !event.metaKey &&
     !event.ctrlKey &&
     !event.altKey &&
-    !cmdOpen &&
+    !search?.isOpen &&
     !docView
   ) {
     event.preventDefault();
-    toggleRail();
+    chrome?.toggleRail();
     return;
   }
 
   if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.("dialog")) return;
-  if (cmdOpen) {
+  if (chrome?.closeMobileRail()) {
     event.preventDefault();
-    closeSearch();
-    return;
-  }
-  if (mobileRailOpen) {
-    event.preventDefault();
-    setMobileRailOpen(false);
     return;
   }
   if (fullscreen.active) {
@@ -222,16 +167,6 @@ onThemeChange(() => {
   render();
 });
 
-const narrowScreen = matchMedia("(max-width: 719px)");
-narrowScreen.addEventListener("change", () => {
-  if (chrome.topbar) syncChrome(parseHash());
-});
-const mobileRailQuery = matchMedia("(max-width: 899px)");
-mobileRailQuery.addEventListener("change", () => {
-  mobileRailOpen = false;
-  syncRailState();
-});
-
 // ---- The page under the nav ----
 
 let seq = 0;
@@ -242,6 +177,7 @@ let docView = null;
 let docKey = null;
 
 async function render() {
+  if (!chrome) return;
   const mine = ++seq;
   const r = parseHash();
   const routeTransition = transition;
@@ -252,7 +188,7 @@ async function render() {
   }
   hideDoc();
   if (fullscreen.active && !(r.kind === "level" && mode === "map")) setFullscreen(false);
-  syncChrome(r);
+  chrome.sync(r, mode);
   const key =
     r.kind === "level" ? `level:${r.id}:${mode}` : r.kind === "read" ? `read:${r.key}` : "journeys";
   if (key === baseKey) {
@@ -371,7 +307,7 @@ async function mountRead(path, target, trail = [], current = null) {
     const level = [...levels.values()].find((l) => l.path === path)?.page;
     const h1Text = article.querySelector("h1")?.textContent;
     if (h1Text && trail.length && !current) {
-      renderTopbarCrumbs(trail, h1Text);
+      chrome.renderTopbarCrumbs(trail, h1Text);
     }
     showView(article, level);
     showShots(article, level);
@@ -483,7 +419,7 @@ function showDoc({ path, fragment }) {
       title: "Close (Esc)",
       onclick: close,
     });
-    closeBtn.innerHTML = ICONS.close;
+    closeBtn.innerHTML = CLOSE_ICON;
     docView = el(
       "div",
       { class: "doc-view", role: "dialog", "aria-label": "Page" },
@@ -519,512 +455,14 @@ function hideDoc() {
   docKey = null;
 }
 
-// ---- Cross-level box search (⌘K / /) ----
-
-function splitLabel(raw) {
-  const [head, ...rest] = String(raw || "").split(/<br\s*\/?>/i);
-  const strip = (s) => s.replace(/<[^>]+>/g, "").trim();
-  return { name: strip(head), sub: strip(rest.join(" ")) };
-}
-
-function stripInlineMarkdown(text) {
-  return String(text || "")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .trim();
-}
-
-function buildSearchIndex() {
-  const entries = [];
-  for (const level of levels.values()) {
-    const nodes = level.page.mermaid?.nodes ?? [];
-    for (const node of nodes) {
-      if (node.kind === "note") continue;
-      const { name, sub } = splitLabel(node.label);
-      const section = level.page.sections.find((s) => s.id === node.id);
-      const desc = section?.paragraphs.join(" ") ?? "";
-      const paths =
-        section?.items
-          .filter((it) => it.key === "Paths")
-          .map((it) => it.value)
-          .join(" ") ?? "";
-      const title = name || node.id;
-      const summary = sub || stripInlineMarkdown(section?.paragraphs[0] ?? "");
-      const levelLabel = level.trail.length
-        ? `${level.trail.at(-1).title} › ${level.title}`
-        : level.title;
-      entries.push({
-        levelId: level.id,
-        levelTitle: levelLabel,
-        boxId: node.id,
-        title,
-        sub: summary,
-        kind: node.kind,
-        titleLower: title.toLowerCase(),
-        idLower: node.id.toLowerCase(),
-        haystack:
-          `${title} ${sub} ${node.id} ${node.kind} ${levelLabel} ${desc} ${paths}`.toLowerCase(),
-      });
-    }
-  }
-  return entries;
-}
-
-let cmdOpen = false;
-let cmdMatches = [];
-let cmdActiveIdx = 0;
-let cmdReturnFocus = null;
-
-function openSearch() {
-  if (cmdOpen || !chrome.cmdBackdrop || !chrome.cmdInput) return;
-  cmdOpen = true;
-  cmdReturnFocus = document.activeElement;
-  chrome.cmdBackdrop.hidden = false;
-  chrome.cmdInput.value = "";
-  renderSearchResults("");
-  chrome.cmdInput.focus();
-}
-
-function closeSearch() {
-  if (!cmdOpen || !chrome.cmdBackdrop) return;
-  cmdOpen = false;
-  chrome.cmdBackdrop.hidden = true;
-  if (cmdReturnFocus && typeof cmdReturnFocus.focus === "function") {
-    cmdReturnFocus.focus({ preventScroll: true });
-    cmdReturnFocus = null;
-  }
-}
-
-function scoreMatch(item, queryLower) {
-  if (item.idLower === queryLower || item.titleLower === queryLower) return 0;
-  if (item.titleLower.startsWith(queryLower) || item.idLower.startsWith(queryLower)) return 1;
-  if (item.titleLower.includes(queryLower) || item.idLower.includes(queryLower)) return 2;
-  return 3;
-}
-
-function renderSearchResults(query) {
-  if (!chrome.cmdResults) return;
-  const trimmed = query.trim().toLowerCase();
-  const terms = trimmed.split(/\s+/).filter(Boolean);
-  cmdMatches = terms.length
-    ? searchIndex
-        .filter((entry) => terms.every((t) => entry.haystack.includes(t)))
-        .sort((a, b) => scoreMatch(a, trimmed) - scoreMatch(b, trimmed))
-    : searchIndex;
-  cmdActiveIdx = 0;
-
-  if (!cmdMatches.length) {
-    chrome.cmdResults.replaceChildren(
-      el("div", { class: "cmd-empty" }, `No boxes match "${query.trim()}"`),
-    );
-    return;
-  }
-
-  const frag = document.createDocumentFragment();
-  cmdMatches.slice(0, 50).forEach((entry, idx) => {
-    const titleRow = el(
-      "span",
-      { class: "cmd-item-title-row" },
-      el("span", { class: "cmd-item-title" }, entry.title),
-      el("span", { class: `chip kind-${entry.kind}` }, entry.kind),
-    );
-    const main = el(
-      "span",
-      { class: "cmd-item-main" },
-      titleRow,
-      entry.sub ? el("span", { class: "cmd-item-sub" }, entry.sub) : null,
-    );
-    const btn = el(
-      "button",
-      {
-        type: "button",
-        class: "cmd-item",
-        role: "option",
-        "aria-selected": String(idx === cmdActiveIdx),
-        "data-index": String(idx),
-        onmouseenter: () => setActiveSearchIndex(idx),
-        onclick: () => selectSearchItem(entry),
-      },
-      main,
-      el("span", { class: "cmd-item-map" }, entry.levelTitle),
-    );
-    frag.append(btn);
-  });
-  chrome.cmdResults.replaceChildren(frag);
-}
-
-function setActiveSearchIndex(nextIdx) {
-  const items = chrome.cmdResults?.querySelectorAll(".cmd-item");
-  if (!items?.length) return;
-  cmdActiveIdx = (nextIdx + items.length) % items.length;
-  items.forEach((node, i) => {
-    const active = i === cmdActiveIdx;
-    node.setAttribute("aria-selected", String(active));
-    if (active) node.scrollIntoView({ block: "nearest" });
-  });
-}
-
-function selectSearchItem(entry) {
-  closeSearch();
+function selectSearchItem(levelId, boxId) {
   if (mode === "map") showPanel();
-  const targetHash = `#${entry.levelId}/${encodeURIComponent(entry.boxId)}`;
+  const targetHash = `#${levelId}/${encodeURIComponent(boxId)}`;
   if (location.hash === targetHash) {
     base?.update(parseHash());
   } else {
     go(targetHash);
   }
-}
-
-// ---- Left rail & topbar chrome ----
-
-const chrome = {};
-
-function syncRailState() {
-  const isMobile = mobileRailQuery.matches;
-  root.classList.toggle("is-rail-collapsed", !isMobile && desktopRailCollapsed);
-  root.classList.toggle("is-rail-open-mobile", isMobile && mobileRailOpen);
-  if (chrome.railBackdrop) {
-    chrome.railBackdrop.hidden = !(isMobile && mobileRailOpen);
-  }
-  const expanded = isMobile ? mobileRailOpen : !desktopRailCollapsed;
-  chrome.railToggleBtn?.setAttribute("aria-expanded", String(expanded));
-}
-
-function setMobileRailOpen(open) {
-  mobileRailOpen = open;
-  syncRailState();
-}
-
-function toggleRail() {
-  if (mobileRailQuery.matches) {
-    mobileRailOpen = !mobileRailOpen;
-  } else {
-    desktopRailCollapsed = !desktopRailCollapsed;
-    try {
-      localStorage.setItem(RAIL_KEY, desktopRailCollapsed ? "collapsed" : "expanded");
-    } catch {
-      // Not remembered; holds for this visit.
-    }
-  }
-  syncRailState();
-}
-
-function buildRailTree() {
-  const childrenOf = new Map();
-  for (const level of levels.values()) {
-    const parentId = level.trail.at(-1)?.hash.slice(1);
-    if (parentId && levels.has(parentId)) {
-      if (!childrenOf.has(parentId)) childrenOf.set(parentId, []);
-      childrenOf.get(parentId).push(level.id);
-    }
-  }
-
-  const rootIds = [];
-  const seenRoots = new Set();
-  for (const r of navLevels) {
-    const level = levels.get(r.id);
-    if (level && level.trail.length === 0 && !seenRoots.has(r.id)) {
-      rootIds.push(r.id);
-      seenRoots.add(r.id);
-    }
-  }
-  for (const level of levels.values()) {
-    if (level.trail.length === 0 && !seenRoots.has(level.id)) {
-      rootIds.push(level.id);
-      seenRoots.add(level.id);
-    }
-  }
-
-  const railButtons = new Map();
-
-  function buildLevelNode(levelId) {
-    const level = levels.get(levelId);
-    const boxCount = (level.page.mermaid?.nodes ?? []).filter((n) => n.kind !== "note").length;
-    const btn = el(
-      "button",
-      {
-        type: "button",
-        class: "rail-item",
-        "data-nav-id": levelId,
-        onclick: () => {
-          go(`#${levelId}`);
-          if (mobileRailQuery.matches) setMobileRailOpen(false);
-        },
-      },
-      el("span", { class: "rail-item-title" }, level.title),
-      el("span", { class: "rail-count", "aria-label": `${boxCount} boxes` }, String(boxCount)),
-    );
-    railButtons.set(levelId, btn);
-    const children = childrenOf.get(levelId) ?? [];
-    const li = el("li", null, btn);
-    if (children.length) {
-      li.append(
-        el(
-          "ul",
-          { class: "rail-children" },
-          children.map((cid) => buildLevelNode(cid)),
-        ),
-      );
-    }
-    return li;
-  }
-
-  const sections = [];
-  if (rootIds.length) {
-    sections.push(
-      el(
-        "section",
-        { class: "rail-group" },
-        el("div", { class: "rail-group-label" }, "Architecture"),
-        el(
-          "ul",
-          { class: "rail-list" },
-          rootIds.map((id) => buildLevelNode(id)),
-        ),
-      ),
-    );
-  }
-
-  const exploreItems = ["journeys", "machines", "dependencies"]
-    .filter((key) => NAV[key])
-    .map((key) => {
-      const btn = el(
-        "button",
-        {
-          type: "button",
-          class: "rail-item",
-          "data-nav-id": key,
-          onclick: () => {
-            go(`#${key}`);
-            if (mobileRailQuery.matches) setMobileRailOpen(false);
-          },
-        },
-        el("span", { class: "rail-item-title" }, NAV[key]),
-      );
-      railButtons.set(key, btn);
-      return el("li", null, btn);
-    });
-
-  if (exploreItems.length) {
-    sections.push(
-      el(
-        "section",
-        { class: "rail-group" },
-        el("div", { class: "rail-group-label" }, "Explore"),
-        el("ul", { class: "rail-list" }, exploreItems),
-      ),
-    );
-  }
-
-  if (DOCUMENTS.length) {
-    sections.push(
-      el(
-        "section",
-        { class: "rail-group" },
-        el("div", { class: "rail-group-label" }, "Docs"),
-        el(
-          "ul",
-          { class: "rail-list" },
-          DOCUMENTS.map((doc) =>
-            el(
-              "li",
-              null,
-              el(
-                "a",
-                {
-                  class: "rail-item",
-                  href: docHash(doc.path),
-                  onclick: () => {
-                    if (mobileRailQuery.matches) setMobileRailOpen(false);
-                  },
-                },
-                el("span", { class: "rail-item-title" }, doc.title),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  chrome.railButtons = railButtons;
-  return el(
-    "aside",
-    { class: "nav-rail", "aria-label": "Atlas navigation" },
-    el("div", { class: "rail-scroll" }, sections),
-  );
-}
-
-function renderTopbarCrumbs(trail, currentLabel) {
-  if (!chrome.topbarCrumbs) return;
-  const frag = document.createDocumentFragment();
-  for (const t of trail) {
-    frag.append(
-      el(
-        "button",
-        {
-          type: "button",
-          onclick: () => go(t.hash, { transition: { direction: "up", box: t.box } }),
-        },
-        t.title,
-      ),
-      el("span", { class: "crumb-sep", "aria-hidden": "true" }, "›"),
-    );
-  }
-  frag.append(el("span", { "aria-current": "page" }, currentLabel));
-  chrome.topbarCrumbs.replaceChildren(frag);
-}
-
-function buildChrome() {
-  const railToggleBtn = el("button", {
-    type: "button",
-    class: "icon-button",
-    "aria-label": "Toggle sidebar",
-    title: "Toggle sidebar ([)",
-    "aria-expanded": "true",
-    onclick: toggleRail,
-  });
-  railToggleBtn.innerHTML = ICONS.panelLeft;
-
-  const brand = el("a", { class: "brand", href: home(), title: TITLE });
-  brand.innerHTML = ICONS.brand;
-  brand.append(el("span", { class: "brand-name" }, TITLE));
-
-  const topbarCrumbs = el("nav", { class: "topbar-crumbs", "aria-label": "Breadcrumb" });
-
-  const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || "");
-  const searchTrigger = el("button", {
-    type: "button",
-    class: "search-trigger",
-    "aria-label": "Search boxes",
-    title: `Search boxes (${isMac ? "⌘K" : "Ctrl+K"} or /)`,
-    onclick: openSearch,
-  });
-  searchTrigger.innerHTML = ICONS.search;
-  searchTrigger.append(
-    el("span", { class: "search-trigger-label" }, "Search boxes…"),
-    el("kbd", { class: "kbd" }, isMac ? "⌘K" : "Ctrl K"),
-  );
-
-  chrome.modes = ["read", "map"].map((m) =>
-    el(
-      "button",
-      { type: "button", "data-mode": m, onclick: () => setMode(m) },
-      m === "read" ? "Read" : "Map",
-    ),
-  );
-  chrome.toggle = el(
-    "div",
-    { class: "segmented", role: "group", "aria-label": "View" },
-    chrome.modes,
-  );
-
-  const themeBtn = el("button", {
-    type: "button",
-    class: "icon-button",
-    "aria-label": "Switch theme",
-    title: "Switch theme",
-    onclick: () => pinTheme(currentTheme() === "dark" ? "light" : "dark"),
-  });
-  const syncTheme = () => {
-    const dark = currentTheme() === "dark";
-    themeBtn.innerHTML = dark ? ICONS.sun : ICONS.moon;
-    const label = dark ? "Switch to light theme" : "Switch to dark theme";
-    themeBtn.setAttribute("aria-label", label);
-    themeBtn.title = label;
-    themeBtn.setAttribute("aria-pressed", String(dark));
-  };
-  onThemeChange(syncTheme);
-  syncTheme();
-
-  const header = el(
-    "header",
-    { class: "topbar" },
-    el(
-      "div",
-      { class: "topbar-left" },
-      railToggleBtn,
-      el("span", { class: "topbar-sep", "aria-hidden": "true" }),
-      brand,
-      el("span", { class: "topbar-crumb-sep", "aria-hidden": "true" }, "/"),
-      topbarCrumbs,
-    ),
-    el("div", { class: "topbar-right" }, searchTrigger, chrome.toggle, panelButton, themeBtn),
-  );
-
-  const navRail = buildRailTree();
-  const railBackdrop = el("div", {
-    class: "rail-backdrop",
-    hidden: true,
-    onclick: () => setMobileRailOpen(false),
-  });
-  const workspaceShell = el("div", { class: "workspace-shell" }, navRail, railBackdrop, host);
-
-  // Command palette modal
-  const cmdInput = el("input", {
-    type: "text",
-    class: "cmd-input",
-    placeholder: "Search boxes across all levels…",
-    "aria-label": "Search boxes across all levels",
-    autocomplete: "off",
-    spellcheck: "false",
-    oninput: () => renderSearchResults(cmdInput.value),
-    onkeydown: (e) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setActiveSearchIndex(cmdActiveIdx + 1);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setActiveSearchIndex(cmdActiveIdx - 1);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        const hit = cmdMatches[cmdActiveIdx];
-        if (hit) selectSearchItem(hit);
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        closeSearch();
-      }
-    },
-  });
-  const cmdSearchIcon = el("span", { class: "cmd-search-icon", "aria-hidden": "true" });
-  cmdSearchIcon.innerHTML = ICONS.search;
-  const cmdResults = el("div", { class: "cmd-results", role: "listbox", "aria-label": "Boxes" });
-  const cmdDialog = el(
-    "div",
-    { class: "cmd-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Search boxes" },
-    el(
-      "div",
-      { class: "cmd-input-row" },
-      cmdSearchIcon,
-      cmdInput,
-      el("kbd", { class: "kbd" }, "Esc"),
-    ),
-    cmdResults,
-  );
-  const cmdBackdrop = el(
-    "div",
-    {
-      class: "cmd-backdrop",
-      hidden: true,
-      onclick: (e) => {
-        if (e.target === cmdBackdrop) closeSearch();
-      },
-    },
-    cmdDialog,
-  );
-
-  chrome.topbar = header;
-  chrome.railToggleBtn = railToggleBtn;
-  chrome.railBackdrop = railBackdrop;
-  chrome.topbarCrumbs = topbarCrumbs;
-  chrome.cmdBackdrop = cmdBackdrop;
-  chrome.cmdInput = cmdInput;
-  chrome.cmdResults = cmdResults;
-
-  syncRailState();
-  return [header, workspaceShell, cmdBackdrop];
 }
 
 function setMode(next) {
@@ -1034,49 +472,23 @@ function setMode(next) {
   render();
 }
 
-/** Updates active rail item, topbar breadcrumbs, Read | Map toggle, and the journeys panel button. */
-function syncChrome(r) {
-  const level = r.kind === "level" ? levels.get(r.id) : null;
-  const activeNavId = level ? level.id : r.kind === "journeys" ? "journeys" : r.section;
-
-  for (const [id, btn] of chrome.railButtons ?? []) {
-    if (id === activeNavId) {
-      btn.setAttribute("aria-current", "page");
-    } else {
-      btn.removeAttribute("aria-current");
-    }
-  }
-
-  if (level) {
-    renderTopbarCrumbs(level.trail, level.title);
-  } else if (r.kind === "journeys") {
-    renderTopbarCrumbs([], NAV.journeys ?? "Journeys");
-  } else if (r.kind === "read") {
-    if (r.flow) {
-      renderTopbarCrumbs(
-        [{ title: NAV.journeys ?? "Journeys", hash: "#journeys" }],
-        r.key.replace(/^flows\//, ""),
-      );
-    } else {
-      renderTopbarCrumbs([], NAV[r.section] ?? r.section);
-    }
-  }
-
-  chrome.toggle.hidden = r.kind !== "level";
-  // The map's toolbar has its own panel button; the journeys view has none, so it uses this one.
-  panelButton.hidden = narrowScreen.matches || r.kind !== "journeys";
-  for (const b of chrome.modes) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
-  document.title = `${level?.page.title ?? (NAV[r.section] || (r.kind === "journeys" ? NAV.journeys : "Atlas"))}${level?.page.view ? ` · ${level.page.view}` : ""} · ${TITLE}`;
-}
-
 // ---- Start ----
 
 async function main() {
   ({ roots: navLevels, levels } = await loadLevelPages(fetchRepoFile, MAP_DIR));
-  searchIndex = buildSearchIndex();
   screens = await loadScreens();
+  search = createSearch(levels, selectSearchItem);
   if (location.hash.startsWith("#doc/") && !history.state) history.replaceState(stateNow(), "");
-  root.replaceChildren(...buildChrome());
+  chrome = createChrome({
+    root,
+    host,
+    levels,
+    navLevels,
+    searchTrigger: search.trigger,
+    go,
+    setMode,
+  });
+  root.replaceChildren(...chrome.elements, search.backdrop);
   await render();
 }
 

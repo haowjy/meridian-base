@@ -16,12 +16,14 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 - [`index.html`](../index.html) is the only page. It holds no content and no colors: the server ([`server.mjs`](../server.mjs))
   hands it the project's config at `/atlas/atlas.config.mjs` and every repo file at `/atlas/repo/<path>`.
 - No build step; ES modules in [`js/`](../js). [`pages.js`](../js/pages.js) parses a page and has no DOM and no Node APIs, so
-  [`check.mjs`](../check.mjs) and the viewer read pages the same way: change the format there, in [`check.mjs`](../check.mjs), and in
+  [`check.mjs`](../check.mjs) and the viewer read pages the same way: change the format there, in [`check-pages.mjs`](../check-pages.mjs), and in
   the project's README together. [`config.js`](../js/config.js) is the project's config as the viewer uses it (the one place
   that imports it). [`markdown.js`](../js/markdown.js) renders Markdown and Mermaid and turns every link into a `#` route (or
   a GitHub URL when the dev server wouldn't show the file); [`files.js`](../js/files.js) paints what the doc view shows for a
   path (Markdown, a directory listing, an image, or text as numbered lines); [`app.js`](../js/app.js) is the router (nav,
-  history, the Read | Map toggle, the full-window doc view); [`map.js`](../js/map.js) is the Map view of a level page
+  history, the current view and full-window docs); [`chrome.js`](../js/chrome.js) owns the sidebar and top bar.
+  [`search.js`](../js/search.js) owns the box index and hands the chosen box back to the router, using [`palette.js`](../js/palette.js) (shared with the standalone explainer bundle).
+  [`map.js`](../js/map.js) draws a level page
   (React Flow; [`layout.js`](../js/layout.js) places the boxes, [`frames.js`](../js/frames.js) is the frames' geometry, and [`routes.js`](../js/routes.js) with
   [`route-grid.js`](../js/route-grid.js) draws the arrows and places their labels, all without DOM); [`journeys.js`](../js/journeys.js) is the journeys; [`dom.js`](../js/dom.js) holds config-free DOM helpers (`el`, `adjustablePanel`, `copyText`) shared with the standalone explainer bundle; [`shell.js`](../js/shell.js) adds persisted panel state, theme and fetching.
 - **Routes** are the URL hash: `#<level>[/<box>]`, `#flows/<flow>` (a flow, under Journeys), `#machines`,
@@ -34,18 +36,17 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 - **Read | Map** is a per-reader choice kept in `localStorage`. Read is the page as Markdown, with the
   Mermaid block drawn by Mermaid; a click on a diagram box scrolls to its `##` section. Map is
   [`map.js`](../js/map.js): the parsed boxes, arrows, notes and frames drawn with React Flow, boxes sized by their
-  text. The page title and description live in the details panel; the legend names the reading hint
-  and the stacked card that marks a box opening a page. The breadcrumb takes no row: on the map it
+  text. [`map-panel.js`](../js/map-panel.js) owns the details panel and legend. The breadcrumb takes no row: on the map it
   floats over the top-left corner, in Read it is the first line of the article. Opening a page and going up
   animate a zoom when motion is allowed; Escape goes up to the parent. A level may put
   `- View: <kind>` before its Mermaid block; the value is shown beside the title and changes nothing else.
 - A flow's participants are clickable (`resolveParticipant` in [`pages.js`](../js/pages.js), shared with the check): they open the box on the map (they set the view to Map).
-- The nav is the README's `## The pages` list plus the entries the config's `nav` names. When `documents` is configured, Docs is an overlay menu beside that nav. Every other
-  level page is reached by a box's `Opens`; `loadLevelPages` in [`pages.js`](../js/pages.js) builds the set and each page's
+- The nav is the README's `## The pages` list plus the entries the config's `nav` names. Docs appears in the left sidebar when `documents` is configured.
+  Every other level page is reached by a box's `Opens`; `loadLevelPages` in [`pages.js`](../js/pages.js) builds the set and each page's
   breadcrumb trail, and the viewer and [`check.mjs`](../check.mjs) both call it.
 - [`tokens.mjs`](../tokens.mjs) serves the config's `tokens.roles` at `/atlas/tokens.css` as `--map-<role>: var(<token>)`,
-  after the token files' blocks. `--map-muted`, `--map-surface-subtle`, `--map-ink-2`, `--map-ink-subtle` and `--map-warning-tint` are mixed from
-  roles in [`map.css`](../styles/map.css) (shared with the explainer starters as `assets/atlas-map.css`); viewer-only `--map-scrim` and `--map-shadow-lg` live in [`page.css`](../styles/page.css).
+  after the token files' blocks. `--map-muted`, `--map-surface-subtle`, `--map-ink-2`, `--map-ink-subtle`, `--map-warning-tint`, `--map-scrim` and `--map-shadow-lg` are mixed from
+  roles in [`map.css`](../styles/map.css) (shared with the explainer starters as `assets/atlas-map.css`, along with the `.cmd-*` palette styles).
 - **Screens** ([`screens.js`](../js/screens.js)): the config's `screens` manifest is fetched once at start (`loadScreens`; none if
   the config has none; a manifest that doesn't load or parse is logged to the console and each `Shot` shows a
   "Screenshot unavailable" note in its place, not a blank). `shotCrop` is a CSS background crop of a region (percentages, so it scales with its
@@ -62,8 +63,9 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 - The theme toggle sets the config's `tokens.dark` attribute on `<html>`; with no choice pinned it
   follows the system.
 - React, ReactDOM, `@xyflow/react`, `elkjs` (`vendor/elk-0.10.0.bundled.js`), and `marked` load from [`vendor/`](../vendor), the same files the
-  explainer starters copy, so the viewer and an explainer opened from disk run identical code. Mermaid
-  loads from the CDN in [`js/markdown.js`](../js/markdown.js), pinned with its `sha384`. `@xyflow/react`'s UMD build wants a `jsxRuntime` global, which
+  explainer starters copy. The viewer and an explainer opened from disk share the map renderer, details panel
+  and [full-screen controller](../js/fullscreen.js). Mermaid loads from the CDN in [`js/markdown.js`](../js/markdown.js),
+  pinned with its `sha384`. `@xyflow/react`'s UMD build wants a `jsxRuntime` global, which
   [`js/jsx-runtime.js`](../js/jsx-runtime.js) maps onto React.
 
 ## Map layout
@@ -129,6 +131,15 @@ router, a grid A*, has the same search but no separation, which is why it overla
   example atlas and a project atlas (`ATLAS_CONFIG`) laid out and with each box dragged, and on seeded random cases.
   Not guaranteed: a box with more arrows than its sides have lanes, many labels in a small area, boxes
   overlapping. The test generates no case with more than two arrows per box on average.
+
+## Validation
+
+[`check.mjs`](../check.mjs) assembles the project checks. `runCheck(configFile)` returns the
+diagnostics and summary without printing or exiting; only the CLI does that.
+[`check-pages.mjs`](../check-pages.mjs) validates page format and cross-page links.
+[`check-dependencies.mjs`](../check-dependencies.mjs) matches dependency rules against their
+documented breaks. It shares the import scan under box Paths with the arrow check, but reads
+file-rule directories separately so imports outside box Paths don't affect unit rules.
 
 ## The server
 

@@ -26,14 +26,37 @@ const runtime = {
   "explainer/atlas-map.js": "atlas-map.js",
 };
 
-function copyAssets(targetDir, withMarked) {
+const optional = {
+  "atlas/vendor/marked.min.js": "marked.min.js",
+  "explainer/explainer-base.css": "explainer-base.css",
+  "explainer/explainer-base.js": "explainer-base.js",
+  "explainer/explainer-docs.css": "explainer-docs.css",
+  "explainer/explainer-docs.js": "explainer-docs.js",
+  "explainer/explainer-shell.css": "explainer-shell.css",
+  "explainer/explainer-shell.js": "explainer-shell.js",
+  "explainer/explainer-media.css": "explainer-media.css",
+  "explainer/explainer-media.js": "explainer-media.js",
+};
+
+function selectedOptional(html, targetDir = null) {
+  const picked = new Map(
+    Object.entries(optional).filter(
+      ([, name]) =>
+        html.includes(name) || (targetDir && existsSync(join(targetDir, "assets", name))),
+    ),
+  );
+  if ([...picked.values()].some((name) => name.startsWith("explainer-"))) {
+    picked.set("explainer/explainer-base.css", "explainer-base.css");
+    picked.set("explainer/explainer-base.js", "explainer-base.js");
+  }
+  return [...picked.entries()];
+}
+
+function copyAssets(targetDir, extra) {
   const destination = join(targetDir, "assets");
   mkdirSync(destination, { recursive: true });
-  for (const [source, name] of Object.entries(runtime)) {
+  for (const [source, name] of [...Object.entries(runtime), ...extra]) {
     copyFileSync(join(assets, source), join(destination, name));
-  }
-  if (withMarked) {
-    copyFileSync(join(assets, "atlas/vendor/marked.min.js"), join(destination, "marked.min.js"));
   }
 }
 
@@ -43,13 +66,13 @@ export function initExplainer(targetDir, { template = "editorial", force = false
   }
   const source = join(assets, "templates", template);
   const html = readFileSync(join(source, "index.html"), "utf8");
-  const withMarked = html.includes("marked.min.js");
+  const extra = selectedOptional(html);
   if (!force) {
     const starterFiles = readdirSync(source, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => relative(source, join(entry.parentPath, entry.name)));
-    const runtimeFiles = [...Object.values(runtime), ...(withMarked ? ["marked.min.js"] : [])].map(
-      (name) => join("assets", name),
+    const runtimeFiles = [...Object.values(runtime), ...extra.map(([, name]) => name)].map((name) =>
+      join("assets", name),
     );
     const taken = [...starterFiles, ...runtimeFiles].filter((file) =>
       existsSync(join(targetDir, file)),
@@ -62,17 +85,14 @@ export function initExplainer(targetDir, { template = "editorial", force = false
   }
 
   cpSync(source, targetDir, { recursive: true });
-  copyAssets(targetDir, withMarked);
+  copyAssets(targetDir, extra);
 }
 
 export function refreshAssets(targetDir) {
   const index = join(targetDir, "index.html");
   if (!existsSync(index)) throw new Error(`No explainer at ${targetDir}: it has no index.html.`);
   const html = readFileSync(index, "utf8");
-  copyAssets(
-    targetDir,
-    html.includes("marked.min.js") || existsSync(join(targetDir, "assets/marked.min.js")),
-  );
+  copyAssets(targetDir, selectedOptional(html, targetDir));
 }
 
 const usage = `Usage:

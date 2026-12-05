@@ -1,15 +1,12 @@
-/*
- * The map view of a level page: its flowchart drawn with React Flow beside a details panel. A
- * box's own arrows stay lit and the rest fade; a box that opens a page is shown as a stacked card.
- * Mermaid subgraphs become structural frames. Boxes drag and the arrows follow; where they were put
- * is remembered for this page on this computer.
- */
-
-import { copyText, adjustablePanel as createAdjustablePanel, el as domEl } from "./dom.js";
+import { adjustablePanel as createAdjustablePanel, el as domEl } from "./dom.js";
 import { frameShapes } from "./frames.js";
+import { createFullscreen } from "./fullscreen.js";
 import { fitZoom, layoutLevel, READABLE_ZOOM } from "./layout.js";
-import { item, linksOf, NODE_KINDS, pathsOf, positionLines } from "./pages.js";
+import { createLegend, createMapPanel } from "./map-panel.js";
+import { boxLabelParts, item, linksOf } from "./pages.js";
 import { routeLevel } from "./routes.js";
+
+export { createFullscreen };
 
 const React = globalThis.React;
 const h = React.createElement;
@@ -25,42 +22,6 @@ const LABEL_WRAP = 124;
 
 let nextMapId = 0;
 const memoryLayouts = new Map();
-
-/** Lightweight inline markdown renderer for standalone maps (no marked/server needed). */
-function defaultPaintInline(node, markdown) {
-  if (!markdown) return;
-  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
-  let last = 0;
-  for (let m = re.exec(markdown); m; m = re.exec(markdown)) {
-    if (m.index > last) node.append(document.createTextNode(markdown.slice(last, m.index)));
-    if (m[1] !== undefined) node.append(domEl("code", null, m[1]));
-    else if (m[2] !== undefined) node.append(domEl("strong", null, m[2]));
-    else if (m[3] !== undefined) node.append(domEl("em", null, m[3]));
-    else if (m[4] !== undefined) {
-      const external = /^https?:\/\//i.test(m[5]);
-      node.append(
-        domEl(
-          "a",
-          {
-            href: m[5],
-            target: external ? "_blank" : null,
-            rel: external ? "noreferrer" : null,
-          },
-          m[4],
-        ),
-      );
-    }
-    last = re.lastIndex;
-  }
-  if (last < markdown.length) node.append(document.createTextNode(markdown.slice(last)));
-}
-
-const parts = (label) => {
-  const [name, ...role] = label.split(/<br\s*\/?>/);
-  const text = (html) => html.replace(/<[^>]+>/g, "");
-  return { name: text(name), role: text(role.join(" ")) };
-};
-const plain = (label) => parts(label).name;
 
 /** Where the reader dragged this page's boxes: { id: { x, y } }, or {} (no storage, or nothing saved). */
 function savedLayout(key) {
@@ -167,7 +128,7 @@ const handles = () => [
 function Box({ data, id }) {
   const { selectedId, linked } = useContext(Selection);
   const { node } = data;
-  const { name, role } = parts(node.label);
+  const { name, role } = boxLabelParts(node.label);
   const state =
     selectedId === null
       ? ""
@@ -194,7 +155,7 @@ function Note({ data, id }) {
     "div",
     { className: `note-card ${selectedId !== null && !linked.has(id) ? "is-dim" : ""}` },
     ...handles(),
-    parts(data.node.label).name,
+    boxLabelParts(data.node.label).name,
   );
 }
 
@@ -814,8 +775,6 @@ export function createMap(
   { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} },
 ) {
   const el = env.el ?? domEl;
-  const paintInline = env.paintInline ?? defaultPaintInline;
-  const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
   const resolveRoute =
     env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
   const storageKey = env.storageKey ?? ((name) => `atlas-map:${location.pathname}:${name}`);
@@ -824,26 +783,33 @@ export function createMap(
     ((targetHost, targetPanel) =>
       createAdjustablePanel(targetHost, targetPanel, { maxWidth: 720, minHostWidth: 720 }));
   const showPanel = env.showPanel ?? (() => setPanelOpen(true));
-  const shotCrop = env.shotCrop ?? null;
-  const shotView = env.shotView ?? null;
-  const openLabel = env.openLabel ?? null;
-  const canSave = typeof env.savePositions === "function" && Boolean(path);
-  let saveTimer = null;
 
   const markerPrefix = `atlas-m${++nextMapId}`;
   const layoutKey = `${storageKey("layout-v2")}:${path || page.title || markerPrefix}`;
   let selected = null;
   const canvas = el("div", { class: "canvas" });
   const diagram = el("div", { class: "diagram" });
-  const panel = el("aside", { class: "panel", "aria-label": "Selected box" });
+  const panel = createMapPanel({ page, path, nav, screens, env, resolveRoute, choose });
   canvas.append(diagram);
-  host.replaceChildren(canvas, panel);
-  const disposePanel = adjustablePanel(host, panel);
+  host.replaceChildren(canvas, panel.element);
+  const disposePanel = adjustablePanel(host, panel.element);
 
   const flowHost = el("div", { class: "flow" });
-  diagram.append(...[flowHost, crumbs, legend()].filter(Boolean));
-  const root = globalThis.ReactDOM.createRoot(flowHost);
   const arrangement = { current: null };
+  const legend = createLegend({
+    el,
+    page,
+    positionsNow: () => arrangement.current?.(),
+    savePositions:
+      typeof env.savePositions === "function" && path
+        ? async (positions) => {
+            await env.savePositions(path, positions);
+            saveLayout(layoutKey, null);
+          }
+        : null,
+  });
+  diagram.append(...[flowHost, crumbs, legend].filter(Boolean));
+  const root = globalThis.ReactDOM.createRoot(flowHost);
   const labelSize = labelMeasurer(el);
   const titleWidth = titleMeasurer(el);
   let fsState = fullscreen
@@ -902,81 +868,6 @@ export function createMap(
     );
   };
 
-  function legend() {
-    const kinds = NODE_KINDS.filter((kind) => page.mermaid?.nodes.some((n) => n.kind === kind));
-    const summary = el("summary", { "aria-label": "Legend", title: "Legend & box positions" });
-    summary.innerHTML =
-      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>';
-    return el(
-      "details",
-      { class: "legend" },
-      summary,
-      el(
-        "p",
-        { class: "legend-how" },
-        el("strong", null, "How to read this: "),
-        "follow numbered arrows in order; thin arrows are side paths. Select a box for detail. Drag boxes to move them.",
-      ),
-      el(
-        "ul",
-        null,
-        kinds.map((kind) => el("li", null, el("span", { class: `swatch kind-${kind}` }), kind)),
-        el("li", null, el("span", { class: "open-swatch" }), "opens a page"),
-      ),
-      el(
-        "button",
-        {
-          type: "button",
-          class: "text-button legend-copy",
-          title: canSave
-            ? "Save the current box positions into this page's Mermaid block"
-            : "Copy the boxes' positions as lines to paste into this page's Mermaid block",
-          onclick: canSave ? savePositionsToFile : copyPositions,
-        },
-        canSave ? "Save layout" : "Copy box positions",
-      ),
-    );
-  }
-
-  async function savePositionsToFile(event) {
-    const button = event.currentTarget;
-    const positions = arrangement.current?.();
-    if (!positions?.size) return;
-    if (saveTimer) clearTimeout(saveTimer);
-    button.classList.remove("is-error");
-    button.disabled = true;
-    button.textContent = "Saving…";
-    try {
-      await env.savePositions(path, positions);
-      saveLayout(layoutKey, null);
-      button.title = "Save the current box positions into this page's Mermaid block";
-      button.textContent = "Saved";
-      saveTimer = setTimeout(() => {
-        button.textContent = "Save layout";
-      }, 1500);
-    } catch (error) {
-      button.classList.add("is-error");
-      button.title = error?.message ?? String(error);
-      button.textContent = "Save failed";
-      saveTimer = setTimeout(() => {
-        button.classList.remove("is-error");
-        button.title = "Save the current box positions into this page's Mermaid block";
-        button.textContent = "Save layout";
-      }, 3000);
-    } finally {
-      button.disabled = false;
-    }
-  }
-
-  async function copyPositions(event) {
-    const button = event.currentTarget;
-    await copyText(positionLines(arrangement.current()));
-    button.textContent = "Copied";
-    setTimeout(() => {
-      button.textContent = "Copy box positions";
-    }, 1500);
-  }
-
   /** A click on a box: a box with Opens goes to that page, any other box is selected (and put in the address). */
   function choose(id) {
     const opens = id && opensOf(id);
@@ -997,211 +888,10 @@ export function createMap(
     return raw.trim() || null;
   }
 
-  // ---- The panel ----
-
   function select(id) {
     selected = id;
     drawn();
-    panel.replaceChildren(id ? boxPanel(id) : overview());
-    panel.scrollTop = 0;
-  }
-
-  function paragraph(markdown, className) {
-    const p = el("p", { class: className });
-    paintInline(p, markdown, path);
-    return p;
-  }
-
-  /** Nothing selected: the boxes of this page, each with its one-line role, as a way in. */
-  function overview() {
-    return el(
-      "div",
-      { class: "panel-body" },
-      el(
-        "div",
-        { class: "panel-intro" },
-        el("h1", null, page.title, page.view && el("span", { class: "view-kind" }, page.view)),
-        paragraph(page.intro, "panel-description"),
-      ),
-      el("h2", null, "Boxes on this page"),
-      el(
-        "ul",
-        { class: "box-list" },
-        page.mermaid.nodes
-          .filter((n) => n.kind !== "note")
-          .map((n) => {
-            const section = page.sections.find((s) => s.id === n.id);
-            return el(
-              "li",
-              null,
-              el(
-                "button",
-                { type: "button", class: "link-button", onclick: () => choose(n.id) },
-                plain(n.label),
-              ),
-              section?.paragraphs[0] && paragraph(section.paragraphs[0], "sub-line"),
-            );
-          }),
-      ),
-    );
-  }
-
-  function boxPanel(id) {
-    const section = page.sections.find((s) => s.id === id);
-    const node = page.mermaid.nodes.find((n) => n.id === id);
-    if (!section || !node)
-      return el(
-        "div",
-        { class: "panel-body" },
-        el("p", { class: "doc-note" }, `No box "${id}" on this page.`),
-      );
-    const [sub, ...about] = section.paragraphs;
-    const value = (key) => item(section, key)?.value;
-    const paths = pathsOf(value("Paths") ?? "");
-    return el("div", { class: "panel-body" }, [
-      el(
-        "button",
-        { type: "button", class: "link-button back", onclick: () => choose(null) },
-        "← All boxes",
-      ),
-      el(
-        "div",
-        { class: "panel-head" },
-        el("h2", null, plain(node.label)),
-        el("span", { class: `chip kind-${node.kind}` }, node.kind),
-      ),
-      sub && paragraph(sub, "sub"),
-      ...about.map((text) => paragraph(text)),
-      value("Shot") && shotCrop?.(screens, value("Shot")),
-      ...section.items
-        .filter((it) => it.key === "Breaks" || it.key === "Drift")
-        .map((it) =>
-          el(
-            "div",
-            { class: `callout is-${it.key.toLowerCase()}` },
-            el(
-              "strong",
-              null,
-              it.key === "Breaks" ? "Breaks a rule: " : "Docs and code disagree: ",
-            ),
-            inline(it.value),
-          ),
-        ),
-      paths.length
-        ? el(
-            "section",
-            null,
-            el("h3", null, "Paths"),
-            el(
-              "ul",
-              { class: "paths" },
-              paths.map((p) => el("li", null, pathLink(p))),
-            ),
-          )
-        : null,
-      value("Keys") &&
-        el("section", null, el("h3", null, "Keys it holds"), paragraph(value("Keys"))),
-      links("Machines", value("Machines")),
-      links("Docs", value("Docs")),
-      connections(id),
-      value("Shot") && shotView?.(screens, value("Shot")),
-      links("See", value("See")),
-      opensSection(id, value("Opens")),
-    ]);
-  }
-
-  function opensSection(id, value) {
-    if (!value) return null;
-    const list = linksOf(value);
-    if (list.length) return links("Opens", value);
-    const target = value.trim();
-    if (!target || !nav?.go) return null;
-    const label = openLabel?.(target) ?? target;
-    return el(
-      "section",
-      null,
-      el("h3", null, "Opens"),
-      el(
-        "button",
-        {
-          type: "button",
-          class: "link-button",
-          onclick: () => nav.go(target, { transition: { direction: "down", box: id } }),
-        },
-        `Open ${label} →`,
-      ),
-    );
-  }
-
-  function inline(markdown) {
-    const span = el("span");
-    paintInline(span, markdown, path);
-    return span;
-  }
-
-  function links(heading, value) {
-    const list = linksOf(value ?? "");
-    if (!list.length) return null;
-    return el(
-      "section",
-      null,
-      el("h3", null, heading),
-      el(
-        "ul",
-        null,
-        list.map((l) => {
-          const to = resolveRoute(path, l.href);
-          return el(
-            "li",
-            null,
-            el(
-              "a",
-              {
-                href: to?.href ?? l.href,
-                target: to?.external ? "_blank" : null,
-                rel: to?.external ? "noreferrer" : null,
-              },
-              l.label,
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  function connections(id) {
-    const { nodes, edges } = page.mermaid;
-    const label = (nid) => plain(nodes.find((n) => n.id === nid)?.label ?? nid);
-    const rows = [];
-    for (const e of edges) {
-      if (e.from !== id && e.to !== id) continue;
-      const other = e.from === id ? e.to : e.from;
-      const arrow = e.both
-        ? "↔"
-        : e.from === id
-          ? e.handedIn
-            ? "⇢"
-            : "→"
-          : e.handedIn
-            ? "⇠"
-            : "←";
-      rows.push(
-        el(
-          "li",
-          null,
-          `${arrow} `,
-          el(
-            "button",
-            { type: "button", class: "link-button", onclick: () => choose(other) },
-            label(other),
-          ),
-          el("div", { class: "edge-label" }, e.label),
-        ),
-      );
-    }
-    return rows.length
-      ? el("section", null, el("h3", null, "Arrows"), el("ul", { class: "edges" }, rows))
-      : null;
+    panel.select(id);
   }
 
   drawn();
@@ -1222,83 +912,4 @@ export function createMap(
       root.unmount();
     },
   };
-}
-
-// ---- Shared map navigation & fullscreen host ----
-
-let activeFullscreen = null;
-let fullscreenEscWired = false;
-
-function wireFullscreenEsc() {
-  if (fullscreenEscWired) return;
-  fullscreenEscWired = true;
-  // Window bubble phase runs after document-level modal/palette/lightbox Esc handlers.
-  addEventListener("keydown", (event) => {
-    if (
-      event.key !== "Escape" ||
-      event.defaultPrevented ||
-      !activeFullscreen ||
-      !activeFullscreen.esc ||
-      event.target?.closest?.("dialog, [role='dialog']")
-    ) {
-      return;
-    }
-    event.preventDefault();
-    activeFullscreen.set(false);
-  });
-}
-
-/**
- * Coordinates full-screen state across a page: at most one host is full screen at a time,
- * focus returns to the trigger on exit, and Esc exits unless a dialog or document handler consumed it.
- */
-export function createFullscreen({ target, bodyClass = null, onChange = null, esc = true } = {}) {
-  wireFullscreenEsc();
-  let active = false;
-  let returnFocus = null;
-  const listeners = new Set();
-  if (onChange) listeners.add(onChange);
-
-  function set(next) {
-    next = Boolean(next);
-    if (active === next) return;
-    if (next) {
-      returnFocus = document.activeElement;
-      if (activeFullscreen && activeFullscreen !== api) activeFullscreen.set(false);
-    }
-    active = next;
-    target?.classList.toggle("is-fullscreen", next);
-    if (bodyClass) document.body.classList.toggle(bodyClass, next);
-    activeFullscreen = next ? api : null;
-    for (const fn of listeners) fn(next);
-    if (!next) {
-      // A drill-down unmounts the trigger, and a click in Safari never focuses it.
-      const focusTarget =
-        returnFocus?.isConnected && returnFocus !== document.body
-          ? returnFocus
-          : target?.querySelector("[data-atlas-fullscreen]");
-      returnFocus = null;
-      if (focusTarget && typeof focusTarget.focus === "function") {
-        focusTarget.focus({ preventScroll: true });
-      }
-    }
-  }
-
-  const api = {
-    get active() {
-      return active;
-    },
-    esc,
-    set,
-    toggle: () => set(!active),
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    dispose() {
-      if (active) set(false);
-      listeners.clear();
-    },
-  };
-  return api;
 }

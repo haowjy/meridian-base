@@ -1,116 +1,30 @@
-/* Split-Stage Scrollytelling Walkthrough — shadcn/ui new-york neutral (Zinc)
- * Edit tokens or layout freely and reload — no build step. */
+/* Split-Stage Scrollytelling Walkthrough — starter split layout and sticky stage.
+ * Shared styles loaded before this file (override any token or rule here):
+ *   assets/atlas-map.css       — React Flow map canvas, nodes, edges, and details panel
+ *   assets/explainer-base.css  — light/dark palette tokens, reset, topbar, icon buttons, map frames
+ *   assets/explainer-media.css — annotated screenshot callouts (.co-*) */
 
 :root {
-  color-scheme: light;
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-subtle: #fafafa;
-  --surface-muted: #f4f4f5;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --ink: #09090b;
-  --ink-2: #3f3f46;
-  --muted: #71717a;
-  --primary: #18181b;
-  --on-primary: #fafafa;
-  --link: #2563eb;
-  --focus: #2563eb;
-  --warning: #a16207;
-  --danger: #dc2626;
-  --danger-tint: #fef2f2;
-  --co-dim: rgba(9, 9, 11, 0.5);
   --shadow-drawer: -8px 0 24px rgba(9, 9, 11, 0.08);
-  --radius: 8px;
-  --radius-sm: 6px;
-  --topbar-h: 48px;
-  --sans:
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  /* Map roles used by atlas-map.js */
   --map-background: var(--surface-subtle);
-  --map-foreground: var(--ink);
-  --map-card: var(--surface);
-  --map-quiet: var(--muted);
-  --map-border: var(--border-strong);
-  --map-border-subtle: var(--border);
-  --map-focus: var(--focus);
-  --map-link: var(--link);
-  --map-danger: var(--danger);
-  --map-danger-tint: var(--danger-tint);
-  --map-warning: var(--warning);
-  --map-sans: var(--sans);
-  --map-mono: var(--mono);
-  --map-muted: color-mix(in oklab, var(--map-foreground) 5%, var(--map-background));
-  --map-ink-subtle: color-mix(in oklab, var(--map-quiet) 85%, var(--map-background));
-  --map-warning-tint: color-mix(in oklab, var(--map-warning) 7%, var(--map-card));
 }
 
 [data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #09090b;
   --surface: #0f0f12;
   --surface-subtle: #111114;
-  --surface-muted: #18181b;
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --ink: #fafafa;
-  --ink-2: #d4d4d8;
-  --muted: #a1a1aa;
-  --primary: #fafafa;
-  --on-primary: #09090b;
-  --link: #60a5fa;
-  --focus: #60a5fa;
-  --warning: #eab308;
-  --danger: #f87171;
-  --danger-tint: #2a1215;
   --co-dim: rgba(0, 0, 0, 0.66);
   --shadow-drawer: -12px 0 28px rgba(0, 0, 0, 0.45);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
 html,
 body {
-  margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--sans);
   font-size: 14px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
 }
 
 body.has-fullscreen-stage {
   overflow: hidden;
 }
 
-body.has-fullscreen-stage .stage-column {
-  z-index: 100;
-}
-
-a {
-  color: var(--link);
-  text-underline-offset: 3px;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* Subtle borderless inline code */
 code {
   font-family: var(--mono);
   font-size: 0.86em;
@@ -123,17 +37,6 @@ code {
 }
 
 /* ---- Compact sticky topbar (48px) ---- */
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: var(--topbar-h);
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-}
 
 .topbar-inner {
   max-width: 1600px;
@@ -196,41 +99,14 @@ code {
 }
 
 .topbar-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--border);
   margin: 0 4px;
 }
 
 .icon-btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 30px;
   height: 30px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-color: var(--border);
   background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-  flex: none;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--ink);
-  border-color: var(--border-strong);
-}
-
-.icon-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .icon-btn[aria-pressed="true"] {
@@ -239,27 +115,24 @@ code {
   border-color: var(--border-strong);
 }
 
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
 .icon-btn svg {
   width: 15px;
   height: 15px;
 }
 
-.icon-btn .icon-sun,
 .icon-btn .icon-collapse,
 .icon-btn .icon-zoom-out {
   display: none;
 }
 
-[data-theme="dark"] #themeBtn .icon-moon {
-  display: none;
-}
-[data-theme="dark"] #themeBtn .icon-sun {
-  display: block;
-}
-
 .icon-btn[aria-pressed="true"] .icon-expand {
   display: none;
 }
+
 .icon-btn[aria-pressed="true"] .icon-collapse {
   display: block;
 }
@@ -267,6 +140,7 @@ code {
 .icon-btn[aria-pressed="true"] .icon-zoom-in {
   display: none;
 }
+
 .icon-btn[aria-pressed="true"] .icon-zoom-out {
   display: block;
 }
@@ -295,7 +169,6 @@ code {
   align-items: start;
 }
 
-/* Left narrative column */
 .narrative-column {
   grid-area: narrative;
   min-width: 0;
@@ -457,6 +330,10 @@ code {
   flex-direction: column;
 }
 
+body.has-fullscreen-stage .stage-column {
+  z-index: 100;
+}
+
 .stage-frame {
   flex: 1;
   min-height: 0;
@@ -594,7 +471,6 @@ code {
   flex: 1;
 }
 
-/* Inspector panel as non-shifting overlay drawer on the right of the canvas */
 .panel {
   position: absolute;
   top: 0;
@@ -605,7 +481,6 @@ code {
   box-shadow: var(--shadow-drawer);
 }
 
-/* Keep top-right & bottom-right React Flow toolbars accessible beside the open inspector drawer */
 .map-workspace:not(.is-panel-hidden) .diagram-tools,
 .map-workspace:not(.is-panel-hidden) .diagram-zoom {
   right: min(320px, 86%);
@@ -615,7 +490,7 @@ code {
   display: none;
 }
 
-/* ---- Annotated Screenshot Stage ---- */
+/* ---- Annotated Screenshot Stage Overrides ---- */
 
 .shot-stage-inner {
   width: 100%;
@@ -628,22 +503,13 @@ code {
   overflow-y: auto;
 }
 
-.co-figure {
-  display: flex;
-  flex-direction: column;
+.shot-stage-inner .co-figure {
   gap: 12px;
-  min-width: 0;
   max-height: 100%;
 }
 
-.co-frame {
-  position: relative;
+.shot-stage-inner .co-frame {
   width: min(100%, calc(56dvh * var(--co-ar, 2.02)));
-  margin: 0 auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: clip;
-  background: var(--surface-muted);
   flex-shrink: 1;
 }
 
@@ -651,178 +517,11 @@ code {
   width: min(100%, calc(72dvh * var(--co-ar, 2.02)));
 }
 
-.co-canvas {
-  --co-zoom: 1;
-  position: relative;
-  transform-origin: 0 0;
-  transition: transform 340ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.co-canvas img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.co-canvas svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.co-mask {
-  fill: var(--co-dim);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 180ms ease;
-}
-
-.co-figure.has-lit .co-mask {
-  opacity: 1;
-}
-
-.co-box {
-  fill: var(--link);
-  fill-opacity: 0.05;
-  stroke: var(--link);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-  cursor: pointer;
-  transition:
-    opacity 140ms ease,
-    stroke-width 140ms ease;
-}
-
-.co-region {
-  transition: opacity 140ms ease;
-}
-
-.co-figure.has-lit .co-region:not(.is-lit) {
-  opacity: 0.25;
-}
-
-.co-region.is-lit .co-box {
-  stroke-width: 2.5;
-  fill-opacity: 0;
-}
-
-.co-badge {
-  appearance: none;
-  position: absolute;
-  transform: translate(-50%, -50%) scale(calc(1 / var(--co-zoom)));
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 999px;
-  border: 2px solid #ffffff;
-  background: var(--link);
-  color: #ffffff;
-  font: 600 11px / 1 var(--sans);
-  cursor: pointer;
-  transition:
-    opacity 140ms ease,
-    transform 340ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.co-figure.has-lit .co-badge:not(.is-lit) {
-  opacity: 0.45;
-}
-
-.co-badge.is-lit {
-  transform: translate(-50%, -50%) scale(calc(1.15 / var(--co-zoom)));
-}
-
-.co-legend {
-  list-style: none;
+.shot-stage-inner .co-legend {
   margin: 0 auto;
-  padding: 0;
   width: min(100%, 820px);
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 8px;
-}
-
-.co-legend li {
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 9px 11px;
-  background: var(--surface);
-  transition:
-    opacity 140ms ease,
-    border-color 140ms ease;
-}
-
-.co-figure.has-lit .co-legend li:not(.is-lit) {
-  opacity: 0.58;
-}
-
-.co-legend li.is-lit {
-  border-color: var(--link);
-}
-
-.co-item {
-  appearance: none;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 9px;
-  width: 100%;
-}
-
-.co-num {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--link);
-  color: #ffffff;
-  font: 600 11px / 20px var(--sans);
-  text-align: center;
-}
-
-.co-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.co-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.co-note {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-2);
-  margin-top: 2px;
-}
-
-.co-code {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 4px;
-  overflow-wrap: break-word;
-}
-
-/* ---- Reduced motion ---- */
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
 }
 
 /* ---- Mobile single-column layout (< 960px) ---- */
@@ -843,7 +542,6 @@ code {
       "narrative";
   }
 
-  /* Compact sticky top mini-stage so the reader keeps the visual in view */
   .stage-column {
     position: sticky;
     top: var(--topbar-h);
@@ -873,12 +571,10 @@ code {
     justify-content: flex-start;
   }
 
-  .co-frame {
+  .shot-stage-inner .co-frame {
     width: min(100%, calc(24dvh * var(--co-ar, 2.02)));
   }
 
-  /* In compact mobile mini-stage, hide the multi-card legend to keep the image large;
-     show the full legend when fullscreen is active. */
   .stage-frame:not(.is-fullscreen) .co-legend {
     display: none;
   }

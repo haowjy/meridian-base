@@ -1,91 +1,36 @@
-/* Tabbed Product Walkthrough + Evidence Gallery runtime.
- * Classic script: works 100% offline over file:// with zero build step. */
+/* Tabbed Product Walkthrough + Evidence Gallery glue: view tabs, map hosts, stepper, and lightbox.
+ * Shared runtimes loaded before this file:
+ *   assets/atlas-map.js       (AtlasMap)   — parseMapScripts, mountMaps
+ *   assets/explainer-base.js  (AtlasBase)  — initTheme, setHash, mountMapFrame
+ *   assets/explainer-media.js (AtlasMedia) — esc, parseMapRef, createJumpButton, calloutFigure, videoFigure, dropVideos, pauseVideos, isInteractiveTarget, createStepper */
 (() => {
-  const esc = (str) =>
-    String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const fmtTime = (s) => {
-    const mins = Math.floor(s / 60);
-    const rem = s % 60;
-    const whole = Math.floor(rem);
-    const frac = Math.round((rem - whole) * 10);
-    return frac > 0 && s < 10
-      ? `${mins}:${String(whole).padStart(2, "0")}.${frac}`
-      : `${mins}:${String(whole).padStart(2, "0")}`;
-  };
+  const { initTheme, setHash, mountMapFrame } = globalThis.AtlasBase;
+  const {
+    esc,
+    parseMapRef,
+    createJumpButton,
+    calloutFigure,
+    videoFigure,
+    dropVideos,
+    pauseVideos,
+    isInteractiveTarget,
+    createStepper,
+  } = globalThis.AtlasMedia;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const ICON = {
-    zoomIn: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>`,
-    zoomOut: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>`,
     mapPin: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
     arrowUpRight: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>`,
     play: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
-    captions: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg>`,
-    layers: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   };
 
-  // ---- Theme toggle ----
-  const themeBtn = document.getElementById("themeBtn");
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
-  function applyTheme(dark) {
-    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    if (themeBtn) {
-      const label = dark ? "Switch to light theme" : "Switch to dark theme";
-      themeBtn.setAttribute("aria-label", label);
-      themeBtn.title = label;
-    }
-  }
-  applyTheme(
-    document.documentElement.getAttribute("data-theme") === "dark" ||
-      (!document.documentElement.hasAttribute("data-theme") && systemDark.matches),
-  );
-  themeBtn?.addEventListener("click", () => {
-    applyTheme(document.documentElement.getAttribute("data-theme") !== "dark");
-  });
-
-  // ---- Video observer helper ----
-  const videoObserver = new IntersectionObserver(
-    (entries) =>
-      entries.forEach((entry) => {
-        if (entry.intersectionRatio < 0.4) entry.target.pause();
-      }),
-    { threshold: [0, 0.4] },
-  );
-
-  function dropVideos(root) {
-    if (!root) return;
-    root.querySelectorAll("video").forEach((v) => {
-      v.pause();
-      videoObserver.unobserve(v);
-    });
-  }
-
-  function pauseVideos(root) {
-    if (!root) return;
-    root.querySelectorAll("video").forEach((v) => {
-      v.pause();
-    });
-  }
+  initTheme(document.getElementById("themeBtn"), "atlas-tabbed-theme");
 
   // ---- React Flow map registry & hosts ----
   const mapPages = globalThis.AtlasMap.parseMapScripts();
-
-  const mapHosts = [...document.querySelectorAll(".map-frame")]
+  const mapHosts = [...document.querySelectorAll(".map-frame[data-map]")]
     .map((frame) => {
-      const rootId = frame.dataset.map;
-      const workspace = frame.querySelector(".map-workspace");
-      if (!rootId || !workspace || !mapPages.has(rootId)) return null;
-      const ctrl = globalThis.AtlasMap.mountMaps(workspace, mapPages, rootId, {
-        fullscreenTarget: frame,
-        lazy: true,
-      });
+      const ctrl = mountMapFrame(frame, mapPages, { lazy: true });
       return ctrl ? { frame, ctrl } : null;
     })
     .filter(Boolean);
@@ -120,12 +65,8 @@
         ctrl.ensureMounted();
       });
     }
-    if (!opts.skipHash && location.hash !== `#${view}`) {
-      history.replaceState(null, "", `#${view}`);
-    }
-    if (!opts.skipScroll) {
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+    if (!opts.skipHash) setHash(`#${view}`);
+    if (!opts.skipScroll) window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   tabBtns.forEach((btn, idx) => {
@@ -139,23 +80,9 @@
     });
   });
 
-  function parseMapRef(ref) {
-    if (!ref) return null;
-    if (typeof ref === "string") {
-      const slash = ref.indexOf("/");
-      if (slash <= 0 || slash === ref.length - 1) return null;
-      return { group: ref.slice(0, slash), node: ref.slice(slash + 1), label: "" };
-    }
-    if (typeof ref === "object") {
-      if (typeof ref.target === "string") {
-        const parsed = parseMapRef(ref.target);
-        return parsed ? { ...parsed, label: ref.label || "" } : null;
-      }
-      if (ref.group && ref.node)
-        return { group: ref.group, node: ref.node, label: ref.label || "" };
-    }
-    return null;
-  }
+  document.querySelectorAll("[data-jump-view]").forEach((btn) => {
+    btn.addEventListener("click", () => setView(btn.dataset.jumpView));
+  });
 
   function goToNode(ref) {
     const link = parseMapRef(ref);
@@ -175,479 +102,39 @@
     }
   }
 
-  function jumpButton(ref) {
-    const link = parseMapRef(ref);
-    if (!link) return null;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "jump-btn";
-    const entry = mapPages.get(link.group)?.page;
-    const node = entry?.mermaid?.nodes.find((n) => n.id === link.node);
-    const fallbackLabel = node
-      ? node.label.split(/<br\s*\/?>/)[0].replace(/<[^>]+>/g, "")
-      : link.node;
-    btn.innerHTML = `${ICON.mapPin}<span>${esc(link.label || fallbackLabel)}</span>${ICON.arrowUpRight}`;
-    btn.title = `Open "${link.label || fallbackLabel}" in Overview map`;
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      goToNode(link);
+  const jumpButton = (ref) =>
+    createJumpButton(ref, {
+      mapPages,
+      onJump: goToNode,
+      className: "jump-btn",
+      formatContent: (label) => `${ICON.mapPin}<span>${esc(label)}</span>${ICON.arrowUpRight}`,
+      titleFor: (label) => `Open "${label}" in Overview map`,
     });
-    return btn;
-  }
-
-  // ---- Annotated image (callout figure) ----
-  function calloutFigure(shot) {
-    const W = Number(shot.width);
-    const H = Number(shot.height);
-    const regions = (shot.regions || []).map((r) => ({
-      ...r,
-      x: Number(r.x),
-      y: Number(r.y),
-      w: Number(r.w),
-      h: Number(r.h),
-    }));
-    const byId = Object.fromEntries(regions.map((r) => [r.id, r]));
-    const fig = document.createElement("div");
-    fig.className = "co-figure";
-    fig.style.setProperty("--co-ar", W / H);
-
-    const shapes = [];
-    const badges = [];
-    regions.forEach((r, i) => {
-      const { x, y, w, h } = r;
-      shapes.push(
-        `<g class="co-region" data-co="${esc(r.id)}">` +
-          `<rect class="co-box" x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.round(W * 0.008)}" /></g>`,
-      );
-      badges.push(
-        `<button type="button" class="co-badge" data-co="${esc(r.id)}" aria-pressed="false" aria-label="${i + 1}. ${esc(r.label)}" title="${i + 1}. ${esc(r.label)}" ` +
-          `style="left: clamp(14px, ${(x / W) * 100}%, calc(100% - 14px)); top: clamp(14px, ${(y / H) * 100}%, calc(100% - 14px));">${i + 1}</button>`,
-      );
-    });
-
-    fig.innerHTML = `
-      <div class="co-frame">
-        <div class="co-canvas">
-          <img src="${esc(shot.image)}" alt="${esc(shot.title)}" width="${W}" height="${H}" />
-          <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="co-mask" fill-rule="evenodd" d="" />${shapes.join("")}</svg>
-          ${badges.join("")}
-        </div>
-        <button type="button" class="co-zoom" aria-pressed="false" hidden></button>
-      </div>
-      <ol class="co-legend" data-count="${regions.length}">
-        ${regions
-          .map(
-            (r, i) => `
-          <li data-co="${esc(r.id)}">
-            <button type="button" class="co-item" data-co="${esc(r.id)}" aria-pressed="false">
-              <span class="co-num" aria-hidden="true">${i + 1}</span>
-              <span class="co-text">
-                <span class="co-label">${esc(r.label)}</span>
-                ${r.note ? `<span class="co-note">${esc(r.note)}</span>` : ""}
-                ${r.code ? `<code class="co-code">${esc(r.code)}</code>` : ""}
-              </span>
-            </button>
-          </li>`,
-          )
-          .join("")}
-      </ol>
-    `;
-
-    const canvas = fig.querySelector(".co-canvas");
-    const mask = fig.querySelector(".co-mask");
-    const zoomBtn = fig.querySelector(".co-zoom");
-
-    const maskPath = (r) => {
-      const pad = Math.max(4, W * 0.006);
-      const x1 = Math.max(0, r.x - pad);
-      const y1 = Math.max(0, r.y - pad);
-      const x2 = Math.min(W, r.x + r.w + pad);
-      const y2 = Math.min(H, r.y + r.h + pad);
-      const k = Math.min(W * 0.01, (x2 - x1) / 2, (y2 - y1) / 2);
-      return (
-        `M0 0H${W}V${H}H0Z` +
-        `M${x1 + k} ${y1}H${x2 - k}A${k} ${k} 0 0 1 ${x2} ${y1 + k}V${y2 - k}A${k} ${k} 0 0 1 ${x2 - k} ${y2}` +
-        `H${x1 + k}A${k} ${k} 0 0 1 ${x1} ${y2 - k}V${y1 + k}A${k} ${k} 0 0 1 ${x1 + k} ${y1}Z`
-      );
-    };
-
-    const zoomFor = (r) => {
-      const s = clamp(Math.min(W / (r.w * 1.4), H / (r.h * 1.4)), 1, 2.2);
-      const cx = (r.x + r.w / 2) / W;
-      const cy = (r.y + r.h / 2) / H;
-      return {
-        s,
-        tx: clamp(0.5 - s * cx, 1 - s, 0) * 100,
-        ty: clamp(0.5 - s * cy, 1 - s, 0) * 100,
-      };
-    };
-
-    let hovered = null;
-    let focused = null;
-    let chosen = null;
-    let zoomed = false;
-    const idOf = (t) => t.closest("[data-co]")?.dataset.co ?? null;
-
-    const light = () => {
-      const lit = hovered || focused || chosen;
-      fig.classList.toggle("has-lit", Boolean(lit));
-      if (lit) mask.setAttribute("d", maskPath(byId[lit]));
-      fig.querySelectorAll("[data-co]").forEach((el) => {
-        el.classList.toggle("is-lit", el.dataset.co === lit);
-      });
-      fig.querySelectorAll(".co-badge, .co-item").forEach((el) => {
-        el.setAttribute("aria-pressed", String(el.dataset.co === chosen));
-      });
-
-      const z = chosen ? zoomFor(byId[chosen]) : null;
-      const canZoom = Boolean(z && z.s > 1.05);
-      if (!canZoom) zoomed = false;
-      zoomBtn.hidden = !canZoom;
-      if (canZoom) {
-        const n = regions.indexOf(byId[chosen]) + 1;
-        const state = zoomed ? "out" : `in-${n}`;
-        if (zoomBtn.dataset.state !== state) {
-          zoomBtn.dataset.state = state;
-          zoomBtn.innerHTML = zoomed
-            ? `${ICON.zoomOut}<span>Zoom out</span>`
-            : `${ICON.zoomIn}<span>Zoom to ${n}</span>`;
-        }
-        zoomBtn.setAttribute("aria-pressed", String(zoomed));
-        const r = byId[chosen];
-        zoomBtn.classList.toggle("at-left", r.x + r.w / 2 > W / 2);
-        zoomBtn.classList.toggle("at-bottom", r.y + r.h / 2 < H / 2);
-      }
-      canvas.style.transform = zoomed ? `translate(${z.tx}%, ${z.ty}%) scale(${z.s})` : "";
-      canvas.style.setProperty("--co-zoom", zoomed ? z.s : 1);
-    };
-
-    fig.addEventListener("pointerover", (e) => {
-      if (e.pointerType === "touch") return;
-      hovered = idOf(e.target);
-      light();
-    });
-    fig.addEventListener("pointerleave", () => {
-      hovered = null;
-      light();
-    });
-    fig.addEventListener("focusin", (e) => {
-      focused = e.target.matches(":focus-visible") ? idOf(e.target) : null;
-      light();
-    });
-    fig.addEventListener("focusout", () => {
-      focused = null;
-      light();
-    });
-    fig.addEventListener("click", (e) => {
-      const target = e.target.closest(".co-badge, .co-item, .co-region");
-      if (!target) return;
-      chosen = chosen === target.dataset.co ? null : target.dataset.co;
-      light();
-    });
-    zoomBtn.addEventListener("click", () => {
-      zoomed = !zoomed;
-      light();
-    });
-    return fig;
-  }
-
-  // ---- Video with chapter timeline ----
-  function videoFigure(v) {
-    const fig = document.createElement("div");
-    fig.className = "vid";
-    const chapters = (v.chapters || []).map((c) => ({ time: Number(c.time), label: c.label }));
-    const captions = v.captions || [];
-    fig.innerHTML = `
-      <div class="vid-stage">
-        <video playsinline preload="metadata" controls ${v.micro ? "loop" : ""} ${v.poster ? `poster="${esc(v.poster)}"` : ""} aria-label="${esc(v.alt || "")}">
-          <source src="${esc(v.src)}" type="video/mp4" />
-        </video>
-      </div>
-      ${
-        chapters.length || captions.length
-          ? `<div class="vid-bar">
-              ${
-                chapters.length
-                  ? `<div class="vid-timeline">
-                      <div class="vid-track" role="slider" aria-label="Video timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
-                        ${chapters.map((c) => `<span class="vid-seg" data-start="${c.time}"><span class="vid-seg-fill"></span></span>`).join("")}
-                      </div>
-                      <div class="vid-chapters" role="group" aria-label="Chapters">
-                        ${chapters.map((c) => `<button type="button" class="chapter" data-time="${c.time}"><span class="t">${fmtTime(c.time)}</span><span>${esc(c.label)}</span></button>`).join("")}
-                      </div>
-                    </div>`
-                  : `<span class="vid-spacer"></span>`
-              }
-              ${captions.length ? `<button type="button" class="icon-btn cc-btn" aria-pressed="true" aria-label="Toggle captions" title="Toggle captions">${ICON.captions}</button>` : ""}
-            </div>`
-          : ""
-      }
-      ${captions.length ? `<p class="vid-caption"></p>` : ""}
-    `;
-
-    const video = fig.querySelector("video");
-    const strip = fig.querySelector(".vid-caption");
-    const ccBtn = fig.querySelector(".cc-btn");
-    const track = fig.querySelector(".vid-track");
-    const segs = [...fig.querySelectorAll(".vid-seg")];
-    const fills = segs.map((s) => s.firstElementChild);
-    const chapterBtns = [...fig.querySelectorAll(".chapter")];
-    const segEnd = (i) =>
-      i + 1 < segs.length ? Number(segs[i + 1].dataset.start) : video.duration;
-
-    const layout = () => {
-      if (video.videoWidth && video.videoHeight)
-        fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
-      if (!Number.isFinite(video.duration)) return;
-      segs.forEach((s, i) => {
-        s.style.flexGrow = Math.max(0.001, segEnd(i) - Number(s.dataset.start));
-      });
-    };
-
-    const sync = () => {
-      const t = video.currentTime;
-      if (strip) {
-        const cue = captions.find((c) => t >= c.start && t < c.end);
-        strip.textContent = cue ? cue.text : "";
-      }
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        segs.forEach((s, i) => {
-          const start = Number(s.dataset.start);
-          fills[i].style.width = `${clamp((t - start) / (segEnd(i) - start), 0, 1) * 100}%`;
-        });
-        if (track)
-          track.setAttribute("aria-valuenow", String(Math.round((t / video.duration) * 100)));
-      }
-      let current = -1;
-      chapterBtns.forEach((b, i) => {
-        if (t >= Number(b.dataset.time)) current = i;
-      });
-      chapterBtns.forEach((b, i) => {
-        b.setAttribute("aria-current", String(i === current));
-      });
-    };
-
-    video.addEventListener("loadedmetadata", () => {
-      layout();
-      sync();
-    });
-    video.addEventListener("timeupdate", sync);
-    video.addEventListener("seeked", sync);
-
-    chapterBtns.forEach((b) => {
-      b.addEventListener("click", () => {
-        video.currentTime = Number(b.dataset.time);
-        sync();
-        video.play().catch(() => {});
-      });
-    });
-
-    if (track) {
-      const seekTo = (x) => {
-        if (!Number.isFinite(video.duration)) return;
-        let i = segs.findLastIndex((s) => s.getBoundingClientRect().left <= x);
-        if (i < 0) i = 0;
-        const box = segs[i].getBoundingClientRect();
-        const start = Number(segs[i].dataset.start);
-        video.currentTime = start + clamp((x - box.left) / box.width, 0, 1) * (segEnd(i) - start);
-        sync();
-      };
-      track.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        track.setPointerCapture(e.pointerId);
-        seekTo(e.clientX);
-      });
-      track.addEventListener("pointermove", (e) => {
-        if (track.hasPointerCapture(e.pointerId)) seekTo(e.clientX);
-      });
-      track.addEventListener("keydown", (e) => {
-        if (!Number.isFinite(video.duration)) return;
-        if (e.key === "ArrowLeft") {
-          e.preventDefault();
-          video.currentTime = Math.max(0, video.currentTime - 1);
-        } else if (e.key === "ArrowRight") {
-          e.preventDefault();
-          video.currentTime = Math.min(video.duration, video.currentTime + 1);
-        }
-      });
-    }
-
-    ccBtn?.addEventListener("click", () => {
-      const on = ccBtn.getAttribute("aria-pressed") !== "true";
-      ccBtn.setAttribute("aria-pressed", String(on));
-      if (strip) strip.hidden = !on;
-    });
-
-    videoObserver.observe(video);
-    sync();
-    return fig;
-  }
 
   // ---- Walkthrough Stepper ----
   const STEPS = globalThis.EXPLAINER_STEPS || [];
   const SCREENS = globalThis.EXPLAINER_SCREENS || {};
-  const stepper = document.getElementById("stepper");
   const walkthroughCount = document.getElementById("walkthroughCount");
   if (walkthroughCount) walkthroughCount.textContent = String(STEPS.length);
 
-  let stepIndex = 0;
-  let stepMode = "step";
-  let renderStepFn = null;
-
-  if (stepper && STEPS.length) {
-    const stepBody = document.getElementById("stepBody");
-    const stepCount = document.getElementById("stepCount");
-    const stepDots = document.getElementById("stepDots");
-    const stepPrev = document.getElementById("stepPrev");
-    const stepNext = document.getElementById("stepNext");
-    const modeBtns = stepper.querySelectorAll(".mode-btn");
-
-    function resolveShot(shot) {
-      return typeof shot === "string" ? SCREENS[shot] : shot;
-    }
-
-    function renderMediaItem(m) {
-      if (m.type === "video" && m.video) return videoFigure(m.video);
-      if (m.shot) {
-        const resolved = resolveShot(m.shot);
-        if (resolved) return calloutFigure(resolved);
-      }
-      return null;
-    }
-
-    function buildStepContent(step, number) {
-      const frag = document.createDocumentFragment();
-      const head = document.createElement("div");
-      head.className = "step-head";
-
-      const copy = document.createElement("div");
-      copy.className = "step-copy";
-
-      const title = document.createElement("h2");
-      title.className = "step-title";
-      if (number) {
-        const num = document.createElement("span");
-        num.className = "step-num";
-        num.textContent = number;
-        title.append(num);
-      }
-      title.append(step.title);
-
-      const caption = document.createElement("p");
-      caption.className = "step-caption";
-      caption.textContent = step.caption;
-      copy.append(title, caption);
-      head.append(copy);
-
-      const jump = step.diagramLink && jumpButton(step.diagramLink);
-      if (jump) head.append(jump);
-      frag.append(head);
-
-      const mediaList = Array.isArray(step.media)
-        ? step.media
-        : step.shot
-          ? [{ type: "callout", shot: step.shot }]
-          : step.video
-            ? [{ type: "video", video: step.video }]
-            : [];
-
-      if (mediaList.length === 1) {
-        const el = renderMediaItem(mediaList[0]);
-        if (el) frag.append(el);
-      } else if (mediaList.length > 1) {
-        const wrap = document.createElement("div");
-        wrap.className = "media-switcher";
-        const bar = document.createElement("div");
-        bar.className = "media-tabs";
-        bar.setAttribute("role", "tablist");
-        bar.setAttribute("aria-label", "Step media");
-
-        const slot = document.createElement("div");
-        slot.className = "media-slot";
-
-        function showMedia(idx) {
-          dropVideos(slot);
-          bar.querySelectorAll("button").forEach((b, i) => {
-            b.setAttribute("aria-selected", String(i === idx));
-          });
-          const el = renderMediaItem(mediaList[idx]);
-          if (el) slot.replaceChildren(el);
-        }
-
-        mediaList.forEach((m, i) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "media-tab";
-          btn.setAttribute("role", "tab");
-          btn.setAttribute("aria-selected", String(i === 0));
-          btn.textContent = m.label || (m.type === "video" ? "Clip" : `View ${i + 1}`);
-          btn.addEventListener("click", () => showMedia(i));
-          bar.append(btn);
-        });
-
-        wrap.append(bar, slot);
-        showMedia(0);
-        frag.append(wrap);
-      }
-
-      return frag;
-    }
-
-    stepDots.innerHTML = STEPS.map(
-      (s, i) =>
-        `<button type="button" class="step-dot" data-step="${i}" aria-label="Step ${i + 1}: ${esc(s.title)}" title="Step ${i + 1}: ${esc(s.title)}"></button>`,
-    ).join("");
-
-    function renderStep(i) {
-      stepIndex = clamp(i, 0, STEPS.length - 1);
-      dropVideos(stepBody);
-      stepBody.replaceChildren(buildStepContent(STEPS[stepIndex]));
-      stepCount.textContent = `${stepIndex + 1} / ${STEPS.length}`;
-      stepDots.querySelectorAll(".step-dot").forEach((d, n) => {
-        d.classList.toggle("done", n < stepIndex);
-        if (n === stepIndex) d.setAttribute("aria-current", "step");
-        else d.removeAttribute("aria-current");
-      });
-      stepPrev.disabled = stepIndex === 0;
-      stepNext.disabled = stepIndex === STEPS.length - 1;
-    }
-    renderStepFn = renderStep;
-
-    function renderAllSteps() {
-      dropVideos(stepBody);
-      stepBody.replaceChildren(
-        ...STEPS.map((step, i) => {
-          const item = document.createElement("article");
-          item.className = "step-item";
-          item.append(buildStepContent(step, String(i + 1).padStart(2, "0")));
-          return item;
-        }),
-      );
-      stepCount.textContent = `${STEPS.length} steps`;
-    }
-
-    function setStepMode(mode) {
-      stepMode = mode;
-      stepper.dataset.mode = mode;
-      modeBtns.forEach((b) => {
-        b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
-      });
-      if (mode === "all") renderAllSteps();
-      else renderStep(stepIndex);
-    }
-
-    stepDots.addEventListener("click", (e) => {
-      const dot = e.target.closest(".step-dot");
-      if (dot) renderStep(Number(dot.dataset.step));
-    });
-    stepPrev.addEventListener("click", () => renderStep(stepIndex - 1));
-    stepNext.addEventListener("click", () => renderStep(stepIndex + 1));
-    modeBtns.forEach((b) => {
-      b.addEventListener("click", () => setStepMode(b.dataset.mode));
-    });
-
-    renderStep(0);
-  }
+  createStepper({
+    root: document.getElementById("stepper"),
+    body: document.getElementById("stepBody"),
+    count: document.getElementById("stepCount"),
+    dots: document.getElementById("stepDots"),
+    prevBtn: document.getElementById("stepPrev"),
+    nextBtn: document.getElementById("stepNext"),
+    steps: STEPS,
+    screens: SCREENS,
+    jumpButton,
+    multiMedia: "tabs",
+    headingTag: "h2",
+    jumpPlacement: "header",
+    isActive: () =>
+      activeView === "walkthrough" &&
+      !isLightboxOpen() &&
+      !mapHosts.some(({ ctrl }) => ctrl.isFullscreen),
+  });
 
   // ---- Evidence Gallery & Modal Lightbox ----
   const EVIDENCE = globalThis.EXPLAINER_EVIDENCE || [];
@@ -674,15 +161,11 @@
   let lightboxIndex = -1;
   let lightboxReturnFocus = null;
 
-  function isLightboxOpen() {
-    return Boolean(lightbox && !lightbox.hidden);
-  }
+  const isLightboxOpen = () => Boolean(lightbox && !lightbox.hidden);
 
   function openLightbox(index, trigger) {
     if (!lightbox || index < 0 || index >= filteredEvidence.length) return;
-    if (!isLightboxOpen()) {
-      lightboxReturnFocus = trigger || document.activeElement;
-    }
+    if (!isLightboxOpen()) lightboxReturnFocus = trigger || document.activeElement;
     lightboxIndex = index;
     const item = filteredEvidence[index];
     dropVideos(lightboxBody);
@@ -697,7 +180,7 @@
     if (item.video) {
       lightboxBody.replaceChildren(videoFigure(item.video));
     } else if (item.shot && SCREENS[item.shot]) {
-      lightboxBody.replaceChildren(calloutFigure(SCREENS[item.shot]));
+      lightboxBody.replaceChildren(calloutFigure(SCREENS[item.shot], { jumpButton }));
     } else if (item.src) {
       const img = document.createElement("img");
       img.className = "lightbox-img";
@@ -803,37 +286,23 @@
     renderEvidence();
   }
 
-  // ---- Global keyboard shortcuts ----
+  // ---- Lightbox keyboard shortcuts ----
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isLightboxOpen()) {
+    if (!isLightboxOpen()) return;
+    if (e.key === "Escape") {
       e.preventDefault();
       closeLightbox();
       return;
     }
-
-    const tag = e.target?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "VIDEO") return;
-
-    if (isLightboxOpen()) {
-      if (e.key === "ArrowLeft" && lightboxIndex > 0) {
-        e.preventDefault();
-        openLightbox(lightboxIndex - 1);
-      } else if (e.key === "ArrowRight" && lightboxIndex < filteredEvidence.length - 1) {
-        e.preventDefault();
-        openLightbox(lightboxIndex + 1);
-      }
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isInteractiveTarget(e.target)) {
       return;
     }
-
-    const hasFullscreenMap = mapHosts.some(({ ctrl }) => ctrl.isFullscreen);
-    if (activeView === "walkthrough" && stepMode === "step" && !hasFullscreenMap && renderStepFn) {
-      if (e.key === "ArrowLeft" && stepIndex > 0) {
-        e.preventDefault();
-        renderStepFn(stepIndex - 1);
-      } else if (e.key === "ArrowRight" && stepIndex < STEPS.length - 1) {
-        e.preventDefault();
-        renderStepFn(stepIndex + 1);
-      }
+    if (e.key === "ArrowLeft" && lightboxIndex > 0) {
+      e.preventDefault();
+      openLightbox(lightboxIndex - 1);
+    } else if (e.key === "ArrowRight" && lightboxIndex < filteredEvidence.length - 1) {
+      e.preventDefault();
+      openLightbox(lightboxIndex + 1);
     }
   });
 

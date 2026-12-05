@@ -1,4 +1,4 @@
-/* Bundled from assets/atlas/js/ (dom, pages, frames, layout, route-grid, routes, map) and assets/explainer/ (mount-maps) for file:// use. */
+/* Bundled from assets/atlas/js/ (dom, palette, pages, frames, layout, route-grid, routes, fullscreen, map-panel, map) and assets/explainer/ (mount-maps) for file:// use. */
 (() => {
   const __modules = {
   "./dom.js"(__exports, __require) {
@@ -105,17 +105,26 @@ function adjustablePanel(
 
 /** Copies `text` to the clipboard, falling back to execCommand when the clipboard API is absent. */
 async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // Without a secure page the clipboard API is absent; the old route still copies.
-    const area = el("textarea", { style: "position:fixed;opacity:0" });
-    area.value = text;
-    document.body.append(area);
-    area.select();
-    document.execCommand("copy");
-    area.remove();
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Without a secure page the clipboard API is absent; the old route still copies.
+    }
   }
+  const area = el("textarea", { readonly: true, style: "position:fixed;opacity:0" });
+  area.value = text;
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  return ok;
 }
 
   __exports.el = el;
@@ -123,11 +132,141 @@ async function copyText(text) {
   __exports.copyText = copyText;
 
   },
+  "./palette.js"(__exports, __require) {
+/* Config-free command palette controller shared by the viewer search and explainer starters. */
+
+function createPalette({
+  trigger,
+  kbd,
+  backdrop,
+  input,
+  results,
+  emptyMessage = (q) => `No results match "${q}"`,
+  getMatches,
+  renderItem,
+  onSelect,
+  limit = 50,
+} = {}) {
+  let isOpen = false;
+  let matches = [];
+  let activeIdx = 0;
+  let returnFocus = null;
+
+  if (kbd && !/Mac|iPhone|iPad/i.test(navigator.platform || "")) {
+    kbd.textContent = "Ctrl K";
+  }
+
+  function setActive(nextIdx) {
+    const items = results?.querySelectorAll(".cmd-item");
+    if (!items?.length) return;
+    activeIdx = (nextIdx + items.length) % items.length;
+    items.forEach((node, i) => {
+      const active = i === activeIdx;
+      node.setAttribute("aria-selected", String(active));
+      if (active) node.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function select(item) {
+    close();
+    onSelect?.(item);
+  }
+
+  function render(query) {
+    if (!results) return;
+    const trimmed = query.trim();
+    const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+    matches = getMatches ? getMatches(terms, trimmed) : [];
+    activeIdx = 0;
+
+    if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "cmd-empty";
+      empty.textContent = emptyMessage(trimmed);
+      results.replaceChildren(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    matches.slice(0, limit).forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cmd-item";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", String(idx === activeIdx));
+      btn.dataset.index = String(idx);
+      renderItem(btn, item, terms);
+      btn.addEventListener("mouseenter", () => setActive(idx));
+      btn.addEventListener("click", () => select(item));
+      frag.append(btn);
+    });
+    results.replaceChildren(frag);
+  }
+
+  function open() {
+    if (isOpen || !backdrop || !input) return;
+    isOpen = true;
+    returnFocus = document.activeElement;
+    backdrop.hidden = false;
+    input.value = "";
+    render("");
+    input.focus();
+  }
+
+  function close() {
+    if (!isOpen || !backdrop) return;
+    isOpen = false;
+    backdrop.hidden = true;
+    if (returnFocus && typeof returnFocus.focus === "function") {
+      returnFocus.focus({ preventScroll: true });
+      returnFocus = null;
+    }
+  }
+
+  function toggle() {
+    if (isOpen) close();
+    else open();
+  }
+
+  trigger?.addEventListener("click", open);
+  backdrop?.addEventListener("click", (e) => {
+    if (e.target === backdrop) close();
+  });
+  input?.addEventListener("input", () => render(input.value));
+  input?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive(activeIdx + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive(activeIdx - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const item = matches[activeIdx];
+      if (item) select(item);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  });
+
+  return {
+    open,
+    close,
+    toggle,
+    isOpen: () => isOpen,
+  };
+}
+
+  __exports.createPalette = createPalette;
+
+  },
   "./pages.js"(__exports, __require) {
-/*
- * Reads a map page (see README.md for the format). No DOM and no Node APIs, so the viewers and
- * check.mjs parse pages with the same code and cannot disagree about what a page says.
- */
+function boxLabelParts(label) {
+  const [name, ...role] = label.split(/<br\s*\/?>/);
+  const text = (html) => html.replace(/<[^>]+>/g, "");
+  return { name: text(name), role: text(role.join(" ")) };
+}
 
 const NODE_KINDS = [
   "person",
@@ -627,6 +766,7 @@ async function loadLevelPages(read, mapDir) {
 /** Where the dark theme's tokens sit when a config names no token files: `default-tokens.css`'s. */
 const DEFAULT_DARK = { attribute: "data-theme", value: "dark" };
 
+  __exports.boxLabelParts = boxLabelParts;
   __exports.NODE_KINDS = NODE_KINDS;
   __exports.MAP_KEYS = MAP_KEYS;
   __exports.JOURNEY_KEYS = JOURNEY_KEYS;
@@ -1995,33 +2135,91 @@ function routeLevel(level) {
   __exports.routeLevel = routeLevel;
 
   },
-  "./map.js"(__exports, __require) {
-/*
- * The map view of a level page: its flowchart drawn with React Flow beside a details panel. A
- * box's own arrows stay lit and the rest fade; a box that opens a page is shown as a stacked card.
- * Mermaid subgraphs become structural frames. Boxes drag and the arrows follow; where they were put
- * is remembered for this page on this computer.
+  "./fullscreen.js"(__exports, __require) {
+let activeFullscreen = null;
+let fullscreenEscWired = false;
+
+function wireFullscreenEsc() {
+  if (fullscreenEscWired) return;
+  fullscreenEscWired = true;
+  // Window bubble phase runs after document-level modal/palette/lightbox Esc handlers.
+  addEventListener("keydown", (event) => {
+    if (
+      event.key !== "Escape" ||
+      event.defaultPrevented ||
+      !activeFullscreen ||
+      !activeFullscreen.esc ||
+      event.target?.closest?.("dialog, [role='dialog']")
+    ) {
+      return;
+    }
+    event.preventDefault();
+    activeFullscreen.set(false);
+  });
+}
+
+/**
+ * Coordinates full-screen state across a page: at most one host is full screen at a time,
+ * focus returns to the trigger on exit, and Esc exits unless a dialog or document handler consumed it.
  */
+function createFullscreen({ target, bodyClass = null, onChange = null, esc = true } = {}) {
+  wireFullscreenEsc();
+  let active = false;
+  let returnFocus = null;
+  const listeners = new Set();
+  if (onChange) listeners.add(onChange);
 
-const { copyText, adjustablePanel: createAdjustablePanel, el: domEl } = __require("./dom.js");
-const { frameShapes } = __require("./frames.js");
-const { fitZoom, layoutLevel, READABLE_ZOOM } = __require("./layout.js");
-const { item, linksOf, NODE_KINDS, pathsOf, positionLines } = __require("./pages.js");
-const { routeLevel } = __require("./routes.js");
-const React = globalThis.React;
-const h = React.createElement;
-const RF = globalThis.ReactFlow;
-const { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } = React;
+  function set(next) {
+    next = Boolean(next);
+    if (active === next) return;
+    if (next) {
+      returnFocus = document.activeElement;
+      if (activeFullscreen && activeFullscreen !== api) activeFullscreen.set(false);
+    }
+    active = next;
+    target?.classList.toggle("is-fullscreen", next);
+    if (bodyClass) document.body.classList.toggle(bodyClass, next);
+    activeFullscreen = next ? api : null;
+    for (const fn of listeners) fn(next);
+    if (!next) {
+      // A drill-down unmounts the trigger, and a click in Safari never focuses it.
+      const focusTarget =
+        returnFocus?.isConnected && returnFocus !== document.body
+          ? returnFocus
+          : target?.querySelector("[data-atlas-fullscreen]");
+      returnFocus = null;
+      if (focusTarget && typeof focusTarget.focus === "function") {
+        focusTarget.focus({ preventScroll: true });
+      }
+    }
+  }
 
-/** A small level is drawn no larger than this at Fit. */
-const MAX_FIT_ZOOM = 1.1;
-/** Room kept round the fitted drawing and the overlays. */
-const FIT_PAD = 10;
-/** Text width at which an arrow's label wraps. */
-const LABEL_WRAP = 124;
+  const api = {
+    get active() {
+      return active;
+    },
+    esc,
+    set,
+    toggle: () => set(!active),
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    dispose() {
+      if (active) set(false);
+      listeners.clear();
+    },
+  };
+  return api;
+}
 
-let nextMapId = 0;
-const memoryLayouts = new Map();
+  __exports.createFullscreen = createFullscreen;
+
+  },
+  "./map-panel.js"(__exports, __require) {
+const { copyText, el: domEl } = __require("./dom.js");
+const { boxLabelParts, item, linksOf, NODE_KINDS, pathsOf, positionLines } = __require("./pages.js");
+const plain = (label) => boxLabelParts(label).name;
 
 /** Lightweight inline markdown renderer for standalone maps (no marked/server needed). */
 function defaultPaintInline(node, markdown) {
@@ -2052,12 +2250,324 @@ function defaultPaintInline(node, markdown) {
   if (last < markdown.length) node.append(document.createTextNode(markdown.slice(last)));
 }
 
-const parts = (label) => {
-  const [name, ...role] = label.split(/<br\s*\/?>/);
-  const text = (html) => html.replace(/<[^>]+>/g, "");
-  return { name: text(name), role: text(role.join(" ")) };
-};
-const plain = (label) => parts(label).name;
+function createMapPanel({ page, path, nav, screens, env, resolveRoute, choose }) {
+  const el = env.el ?? domEl;
+  const paintInline = env.paintInline ?? defaultPaintInline;
+  const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
+  const { shotCrop, shotView, openLabel } = env;
+  const panel = el("aside", { class: "panel", "aria-label": "Selected box" });
+
+  function paragraph(markdown, className) {
+    const p = el("p", { class: className });
+    paintInline(p, markdown, path);
+    return p;
+  }
+
+  /** Nothing selected: the boxes of this page, each with its one-line role, as a way in. */
+  function overview() {
+    return el(
+      "div",
+      { class: "panel-body" },
+      el(
+        "div",
+        { class: "panel-intro" },
+        el("h1", null, page.title, page.view && el("span", { class: "view-kind" }, page.view)),
+        paragraph(page.intro, "panel-description"),
+      ),
+      el("h2", null, "Boxes on this page"),
+      el(
+        "ul",
+        { class: "box-list" },
+        page.mermaid.nodes
+          .filter((n) => n.kind !== "note")
+          .map((n) => {
+            const section = page.sections.find((s) => s.id === n.id);
+            return el(
+              "li",
+              null,
+              el(
+                "button",
+                { type: "button", class: "link-button", onclick: () => choose(n.id) },
+                plain(n.label),
+              ),
+              section?.paragraphs[0] && paragraph(section.paragraphs[0], "sub-line"),
+            );
+          }),
+      ),
+    );
+  }
+
+  function boxPanel(id) {
+    const section = page.sections.find((s) => s.id === id);
+    const node = page.mermaid.nodes.find((n) => n.id === id);
+    if (!section || !node)
+      return el(
+        "div",
+        { class: "panel-body" },
+        el("p", { class: "doc-note" }, `No box "${id}" on this page.`),
+      );
+    const [sub, ...about] = section.paragraphs;
+    const value = (key) => item(section, key)?.value;
+    const paths = pathsOf(value("Paths") ?? "");
+    return el("div", { class: "panel-body" }, [
+      el(
+        "button",
+        { type: "button", class: "link-button back", onclick: () => choose(null) },
+        "← All boxes",
+      ),
+      el(
+        "div",
+        { class: "panel-head" },
+        el("h2", null, plain(node.label)),
+        el("span", { class: `chip kind-${node.kind}` }, node.kind),
+      ),
+      sub && paragraph(sub, "sub"),
+      ...about.map((text) => paragraph(text)),
+      value("Shot") && shotCrop?.(screens, value("Shot")),
+      ...section.items
+        .filter((it) => it.key === "Breaks" || it.key === "Drift")
+        .map((it) =>
+          el(
+            "div",
+            { class: `callout is-${it.key.toLowerCase()}` },
+            el(
+              "strong",
+              null,
+              it.key === "Breaks" ? "Breaks a rule: " : "Docs and code disagree: ",
+            ),
+            inline(it.value),
+          ),
+        ),
+      paths.length
+        ? el(
+            "section",
+            null,
+            el("h3", null, "Paths"),
+            el(
+              "ul",
+              { class: "paths" },
+              paths.map((p) => el("li", null, pathLink(p))),
+            ),
+          )
+        : null,
+      value("Keys") &&
+        el("section", null, el("h3", null, "Keys it holds"), paragraph(value("Keys"))),
+      links("Machines", value("Machines")),
+      links("Docs", value("Docs")),
+      connections(id),
+      value("Shot") && shotView?.(screens, value("Shot")),
+      links("See", value("See")),
+      opensSection(id, value("Opens")),
+    ]);
+  }
+
+  function opensSection(id, value) {
+    if (!value) return null;
+    const list = linksOf(value);
+    if (list.length) return links("Opens", value);
+    const target = value.trim();
+    if (!target || !nav?.go) return null;
+    const label = openLabel?.(target) ?? target;
+    return el(
+      "section",
+      null,
+      el("h3", null, "Opens"),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "link-button",
+          onclick: () => nav.go(target, { transition: { direction: "down", box: id } }),
+        },
+        `Open ${label} →`,
+      ),
+    );
+  }
+
+  function inline(markdown) {
+    const span = el("span");
+    paintInline(span, markdown, path);
+    return span;
+  }
+
+  function links(heading, value) {
+    const list = linksOf(value ?? "");
+    if (!list.length) return null;
+    return el(
+      "section",
+      null,
+      el("h3", null, heading),
+      el(
+        "ul",
+        null,
+        list.map((l) => {
+          const to = resolveRoute(path, l.href);
+          return el(
+            "li",
+            null,
+            el(
+              "a",
+              {
+                href: to?.href ?? l.href,
+                target: to?.external ? "_blank" : null,
+                rel: to?.external ? "noreferrer" : null,
+              },
+              l.label,
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  function connections(id) {
+    const { nodes, edges } = page.mermaid;
+    const label = (nid) => plain(nodes.find((n) => n.id === nid)?.label ?? nid);
+    const rows = [];
+    for (const e of edges) {
+      if (e.from !== id && e.to !== id) continue;
+      const other = e.from === id ? e.to : e.from;
+      const arrow = e.both
+        ? "↔"
+        : e.from === id
+          ? e.handedIn
+            ? "⇢"
+            : "→"
+          : e.handedIn
+            ? "⇠"
+            : "←";
+      rows.push(
+        el(
+          "li",
+          null,
+          `${arrow} `,
+          el(
+            "button",
+            { type: "button", class: "link-button", onclick: () => choose(other) },
+            label(other),
+          ),
+          el("div", { class: "edge-label" }, e.label),
+        ),
+      );
+    }
+    return rows.length
+      ? el("section", null, el("h3", null, "Arrows"), el("ul", { class: "edges" }, rows))
+      : null;
+  }
+
+  return {
+    element: panel,
+    select(id) {
+      panel.replaceChildren(id ? boxPanel(id) : overview());
+      panel.scrollTop = 0;
+    },
+  };
+}
+
+function createLegend({ el, page, positionsNow, savePositions }) {
+  const canSave = Boolean(savePositions);
+  let saveTimer = null;
+
+  async function savePositionsToFile(event) {
+    const button = event.currentTarget;
+    const positions = positionsNow();
+    if (!positions?.size) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    button.classList.remove("is-error");
+    button.disabled = true;
+    button.textContent = "Saving…";
+    try {
+      await savePositions(positions);
+      button.title = "Save the current box positions into this page's Mermaid block";
+      button.textContent = "Saved";
+      saveTimer = setTimeout(() => {
+        button.textContent = "Save layout";
+      }, 1500);
+    } catch (error) {
+      button.classList.add("is-error");
+      button.title = error?.message ?? String(error);
+      button.textContent = "Save failed";
+      saveTimer = setTimeout(() => {
+        button.classList.remove("is-error");
+        button.title = "Save the current box positions into this page's Mermaid block";
+        button.textContent = "Save layout";
+      }, 3000);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function copyPositions(event) {
+    const button = event.currentTarget;
+    await copyText(positionLines(positionsNow()));
+    button.textContent = "Copied";
+    setTimeout(() => {
+      button.textContent = "Copy box positions";
+    }, 1500);
+  }
+
+  const kinds = NODE_KINDS.filter((kind) => page.mermaid?.nodes.some((n) => n.kind === kind));
+  const summary = el("summary", { "aria-label": "Legend", title: "Legend & box positions" });
+  summary.innerHTML =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>';
+  return el(
+    "details",
+    { class: "legend" },
+    summary,
+    el(
+      "p",
+      { class: "legend-how" },
+      el("strong", null, "How to read this: "),
+      "follow numbered arrows in order; thin arrows are side paths. Select a box for detail. Drag boxes to move them.",
+    ),
+    el(
+      "ul",
+      null,
+      kinds.map((kind) => el("li", null, el("span", { class: `swatch kind-${kind}` }), kind)),
+      el("li", null, el("span", { class: "open-swatch" }), "opens a page"),
+    ),
+    el(
+      "button",
+      {
+        type: "button",
+        class: "text-button legend-copy",
+        title: canSave
+          ? "Save the current box positions into this page's Mermaid block"
+          : "Copy the boxes' positions as lines to paste into this page's Mermaid block",
+        onclick: canSave ? savePositionsToFile : copyPositions,
+      },
+      canSave ? "Save layout" : "Copy box positions",
+    ),
+  );
+}
+
+  __exports.createMapPanel = createMapPanel;
+  __exports.createLegend = createLegend;
+
+  },
+  "./map.js"(__exports, __require) {
+const { adjustablePanel: createAdjustablePanel, el: domEl } = __require("./dom.js");
+const { frameShapes } = __require("./frames.js");
+const { createFullscreen } = __require("./fullscreen.js");
+const { fitZoom, layoutLevel, READABLE_ZOOM } = __require("./layout.js");
+const { createLegend, createMapPanel } = __require("./map-panel.js");
+const { boxLabelParts, item, linksOf } = __require("./pages.js");
+const { routeLevel } = __require("./routes.js");
+
+const React = globalThis.React;
+const h = React.createElement;
+const RF = globalThis.ReactFlow;
+const { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } = React;
+
+/** A small level is drawn no larger than this at Fit. */
+const MAX_FIT_ZOOM = 1.1;
+/** Room kept round the fitted drawing and the overlays. */
+const FIT_PAD = 10;
+/** Text width at which an arrow's label wraps. */
+const LABEL_WRAP = 124;
+
+let nextMapId = 0;
+const memoryLayouts = new Map();
 
 /** Where the reader dragged this page's boxes: { id: { x, y } }, or {} (no storage, or nothing saved). */
 function savedLayout(key) {
@@ -2164,7 +2674,7 @@ const handles = () => [
 function Box({ data, id }) {
   const { selectedId, linked } = useContext(Selection);
   const { node } = data;
-  const { name, role } = parts(node.label);
+  const { name, role } = boxLabelParts(node.label);
   const state =
     selectedId === null
       ? ""
@@ -2191,7 +2701,7 @@ function Note({ data, id }) {
     "div",
     { className: `note-card ${selectedId !== null && !linked.has(id) ? "is-dim" : ""}` },
     ...handles(),
-    parts(data.node.label).name,
+    boxLabelParts(data.node.label).name,
   );
 }
 
@@ -2811,8 +3321,6 @@ function createMap(
   { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} },
 ) {
   const el = env.el ?? domEl;
-  const paintInline = env.paintInline ?? defaultPaintInline;
-  const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
   const resolveRoute =
     env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
   const storageKey = env.storageKey ?? ((name) => `atlas-map:${location.pathname}:${name}`);
@@ -2821,26 +3329,33 @@ function createMap(
     ((targetHost, targetPanel) =>
       createAdjustablePanel(targetHost, targetPanel, { maxWidth: 720, minHostWidth: 720 }));
   const showPanel = env.showPanel ?? (() => setPanelOpen(true));
-  const shotCrop = env.shotCrop ?? null;
-  const shotView = env.shotView ?? null;
-  const openLabel = env.openLabel ?? null;
-  const canSave = typeof env.savePositions === "function" && Boolean(path);
-  let saveTimer = null;
 
   const markerPrefix = `atlas-m${++nextMapId}`;
   const layoutKey = `${storageKey("layout-v2")}:${path || page.title || markerPrefix}`;
   let selected = null;
   const canvas = el("div", { class: "canvas" });
   const diagram = el("div", { class: "diagram" });
-  const panel = el("aside", { class: "panel", "aria-label": "Selected box" });
+  const panel = createMapPanel({ page, path, nav, screens, env, resolveRoute, choose });
   canvas.append(diagram);
-  host.replaceChildren(canvas, panel);
-  const disposePanel = adjustablePanel(host, panel);
+  host.replaceChildren(canvas, panel.element);
+  const disposePanel = adjustablePanel(host, panel.element);
 
   const flowHost = el("div", { class: "flow" });
-  diagram.append(...[flowHost, crumbs, legend()].filter(Boolean));
-  const root = globalThis.ReactDOM.createRoot(flowHost);
   const arrangement = { current: null };
+  const legend = createLegend({
+    el,
+    page,
+    positionsNow: () => arrangement.current?.(),
+    savePositions:
+      typeof env.savePositions === "function" && path
+        ? async (positions) => {
+            await env.savePositions(path, positions);
+            saveLayout(layoutKey, null);
+          }
+        : null,
+  });
+  diagram.append(...[flowHost, crumbs, legend].filter(Boolean));
+  const root = globalThis.ReactDOM.createRoot(flowHost);
   const labelSize = labelMeasurer(el);
   const titleWidth = titleMeasurer(el);
   let fsState = fullscreen
@@ -2899,81 +3414,6 @@ function createMap(
     );
   };
 
-  function legend() {
-    const kinds = NODE_KINDS.filter((kind) => page.mermaid?.nodes.some((n) => n.kind === kind));
-    const summary = el("summary", { "aria-label": "Legend", title: "Legend & box positions" });
-    summary.innerHTML =
-      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>';
-    return el(
-      "details",
-      { class: "legend" },
-      summary,
-      el(
-        "p",
-        { class: "legend-how" },
-        el("strong", null, "How to read this: "),
-        "follow numbered arrows in order; thin arrows are side paths. Select a box for detail. Drag boxes to move them.",
-      ),
-      el(
-        "ul",
-        null,
-        kinds.map((kind) => el("li", null, el("span", { class: `swatch kind-${kind}` }), kind)),
-        el("li", null, el("span", { class: "open-swatch" }), "opens a page"),
-      ),
-      el(
-        "button",
-        {
-          type: "button",
-          class: "text-button legend-copy",
-          title: canSave
-            ? "Save the current box positions into this page's Mermaid block"
-            : "Copy the boxes' positions as lines to paste into this page's Mermaid block",
-          onclick: canSave ? savePositionsToFile : copyPositions,
-        },
-        canSave ? "Save layout" : "Copy box positions",
-      ),
-    );
-  }
-
-  async function savePositionsToFile(event) {
-    const button = event.currentTarget;
-    const positions = arrangement.current?.();
-    if (!positions?.size) return;
-    if (saveTimer) clearTimeout(saveTimer);
-    button.classList.remove("is-error");
-    button.disabled = true;
-    button.textContent = "Saving…";
-    try {
-      await env.savePositions(path, positions);
-      saveLayout(layoutKey, null);
-      button.title = "Save the current box positions into this page's Mermaid block";
-      button.textContent = "Saved";
-      saveTimer = setTimeout(() => {
-        button.textContent = "Save layout";
-      }, 1500);
-    } catch (error) {
-      button.classList.add("is-error");
-      button.title = error?.message ?? String(error);
-      button.textContent = "Save failed";
-      saveTimer = setTimeout(() => {
-        button.classList.remove("is-error");
-        button.title = "Save the current box positions into this page's Mermaid block";
-        button.textContent = "Save layout";
-      }, 3000);
-    } finally {
-      button.disabled = false;
-    }
-  }
-
-  async function copyPositions(event) {
-    const button = event.currentTarget;
-    await copyText(positionLines(arrangement.current()));
-    button.textContent = "Copied";
-    setTimeout(() => {
-      button.textContent = "Copy box positions";
-    }, 1500);
-  }
-
   /** A click on a box: a box with Opens goes to that page, any other box is selected (and put in the address). */
   function choose(id) {
     const opens = id && opensOf(id);
@@ -2994,211 +3434,10 @@ function createMap(
     return raw.trim() || null;
   }
 
-  // ---- The panel ----
-
   function select(id) {
     selected = id;
     drawn();
-    panel.replaceChildren(id ? boxPanel(id) : overview());
-    panel.scrollTop = 0;
-  }
-
-  function paragraph(markdown, className) {
-    const p = el("p", { class: className });
-    paintInline(p, markdown, path);
-    return p;
-  }
-
-  /** Nothing selected: the boxes of this page, each with its one-line role, as a way in. */
-  function overview() {
-    return el(
-      "div",
-      { class: "panel-body" },
-      el(
-        "div",
-        { class: "panel-intro" },
-        el("h1", null, page.title, page.view && el("span", { class: "view-kind" }, page.view)),
-        paragraph(page.intro, "panel-description"),
-      ),
-      el("h2", null, "Boxes on this page"),
-      el(
-        "ul",
-        { class: "box-list" },
-        page.mermaid.nodes
-          .filter((n) => n.kind !== "note")
-          .map((n) => {
-            const section = page.sections.find((s) => s.id === n.id);
-            return el(
-              "li",
-              null,
-              el(
-                "button",
-                { type: "button", class: "link-button", onclick: () => choose(n.id) },
-                plain(n.label),
-              ),
-              section?.paragraphs[0] && paragraph(section.paragraphs[0], "sub-line"),
-            );
-          }),
-      ),
-    );
-  }
-
-  function boxPanel(id) {
-    const section = page.sections.find((s) => s.id === id);
-    const node = page.mermaid.nodes.find((n) => n.id === id);
-    if (!section || !node)
-      return el(
-        "div",
-        { class: "panel-body" },
-        el("p", { class: "doc-note" }, `No box "${id}" on this page.`),
-      );
-    const [sub, ...about] = section.paragraphs;
-    const value = (key) => item(section, key)?.value;
-    const paths = pathsOf(value("Paths") ?? "");
-    return el("div", { class: "panel-body" }, [
-      el(
-        "button",
-        { type: "button", class: "link-button back", onclick: () => choose(null) },
-        "← All boxes",
-      ),
-      el(
-        "div",
-        { class: "panel-head" },
-        el("h2", null, plain(node.label)),
-        el("span", { class: `chip kind-${node.kind}` }, node.kind),
-      ),
-      sub && paragraph(sub, "sub"),
-      ...about.map((text) => paragraph(text)),
-      value("Shot") && shotCrop?.(screens, value("Shot")),
-      ...section.items
-        .filter((it) => it.key === "Breaks" || it.key === "Drift")
-        .map((it) =>
-          el(
-            "div",
-            { class: `callout is-${it.key.toLowerCase()}` },
-            el(
-              "strong",
-              null,
-              it.key === "Breaks" ? "Breaks a rule: " : "Docs and code disagree: ",
-            ),
-            inline(it.value),
-          ),
-        ),
-      paths.length
-        ? el(
-            "section",
-            null,
-            el("h3", null, "Paths"),
-            el(
-              "ul",
-              { class: "paths" },
-              paths.map((p) => el("li", null, pathLink(p))),
-            ),
-          )
-        : null,
-      value("Keys") &&
-        el("section", null, el("h3", null, "Keys it holds"), paragraph(value("Keys"))),
-      links("Machines", value("Machines")),
-      links("Docs", value("Docs")),
-      connections(id),
-      value("Shot") && shotView?.(screens, value("Shot")),
-      links("See", value("See")),
-      opensSection(id, value("Opens")),
-    ]);
-  }
-
-  function opensSection(id, value) {
-    if (!value) return null;
-    const list = linksOf(value);
-    if (list.length) return links("Opens", value);
-    const target = value.trim();
-    if (!target || !nav?.go) return null;
-    const label = openLabel?.(target) ?? target;
-    return el(
-      "section",
-      null,
-      el("h3", null, "Opens"),
-      el(
-        "button",
-        {
-          type: "button",
-          class: "link-button",
-          onclick: () => nav.go(target, { transition: { direction: "down", box: id } }),
-        },
-        `Open ${label} →`,
-      ),
-    );
-  }
-
-  function inline(markdown) {
-    const span = el("span");
-    paintInline(span, markdown, path);
-    return span;
-  }
-
-  function links(heading, value) {
-    const list = linksOf(value ?? "");
-    if (!list.length) return null;
-    return el(
-      "section",
-      null,
-      el("h3", null, heading),
-      el(
-        "ul",
-        null,
-        list.map((l) => {
-          const to = resolveRoute(path, l.href);
-          return el(
-            "li",
-            null,
-            el(
-              "a",
-              {
-                href: to?.href ?? l.href,
-                target: to?.external ? "_blank" : null,
-                rel: to?.external ? "noreferrer" : null,
-              },
-              l.label,
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  function connections(id) {
-    const { nodes, edges } = page.mermaid;
-    const label = (nid) => plain(nodes.find((n) => n.id === nid)?.label ?? nid);
-    const rows = [];
-    for (const e of edges) {
-      if (e.from !== id && e.to !== id) continue;
-      const other = e.from === id ? e.to : e.from;
-      const arrow = e.both
-        ? "↔"
-        : e.from === id
-          ? e.handedIn
-            ? "⇢"
-            : "→"
-          : e.handedIn
-            ? "⇠"
-            : "←";
-      rows.push(
-        el(
-          "li",
-          null,
-          `${arrow} `,
-          el(
-            "button",
-            { type: "button", class: "link-button", onclick: () => choose(other) },
-            label(other),
-          ),
-          el("div", { class: "edge-label" }, e.label),
-        ),
-      );
-    }
-    return rows.length
-      ? el("section", null, el("h3", null, "Arrows"), el("ul", { class: "edges" }, rows))
-      : null;
+    panel.select(id);
   }
 
   drawn();
@@ -3219,85 +3458,6 @@ function createMap(
       root.unmount();
     },
   };
-}
-
-// ---- Shared map navigation & fullscreen host ----
-
-let activeFullscreen = null;
-let fullscreenEscWired = false;
-
-function wireFullscreenEsc() {
-  if (fullscreenEscWired) return;
-  fullscreenEscWired = true;
-  // Window bubble phase runs after document-level modal/palette/lightbox Esc handlers.
-  addEventListener("keydown", (event) => {
-    if (
-      event.key !== "Escape" ||
-      event.defaultPrevented ||
-      !activeFullscreen ||
-      !activeFullscreen.esc ||
-      event.target?.closest?.("dialog, [role='dialog']")
-    ) {
-      return;
-    }
-    event.preventDefault();
-    activeFullscreen.set(false);
-  });
-}
-
-/**
- * Coordinates full-screen state across a page: at most one host is full screen at a time,
- * focus returns to the trigger on exit, and Esc exits unless a dialog or document handler consumed it.
- */
-function createFullscreen({ target, bodyClass = null, onChange = null, esc = true } = {}) {
-  wireFullscreenEsc();
-  let active = false;
-  let returnFocus = null;
-  const listeners = new Set();
-  if (onChange) listeners.add(onChange);
-
-  function set(next) {
-    next = Boolean(next);
-    if (active === next) return;
-    if (next) {
-      returnFocus = document.activeElement;
-      if (activeFullscreen && activeFullscreen !== api) activeFullscreen.set(false);
-    }
-    active = next;
-    target?.classList.toggle("is-fullscreen", next);
-    if (bodyClass) document.body.classList.toggle(bodyClass, next);
-    activeFullscreen = next ? api : null;
-    for (const fn of listeners) fn(next);
-    if (!next) {
-      // A drill-down unmounts the trigger, and a click in Safari never focuses it.
-      const focusTarget =
-        returnFocus?.isConnected && returnFocus !== document.body
-          ? returnFocus
-          : target?.querySelector("[data-atlas-fullscreen]");
-      returnFocus = null;
-      if (focusTarget && typeof focusTarget.focus === "function") {
-        focusTarget.focus({ preventScroll: true });
-      }
-    }
-  }
-
-  const api = {
-    get active() {
-      return active;
-    },
-    esc,
-    set,
-    toggle: () => set(!active),
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    dispose() {
-      if (active) set(false);
-      listeners.clear();
-    },
-  };
-  return api;
 }
 
   __exports.createMap = createMap;
@@ -3547,10 +3707,14 @@ function mountMaps(host, pages, rootId, options = {}) {
     fn(exports, __require);
     return exports;
   }
+  const { copyText } = __require("./dom.js");
+  const { createPalette } = __require("./palette.js");
   const { createMap, createFullscreen } = __require("./map.js");
   const { mountMaps, parseMapScripts } = __require("./mount-maps.js");
   const { parsePage, positionLines, NODE_KINDS } = __require("./pages.js");
   globalThis.AtlasMap = {
+    copyText,
+    createPalette,
     createMap,
     createFullscreen,
     mountMaps,
