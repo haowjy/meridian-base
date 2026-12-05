@@ -1,39 +1,32 @@
-/* Multi-Document Handbook glue: grouped sidebar, doc switching, Prev/Next pager, and ⌘K search.
+/* Multi-Document Handbook glue: grouped doc tree, doc switching, Prev/Next pager, and doc search.
  * Shared runtimes loaded before this file:
- *   assets/atlas-map.js       (AtlasMap)  — parseMapScripts, mountMaps
- *   assets/explainer-base.js  (AtlasBase) — initTheme, setHash, slugify, isMac, isEditableTarget, sizeWideMaps, mountMapFrames
- *   assets/explainer-docs.js  (AtlasDocs) — parseMarkdown, stripMarkdown, enhanceProse, createToc */
+ *   assets/atlas-map.js       (AtlasMap)   — parseMapScripts, mountMaps
+ *   assets/explainer-base.js  (AtlasBase)  — initTheme, setHash, slugify, sizeWideMaps, mountMapFrames
+ *   assets/explainer-docs.js  (AtlasDocs)  — parseMarkdown, stripMarkdown, enhanceProse, createToc
+ *   assets/explainer-shell.js (AtlasShell) — createSidebar, createPalette, bindShellShortcuts */
 (() => {
-  const { initTheme, setHash, slugify, isMac, isEditableTarget, sizeWideMaps, mountMapFrames } =
-    globalThis.AtlasBase;
+  const { initTheme, setHash, slugify, sizeWideMaps, mountMapFrames } = globalThis.AtlasBase;
   const { parseMarkdown, stripMarkdown, enhanceProse, createToc } = globalThis.AtlasDocs;
+  const { createSidebar, createPalette, bindShellShortcuts } = globalThis.AtlasShell;
 
-  const mobileQuery = window.matchMedia("(max-width: 900px)");
-
-  const appShell = document.getElementById("appShell");
-  const railToggleBtn = document.getElementById("railToggleBtn");
-  const railBackdrop = document.getElementById("railBackdrop");
   const railTree = document.getElementById("railTree");
   const topbarCrumbs = document.getElementById("topbarCrumbs");
   const docStage = document.getElementById("docStage");
   const docContent = document.getElementById("docContent");
   const docPager = document.getElementById("docPager");
-  const searchTrigger = document.getElementById("searchTrigger");
-  const searchKbd = document.getElementById("searchKbd");
-  const cmdBackdrop = document.getElementById("cmdBackdrop");
-  const cmdInput = document.getElementById("cmdInput");
-  const cmdResults = document.getElementById("cmdResults");
 
   const brandName = document.querySelector(".brand-name")?.textContent?.trim() || "Handbook";
 
   const ICON_PREV = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
   const ICON_NEXT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
 
-  if (searchKbd && !isMac()) {
-    searchKbd.textContent = "Ctrl K";
-  }
-
   initTheme(document.getElementById("themeBtn"), "atlas-multidoc-theme");
+
+  const sidebar = createSidebar({
+    appShell: document.getElementById("appShell"),
+    toggleBtn: document.getElementById("railToggleBtn"),
+    backdrop: document.getElementById("railBackdrop"),
+  });
 
   // ---- Parse <script type="text/atlas-doc"> and <script type="text/atlas-map"> ----
 
@@ -55,11 +48,7 @@
       if (!m) continue;
       const text = stripMarkdown(m[2]);
       if (!text) continue;
-      headings.push({
-        level: m[1].length,
-        text,
-        slug: slugify(text, seen),
-      });
+      headings.push({ level: m[1].length, text, slug: slugify(text, seen) });
     }
 
     docs.set(id, { id, title, group, raw, plain, headings });
@@ -151,7 +140,7 @@
 
         btn.addEventListener("click", () => {
           openDoc(doc.id);
-          if (mobileQuery.matches) setMobileRailOpen(false);
+          sidebar.closeMobile();
         });
         li.append(btn);
         list.append(li);
@@ -165,54 +154,15 @@
   function syncRailActive(currentId) {
     if (!railTree) return;
     for (const btn of railTree.querySelectorAll(".rail-item")) {
-      if (btn.dataset.docId === currentId) {
-        btn.setAttribute("aria-current", "page");
-      } else {
-        btn.removeAttribute("aria-current");
-      }
+      if (btn.dataset.docId === currentId) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     }
   }
 
-  // ---- Sidebar open/close (desktop collapse + mobile drawer) ----
-
-  let desktopRailCollapsed = false;
-  let mobileRailOpen = false;
-
-  function syncRailState() {
-    const isMobile = mobileQuery.matches;
-    appShell.classList.toggle("is-rail-collapsed", !isMobile && desktopRailCollapsed);
-    appShell.classList.toggle("is-rail-open-mobile", isMobile && mobileRailOpen);
-    if (railBackdrop) {
-      railBackdrop.hidden = !(isMobile && mobileRailOpen);
-    }
-    const expanded = isMobile ? mobileRailOpen : !desktopRailCollapsed;
-    railToggleBtn?.setAttribute("aria-expanded", String(expanded));
-  }
-
-  function setMobileRailOpen(open) {
-    mobileRailOpen = open;
-    syncRailState();
-  }
-
-  railToggleBtn?.addEventListener("click", () => {
-    if (mobileQuery.matches) {
-      mobileRailOpen = !mobileRailOpen;
-    } else {
-      desktopRailCollapsed = !desktopRailCollapsed;
-    }
-    syncRailState();
-  });
-
-  railBackdrop?.addEventListener("click", () => setMobileRailOpen(false));
-  mobileQuery.addEventListener("change", () => {
-    mobileRailOpen = false;
-    syncRailState();
-  });
-  syncRailState();
-
-  // ---- Embedded React Flow map host & ToC ----
+  // ---- Active document rendering, ToC, maps & Prev/Next pager ----
 
   let mountedMaps = [];
+  let activeDocId = null;
 
   function disposeMountedMaps() {
     for (const ctrl of mountedMaps) ctrl.dispose();
@@ -224,10 +174,6 @@
     nav: document.getElementById("tocNav"),
     scrollContainer: docStage,
   });
-
-  // ---- Active document rendering & Prev/Next pager ----
-
-  let activeDocId = null;
 
   function renderTopbarCrumbs(doc) {
     if (!topbarCrumbs) return;
@@ -347,58 +293,20 @@
     }
   }
 
-  // ---- Command palette / full-text search (⌘K or /) ----
+  // ---- Command palette & shortcuts ----
 
-  let cmdOpen = false;
-  let cmdMatches = [];
-  let cmdActiveIdx = 0;
-  let cmdReturnFocus = null;
-
-  function openSearch() {
-    if (cmdOpen || !cmdBackdrop || !cmdInput) return;
-    cmdOpen = true;
-    cmdReturnFocus = document.activeElement;
-    cmdBackdrop.hidden = false;
-    cmdInput.value = "";
-    renderSearchResults("");
-    cmdInput.focus();
-  }
-
-  function closeSearch() {
-    if (!cmdOpen || !cmdBackdrop) return;
-    cmdOpen = false;
-    cmdBackdrop.hidden = true;
-    if (cmdReturnFocus && typeof cmdReturnFocus.focus === "function") {
-      cmdReturnFocus.focus({ preventScroll: true });
-      cmdReturnFocus = null;
-    }
-  }
-
-  function renderSearchResults(query) {
-    if (!cmdResults) return;
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    cmdMatches = terms.length
-      ? searchIndex.filter((item) => terms.every((t) => item.haystack.includes(t)))
-      : searchIndex.filter((item) => item.type === "doc");
-    cmdActiveIdx = 0;
-
-    if (!cmdMatches.length) {
-      const empty = document.createElement("div");
-      empty.className = "cmd-empty";
-      empty.textContent = `No docs match "${query.trim()}"`;
-      cmdResults.replaceChildren(empty);
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    cmdMatches.slice(0, 40).forEach((item, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "cmd-item";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", String(idx === cmdActiveIdx));
-      btn.dataset.index = String(idx);
-
+  const palette = createPalette({
+    trigger: document.getElementById("searchTrigger"),
+    kbd: document.getElementById("searchKbd"),
+    backdrop: document.getElementById("cmdBackdrop"),
+    input: document.getElementById("cmdInput"),
+    results: document.getElementById("cmdResults"),
+    emptyMessage: (q) => `No docs match "${q}"`,
+    getMatches: (terms) =>
+      terms.length
+        ? searchIndex.filter((item) => terms.every((t) => item.haystack.includes(t)))
+        : searchIndex.filter((item) => item.type === "doc"),
+    renderItem: (btn, item, terms) => {
       const main = document.createElement("span");
       main.className = "cmd-item-main";
 
@@ -429,94 +337,14 @@
       groupBadge.textContent = item.group;
 
       btn.append(main, groupBadge);
-      btn.addEventListener("mouseenter", () => setActiveSearchIndex(idx));
-      btn.addEventListener("click", () => selectSearchItem(item));
-      frag.append(btn);
-    });
-    cmdResults.replaceChildren(frag);
-  }
-
-  function setActiveSearchIndex(nextIdx) {
-    const items = cmdResults?.querySelectorAll(".cmd-item");
-    if (!items?.length) return;
-    cmdActiveIdx = (nextIdx + items.length) % items.length;
-    items.forEach((el, i) => {
-      const active = i === cmdActiveIdx;
-      el.setAttribute("aria-selected", String(active));
-      if (active) el.scrollIntoView({ block: "nearest" });
-    });
-  }
-
-  function selectSearchItem(item) {
-    closeSearch();
-    openDoc(item.docId, item.slug);
-  }
-
-  searchTrigger?.addEventListener("click", openSearch);
-  cmdBackdrop?.addEventListener("click", (e) => {
-    if (e.target === cmdBackdrop) closeSearch();
+    },
+    onSelect: (item) => openDoc(item.docId, item.slug),
   });
 
-  cmdInput?.addEventListener("input", () => {
-    renderSearchResults(cmdInput.value);
-  });
-
-  cmdInput?.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveSearchIndex(cmdActiveIdx + 1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveSearchIndex(cmdActiveIdx - 1);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const item = cmdMatches[cmdActiveIdx];
-      if (item) selectSearchItem(item);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      closeSearch();
-    }
-  });
-
-  // ---- Global keyboard shortcuts ----
-
-  document.addEventListener("keydown", (e) => {
-    const inInput = isEditableTarget(e.target);
-
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (cmdOpen) closeSearch();
-      else openSearch();
-      return;
-    }
-
-    if (e.key === "Escape") {
-      if (cmdOpen) {
-        e.preventDefault();
-        closeSearch();
-        return;
-      }
-      if (!mountedMaps.some((m) => m.isFullscreen) && mobileQuery.matches && mobileRailOpen) {
-        e.preventDefault();
-        setMobileRailOpen(false);
-      }
-      return;
-    }
-
-    if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
-
-    if (e.key === "/") {
-      e.preventDefault();
-      openSearch();
-    } else if (e.key === "[") {
-      e.preventDefault();
-      if (mobileQuery.matches) {
-        mobileRailOpen = !mobileRailOpen;
-      } else {
-        desktopRailCollapsed = !desktopRailCollapsed;
-      }
-      syncRailState();
-    }
+  bindShellShortcuts({
+    sidebar,
+    palette,
+    canCloseMobileRail: () => !mountedMaps.some((m) => m.isFullscreen),
   });
 
   // ---- Hash routing & boot ----
@@ -528,9 +356,7 @@
       openDoc(docId, slug ? decodeURIComponent(slug) : null);
       return;
     }
-    if (docOrder.length) {
-      openDoc(docOrder[0]);
-    }
+    if (docOrder.length) openDoc(docOrder[0]);
   }
 
   window.addEventListener("hashchange", openFromHash);

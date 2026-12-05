@@ -1,14 +1,15 @@
-/* Canvas-First Atlas runtime:
- * Multi-map sidebar tree, standalone Markdown docs, Read | Map view toggle,
- * topbar breadcrumbs, ⌘K cross-map search, theme toggle, and full-bleed React Flow host.
- * Classic script: works directly over file:// with zero build step. */
+/* Canvas-First Atlas glue: multi-map sidebar tree, Read | Map toggle, and full-bleed map host.
+ * Shared runtimes loaded before this file:
+ *   assets/atlas-map.js       (AtlasMap)   — parsePage, mountMaps
+ *   assets/explainer-base.js  (AtlasBase)  — readSaved, saveSetting, initTheme, setHash
+ *   assets/explainer-docs.js  (AtlasDocs)  — parseMarkdown, enhanceProse
+ *   assets/explainer-shell.js (AtlasShell) — createSidebar, createPalette, bindShellShortcuts */
 (() => {
-  const mobileQuery = window.matchMedia("(max-width: 820px)");
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const { readSaved, saveSetting, initTheme, setHash } = globalThis.AtlasBase;
+  const { parseMarkdown, enhanceProse } = globalThis.AtlasDocs;
+  const { createSidebar, createPalette, bindShellShortcuts } = globalThis.AtlasShell;
 
   const appShell = document.getElementById("appShell");
-  const railToggleBtn = document.getElementById("railToggleBtn");
-  const railBackdrop = document.getElementById("railBackdrop");
   const railTree = document.getElementById("railTree");
   const topbarCrumbs = document.getElementById("topbarCrumbs");
   const modeToggle = document.getElementById("modeToggle");
@@ -16,54 +17,15 @@
   const mapWorkspace = document.getElementById("mapWorkspace");
   const readStage = document.getElementById("readStage");
   const readProse = document.getElementById("readProse");
-  const themeBtn = document.getElementById("themeBtn");
-  const searchTrigger = document.getElementById("searchTrigger");
-  const searchKbd = document.getElementById("searchKbd");
-  const cmdBackdrop = document.getElementById("cmdBackdrop");
-  const cmdInput = document.getElementById("cmdInput");
-  const cmdResults = document.getElementById("cmdResults");
 
   const brandName = document.querySelector(".brand-name")?.textContent?.trim() || "Atlas";
 
-  if (searchKbd && !/Mac|iPhone|iPad/i.test(navigator.platform || "")) {
-    searchKbd.textContent = "Ctrl K";
-  }
+  initTheme(document.getElementById("themeBtn"), "canvas-atlas-theme");
 
-  // ---- Theme toggle ----
-
-  function readSaved(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  }
-
-  function saveSetting(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      // file:// origins may restrict storage
-    }
-  }
-
-  function applyTheme(dark) {
-    const mode = dark ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", mode);
-    if (themeBtn) {
-      const label = dark ? "Switch to light theme" : "Switch to dark theme";
-      themeBtn.setAttribute("aria-label", label);
-      themeBtn.title = label;
-    }
-  }
-
-  const savedTheme = readSaved("canvas-atlas-theme");
-  applyTheme(savedTheme ? savedTheme === "dark" : systemDark.matches);
-
-  themeBtn?.addEventListener("click", () => {
-    const nextDark = document.documentElement.getAttribute("data-theme") !== "dark";
-    applyTheme(nextDark);
-    saveSetting("canvas-atlas-theme", nextDark ? "dark" : "light");
+  const sidebar = createSidebar({
+    appShell,
+    toggleBtn: document.getElementById("railToggleBtn"),
+    backdrop: document.getElementById("railBackdrop"),
   });
 
   // ---- Parse <script type="text/atlas-map"> and <script type="text/atlas-doc"> ----
@@ -72,15 +34,6 @@
     const [head, ...rest] = String(raw || "").split(/<br\s*\/?>/i);
     const strip = (s) => s.replace(/<[^>]+>/g, "").trim();
     return { name: strip(head), sub: strip(rest.join(" ")) };
-  }
-
-  function parseMarkdown(md) {
-    if (globalThis.marked && typeof globalThis.marked.parse === "function") {
-      return globalThis.marked.parse(md);
-    }
-    const div = document.createElement("div");
-    div.textContent = md;
-    return `<p>${div.innerHTML}</p>`;
   }
 
   const pages = new Map();
@@ -98,15 +51,7 @@
     const raw = script.textContent.trim();
 
     if (isDoc) {
-      pages.set(id, {
-        id,
-        kind: "doc",
-        title,
-        group,
-        caption,
-        raw,
-        children: [],
-      });
+      pages.set(id, { id, kind: "doc", title, group, caption, raw, children: [] });
       pageOrder.push(id);
       continue;
     }
@@ -229,9 +174,7 @@
 
       const list = document.createElement("ul");
       list.className = "rail-list";
-      for (const rootId of rootIds) {
-        list.append(buildRailNode(rootId));
-      }
+      for (const rootId of rootIds) list.append(buildRailNode(rootId));
       section.append(list);
       frag.append(section);
     }
@@ -266,16 +209,14 @@
 
     btn.addEventListener("click", () => {
       openTrail(trailTo(pageId));
-      if (mobileQuery.matches) setMobileRailOpen(false);
+      sidebar.closeMobile();
     });
     li.append(btn);
 
     if (entry.children.length) {
       const subList = document.createElement("ul");
       subList.className = "rail-children";
-      for (const childId of entry.children) {
-        subList.append(buildRailNode(childId));
-      }
+      for (const childId of entry.children) subList.append(buildRailNode(childId));
       li.append(subList);
     }
     return li;
@@ -284,50 +225,10 @@
   function syncRailActive(currentId) {
     if (!railTree) return;
     for (const btn of railTree.querySelectorAll(".rail-item")) {
-      if (btn.dataset.pageId === currentId) {
-        btn.setAttribute("aria-current", "page");
-      } else {
-        btn.removeAttribute("aria-current");
-      }
+      if (btn.dataset.pageId === currentId) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     }
   }
-
-  // ---- Sidebar open/close (desktop collapse + mobile drawer) ----
-
-  let desktopRailCollapsed = false;
-  let mobileRailOpen = false;
-
-  function syncRailState() {
-    const isMobile = mobileQuery.matches;
-    appShell.classList.toggle("is-rail-collapsed", !isMobile && desktopRailCollapsed);
-    appShell.classList.toggle("is-rail-open-mobile", isMobile && mobileRailOpen);
-    if (railBackdrop) {
-      railBackdrop.hidden = !(isMobile && mobileRailOpen);
-    }
-    const expanded = isMobile ? mobileRailOpen : !desktopRailCollapsed;
-    railToggleBtn?.setAttribute("aria-expanded", String(expanded));
-  }
-
-  function setMobileRailOpen(open) {
-    mobileRailOpen = open;
-    syncRailState();
-  }
-
-  railToggleBtn?.addEventListener("click", () => {
-    if (mobileQuery.matches) {
-      mobileRailOpen = !mobileRailOpen;
-    } else {
-      desktopRailCollapsed = !desktopRailCollapsed;
-    }
-    syncRailState();
-  });
-
-  railBackdrop?.addEventListener("click", () => setMobileRailOpen(false));
-  mobileQuery.addEventListener("change", () => {
-    mobileRailOpen = false;
-    syncRailState();
-  });
-  syncRailState();
 
   // ---- Topbar breadcrumbs ----
 
@@ -402,9 +303,7 @@
     viewMode = nextMode;
     saveSetting("canvas-atlas-mode", viewMode);
     if (viewMode === "read") mapController?.setFullscreen(false);
-    if (activeTrail.length) {
-      openTrail(activeTrail, undefined, selectBoxId);
-    }
+    if (activeTrail.length) openTrail(activeTrail, undefined, selectBoxId);
   }
 
   modeToggle?.addEventListener("click", (e) => {
@@ -433,6 +332,7 @@
 
     if (entry.kind === "doc") {
       readProse.innerHTML = parseMarkdown(entry.raw);
+      enhanceProse(readProse, { anchors: false });
       wireInternalLinks(readProse);
       readStage.scrollTop = 0;
       return;
@@ -441,7 +341,6 @@
     const page = entry.page;
     const nodeById = new Map((page.mermaid?.nodes ?? []).map((n) => [n.id, n]));
 
-    // Header + Open interactive map button
     const header = document.createElement("header");
     header.className = "read-header";
     const h1 = document.createElement("h1");
@@ -454,7 +353,6 @@
     header.append(h1, openMapBtn);
     readProse.append(header);
 
-    // Intro / caption
     const introMd = Array.isArray(page.intro)
       ? page.intro.join("\n\n")
       : page.intro || entry.caption;
@@ -465,9 +363,7 @@
       readProse.append(leadWrap);
     }
 
-    // Box sections
-    const sections = page.sections ?? [];
-    for (const section of sections) {
+    for (const section of page.sections ?? []) {
       const node = nodeById.get(section.id);
       const { name, sub } = node ? splitLabel(node.label) : { name: section.id, sub: "" };
 
@@ -540,9 +436,7 @@
         drillBtn.type = "button";
         drillBtn.className = "read-action-btn";
         drillBtn.textContent = `Open ${pages.get(opensTarget).title} →`;
-        drillBtn.addEventListener("click", () => {
-          openTrail([...activeTrail, opensTarget]);
-        });
+        drillBtn.addEventListener("click", () => openTrail([...activeTrail, opensTarget]));
         actions.append(drillBtn);
         secEl.append(actions);
       }
@@ -550,6 +444,7 @@
       readProse.append(secEl);
     }
 
+    enhanceProse(readProse, { anchors: false });
     wireInternalLinks(readProse);
 
     if (targetSectionId) {
@@ -563,16 +458,6 @@
   }
 
   // ---- Map host lifecycle ----
-
-  function setHash(hash) {
-    const clean = hash.startsWith("#") ? hash : `#${hash}`;
-    if (location.hash === clean) return;
-    try {
-      history.replaceState(null, "", clean);
-    } catch {
-      // Ignore on restricted origins
-    }
-  }
 
   const firstMapId = pageOrder.find((id) => pages.get(id)?.kind === "map") ?? null;
   const mapController = firstMapId
@@ -628,58 +513,20 @@
     setHash(selectBoxId ? `#${targetId}/${encodeURIComponent(selectBoxId)}` : `#${targetId}`);
   }
 
-  // ---- Command palette / search (⌘K or /) ----
+  // ---- Command palette & shortcuts ----
 
-  let cmdOpen = false;
-  let cmdMatches = [];
-  let cmdActiveIdx = 0;
-  let cmdReturnFocus = null;
-
-  function openSearch() {
-    if (cmdOpen || !cmdBackdrop || !cmdInput) return;
-    cmdOpen = true;
-    cmdReturnFocus = document.activeElement;
-    cmdBackdrop.hidden = false;
-    cmdInput.value = "";
-    renderSearchResults("");
-    cmdInput.focus();
-  }
-
-  function closeSearch() {
-    if (!cmdOpen || !cmdBackdrop) return;
-    cmdOpen = false;
-    cmdBackdrop.hidden = true;
-    if (cmdReturnFocus && typeof cmdReturnFocus.focus === "function") {
-      cmdReturnFocus.focus({ preventScroll: true });
-      cmdReturnFocus = null;
-    }
-  }
-
-  function renderSearchResults(query) {
-    if (!cmdResults) return;
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    cmdMatches = terms.length
-      ? searchIndex.filter((item) => terms.every((t) => item.haystack.includes(t)))
-      : searchIndex;
-    cmdActiveIdx = 0;
-
-    if (!cmdMatches.length) {
-      const empty = document.createElement("div");
-      empty.className = "cmd-empty";
-      empty.textContent = `No results match "${query.trim()}"`;
-      cmdResults.replaceChildren(empty);
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    cmdMatches.slice(0, 40).forEach((item, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "cmd-item";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", String(idx === cmdActiveIdx));
-      btn.dataset.index = String(idx);
-
+  const palette = createPalette({
+    trigger: document.getElementById("searchTrigger"),
+    kbd: document.getElementById("searchKbd"),
+    backdrop: document.getElementById("cmdBackdrop"),
+    input: document.getElementById("cmdInput"),
+    results: document.getElementById("cmdResults"),
+    emptyMessage: (q) => `No results match "${q}"`,
+    getMatches: (terms) =>
+      terms.length
+        ? searchIndex.filter((item) => terms.every((t) => item.haystack.includes(t)))
+        : searchIndex,
+    renderItem: (btn, item) => {
       const main = document.createElement("span");
       main.className = "cmd-item-main";
 
@@ -709,107 +556,27 @@
       mapBadge.textContent = item.pageTitle;
 
       btn.append(main, mapBadge);
-      btn.addEventListener("mouseenter", () => setActiveSearchIndex(idx));
-      btn.addEventListener("click", () => selectSearchItem(item));
-      frag.append(btn);
-    });
-    cmdResults.replaceChildren(frag);
-  }
-
-  function setActiveSearchIndex(nextIdx) {
-    const items = cmdResults?.querySelectorAll(".cmd-item");
-    if (!items?.length) return;
-    cmdActiveIdx = (nextIdx + items.length) % items.length;
-    items.forEach((el, i) => {
-      const active = i === cmdActiveIdx;
-      el.setAttribute("aria-selected", String(active));
-      if (active) el.scrollIntoView({ block: "nearest" });
-    });
-  }
-
-  function selectSearchItem(item) {
-    closeSearch();
-    if (item.type === "doc") {
-      openTrail(trailTo(item.pageId));
-      return;
-    }
-    if (viewMode === "read") {
-      viewMode = "map";
-      saveSetting("canvas-atlas-mode", "map");
-    }
-    if (activeTrail.at(-1) === item.pageId && mapController?.currentId === item.pageId) {
-      setPanelHidden(false);
-      mapController.select(item.boxId);
-      setHash(`#${item.pageId}/${encodeURIComponent(item.boxId)}`);
-    } else {
-      openTrail(trailTo(item.pageId), undefined, item.boxId);
-    }
-  }
-
-  searchTrigger?.addEventListener("click", openSearch);
-  cmdBackdrop?.addEventListener("click", (e) => {
-    if (e.target === cmdBackdrop) closeSearch();
-  });
-
-  cmdInput?.addEventListener("input", () => {
-    renderSearchResults(cmdInput.value);
-  });
-
-  cmdInput?.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveSearchIndex(cmdActiveIdx + 1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveSearchIndex(cmdActiveIdx - 1);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const item = cmdMatches[cmdActiveIdx];
-      if (item) selectSearchItem(item);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      closeSearch();
-    }
-  });
-
-  // ---- Global keyboard shortcuts ----
-
-  document.addEventListener("keydown", (e) => {
-    const inInput =
-      e.target instanceof HTMLElement &&
-      (e.target.tagName === "INPUT" ||
-        e.target.tagName === "TEXTAREA" ||
-        e.target.isContentEditable);
-
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      if (cmdOpen) closeSearch();
-      else openSearch();
-      return;
-    }
-
-    if (e.key === "/" && !inInput && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      e.preventDefault();
-      openSearch();
-      return;
-    }
-
-    if (e.key === "[" && !inInput && !e.metaKey && !e.ctrlKey && !e.altKey && !cmdOpen) {
-      e.preventDefault();
-      railToggleBtn?.click();
-      return;
-    }
-
-    if (e.key === "Escape") {
-      if (cmdOpen) {
-        e.preventDefault();
-        closeSearch();
-      } else if (mobileRailOpen) {
-        e.preventDefault();
-        setMobileRailOpen(false);
+    },
+    onSelect: (item) => {
+      if (item.type === "doc") {
+        openTrail(trailTo(item.pageId));
+        return;
       }
-    }
+      if (viewMode === "read") {
+        viewMode = "map";
+        saveSetting("canvas-atlas-mode", "map");
+      }
+      if (activeTrail.at(-1) === item.pageId && mapController?.currentId === item.pageId) {
+        setPanelHidden(false);
+        mapController.select(item.boxId);
+        setHash(`#${item.pageId}/${encodeURIComponent(item.boxId)}`);
+      } else {
+        openTrail(trailTo(item.pageId), undefined, item.boxId);
+      }
+    },
   });
+
+  bindShellShortcuts({ sidebar, palette });
 
   // ---- Boot from URL hash or first root page ----
 

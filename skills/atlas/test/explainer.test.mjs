@@ -25,6 +25,8 @@ const optional = [
   ["explainer/explainer-base.js", "explainer-base.js"],
   ["explainer/explainer-docs.css", "explainer-docs.css"],
   ["explainer/explainer-docs.js", "explainer-docs.js"],
+  ["explainer/explainer-shell.css", "explainer-shell.css"],
+  ["explainer/explainer-shell.js", "explainer-shell.js"],
 ];
 const starterFiles = ["index.html", "style.css", "data.js"];
 
