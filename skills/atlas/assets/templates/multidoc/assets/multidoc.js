@@ -175,6 +175,29 @@
     ? globalThis.AtlasMap.parseMapScripts()
     : new Map();
 
+  // A map frame spans up to WIDE_MAP px, centered in the area beside any navigation (the window in
+  // doc), so a map isn't confined to the text column; data-width="text" keeps it in the column.
+  const WIDE_MAP = 1280;
+
+  function sizeWideMaps(root) {
+    for (const frame of root.querySelectorAll('.map-frame:not([data-width="text"])')) {
+      const area = frame.closest(".doc-stage") ?? document.documentElement;
+      const areaLeft = area === document.documentElement ? 0 : area.getBoundingClientRect().left;
+      const col = (frame.closest(".prose") ?? frame.parentElement).getBoundingClientRect();
+      const gutter = area.clientWidth < 720 ? 16 : 32;
+      const width = Math.min(area.clientWidth - 2 * gutter, WIDE_MAP);
+      const wide = width >= col.width + 48;
+      frame.classList.toggle("is-wide", wide);
+      frame.style.setProperty("--map-wide", wide ? `${width}px` : "");
+      frame.style.setProperty(
+        "--map-shift",
+        wide ? `${areaLeft + (area.clientWidth - width) / 2 - col.left}px` : "",
+      );
+    }
+  }
+
+  window.addEventListener("resize", () => sizeWideMaps(docContent), { passive: true });
+
   // ---- Build full-text search index (docs + headings) ----
 
   const searchIndex = [];
@@ -593,6 +616,7 @@
       docContent.innerHTML = parseMarkdown(doc.raw);
       const headings = enhanceProse(docContent, docId);
       buildToc(headings, docId);
+      sizeWideMaps(docContent);
       for (const frame of docContent.querySelectorAll(".map-frame[data-map]")) {
         mountMapFrame(frame);
       }

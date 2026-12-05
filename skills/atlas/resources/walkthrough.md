@@ -67,7 +67,9 @@ between that text and the graph. In **doc**, write one
 multiple `<script type="text/atlas-doc" data-group="..." data-id="..." data-title="...">`
 blocks. Both **doc** and **multidoc** render Markdown with local
 `assets/marked.min.js` and mount any `<div class="map-frame" data-map="id"></div>`
-matching a `<script type="text/atlas-map" data-id="id">` block.
+matching a `<script type="text/atlas-map" data-id="id">` block. An embedded map
+runs wider than the text column, up to 1280px across the page, so it stays usable
+beside its details panel; add `data-width="text"` to keep one inside the column.
 
 ## Add Screenshots, Steps, and Evidence
 

@@ -930,10 +930,12 @@ input {
   flex-direction: column;
 }
 
-.map-frame.is-fullscreen {
+.map-frame.is-fullscreen,
+.map-frame.is-wide.is-fullscreen {
   position: fixed;
   inset: 0;
   z-index: 110;
+  width: auto;
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -954,6 +956,19 @@ input {
   flex: 1;
   height: auto;
   grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+/* Wide map: sized and placed by sizeWideMaps, above the ToC it may pass over. */
+.map-frame.is-wide {
+  position: relative;
+  z-index: 2;
+  width: var(--map-wide);
+  margin-left: var(--map-shift);
+}
+
+.map-frame.is-wide .map-workspace {
+  height: clamp(440px, 66vh, 680px);
+  grid-template-columns: minmax(0, 1fr) 300px;
 }
 
 .map-workspace.is-panel-hidden {
