@@ -9,6 +9,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 - `/atlas`: the viewer gets a collapsible level tree, breadcrumb top bar, `⌘K` search across levels, a `Read | Map` toggle, full screen and icon map controls.
 - `/atlas`: tests run with `bun test`; the engine and starters follow Biome (`biome.json`, the same formatting and rules as meridian-flow). `routes.test.mjs` checks a project atlas only when `ATLAS_CONFIG` names one.
 
+- `/atlas` engine: boxes without saved positions are laid out by ELK (layered, honoring the flowchart direction and frames; long thin pages wrap into rows). "Save layout" in the viewer writes positions into the page; `layout.mjs` prints or writes them for agents; `check.mjs` reports overlapping boxes and unroutable arrows, and warns on pages over 12 boxes. The details-panel button moves into the map toolbar so it works in full screen.
+
 ### Fixed
 - `/atlas` starters: map labels showed a literal `&amp;`.
 - `/atlas` engine: a token block the config lists as `@theme static` (Tailwind v4 static tokens) is served as `:root`, so the viewer gets its colors; before, it was served under its own selector, which browsers ignore.
