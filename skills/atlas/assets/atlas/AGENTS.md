@@ -32,8 +32,8 @@ to adopt it and lists the config; [example/](example/) is a working toy.
   `sandbox` CSP, never as HTML or SVG; `POST /atlas/positions` accepts only git-tracked pages under
   `pagesDir` and rewrites only `%% at` lines inside the mermaid block. Don't widen that.
 - To bump a library in `vendor/` (React, ReactDOM, `@xyflow/react`, `elkjs`, `marked`), replace the file,
-  update every path that names its version, and rerun the skill's `scripts/bundle-map.mjs`. React stays on 18 (19 has
-  no UMD build).
+  update every path that names its version, and rerun the skill's `scripts/bundle-map.mjs` (writes
+  `../explainer/atlas-map.js`). React stays on 18 (19 has no UMD build).
 - Expandable content, the top-bar Docs menu included, overlays what is already there; only a split the
   reader drags, such as the details panel, may resize its neighbor. The router in [`routes.js`](js/routes.js) keeps
   every arrow clear of boxes, frame titles and borders and every label on its own arrow; a dragged frame

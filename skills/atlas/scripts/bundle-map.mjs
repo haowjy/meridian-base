@@ -3,29 +3,34 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const jsDir = resolve(here, "../assets/atlas/js");
+const atlasJsDir = resolve(here, "../assets/atlas/js");
+const explainerDir = resolve(here, "../assets/explainer");
+const defaultOut = resolve(explainerDir, "atlas-map.js");
 
 const MODULES = [
-  "./pages.js",
-  "./frames.js",
-  "./layout.js",
-  "./route-grid.js",
-  "./routes.js",
-  "./map.js",
+  { id: "./dom.js", file: resolve(atlasJsDir, "dom.js") },
+  { id: "./pages.js", file: resolve(atlasJsDir, "pages.js") },
+  { id: "./frames.js", file: resolve(atlasJsDir, "frames.js") },
+  { id: "./layout.js", file: resolve(atlasJsDir, "layout.js") },
+  { id: "./route-grid.js", file: resolve(atlasJsDir, "route-grid.js") },
+  { id: "./routes.js", file: resolve(atlasJsDir, "routes.js") },
+  { id: "./map.js", file: resolve(atlasJsDir, "map.js") },
+  { id: "./mount-maps.js", file: resolve(explainerDir, "mount-maps.js") },
 ];
 
 function transformModule(source) {
   const exported = [];
   let out = source.replace(
-    /^import\s+\{([^}]+)\}\s+from\s+"(\.\/[^"]+)";\s*$/gm,
+    /^import\s+\{([^}]+)\}\s+from\s+"((?:\.\.\/atlas\/js\/|\.\/)[^"]+)";\s*$/gm,
     (_, names, spec) => {
+      const normalized = spec.replace(/^\.\.\/atlas\/js\//, "./");
       const bindings = names
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean)
         .map((s) => s.replace(/\s+as\s+/, ": "))
         .join(", ");
-      return `const { ${bindings} } = __require(${JSON.stringify(spec)});`;
+      return `const { ${bindings} } = __require(${JSON.stringify(normalized)});`;
     },
   );
   out = out.replace(
@@ -47,13 +52,12 @@ function transformModule(source) {
 }
 
 export function buildAtlasMapBundle() {
-  const entries = MODULES.map((spec) => {
-    const file = resolve(jsDir, spec);
+  const entries = MODULES.map(({ id, file }) => {
     const body = transformModule(readFileSync(file, "utf8"));
-    return `  ${JSON.stringify(spec)}(__exports, __require) {\n${body}\n  }`;
+    return `  ${JSON.stringify(id)}(__exports, __require) {\n${body}\n  }`;
   }).join(",\n");
 
-  return `/* Bundled from assets/atlas/js/ (pages, frames, layout, route-grid, routes, map) for file:// use. */
+  return `/* Bundled from assets/atlas/js/ (dom, pages, frames, layout, route-grid, routes, map) and assets/explainer/ (mount-maps) for file:// use. */
 (() => {
   const __modules = {
 ${entries}
@@ -68,7 +72,8 @@ ${entries}
     fn(exports, __require);
     return exports;
   }
-  const { createMap, createFullscreen, mountMaps, parseMapScripts } = __require("./map.js");
+  const { createMap, createFullscreen } = __require("./map.js");
+  const { mountMaps, parseMapScripts } = __require("./mount-maps.js");
   const { parsePage, positionLines, NODE_KINDS } = __require("./pages.js");
   globalThis.AtlasMap = {
     createMap,
@@ -84,11 +89,7 @@ ${entries}
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = process.argv[2];
-  if (!out) {
-    console.error("Usage: node bundle-map.mjs <out-file>");
-    process.exit(1);
-  }
-  writeFileSync(resolve(out), buildAtlasMapBundle(), "utf8");
+  const out = process.argv[2] ? resolve(process.argv[2]) : defaultOut;
+  writeFileSync(out, buildAtlasMapBundle(), "utf8");
   console.log(`Wrote ${out}`);
 }

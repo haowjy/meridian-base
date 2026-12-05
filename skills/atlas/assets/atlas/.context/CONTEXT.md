@@ -23,7 +23,7 @@ How the viewer and server work, for changing them. The rules an edit must keep a
   path (Markdown, a directory listing, an image, or text as numbered lines); [`app.js`](../js/app.js) is the router (nav,
   history, the Read | Map toggle, the full-window doc view); [`map.js`](../js/map.js) is the Map view of a level page
   (React Flow; [`layout.js`](../js/layout.js) places the boxes, [`frames.js`](../js/frames.js) is the frames' geometry, and [`routes.js`](../js/routes.js) with
-  [`route-grid.js`](../js/route-grid.js) draws the arrows and places their labels, all without DOM); [`journeys.js`](../js/journeys.js) is the journeys; [`shell.js`](../js/shell.js) is the DOM helper, theme and fetching.
+  [`route-grid.js`](../js/route-grid.js) draws the arrows and places their labels, all without DOM); [`journeys.js`](../js/journeys.js) is the journeys; [`dom.js`](../js/dom.js) holds config-free DOM helpers (`el`, `adjustablePanel`, `copyText`) shared with the standalone explainer bundle; [`shell.js`](../js/shell.js) adds persisted panel state, theme and fetching.
 - **Routes** are the URL hash: `#<level>[/<box>]`, `#flows/<flow>` (a flow, under Journeys), `#machines`,
   `#dependencies`, `#journeys[/<journey>[/<step>]]`, `#doc/<encoded path>[/<fragment>]`. A route is a history
   entry, except choosing a box or a journey step. `#doc/` opens any repo path full window over the page:
