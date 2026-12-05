@@ -11,6 +11,18 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
 `coverage`, `dependencies`, state machines from source), also open
 `resources/codebase.md`.
 
+## Build and Serve It
+
+Copy `assets/atlas/` into the project (e.g. `tools/atlas/`), unchanged, and
+follow `assets/atlas/README.md`, which holds the page format (box sections,
+items, frames, positions), config keys and check rules; `assets/atlas/example/`
+is a working toy.
+
+Serve it (`node tools/atlas/serve.mjs <config>`) and inspect every page in a
+browser at desktop and phone width: check for colliding labels, diagrams you
+can't take in at a glance, or boxes whose role doesn't read without the details
+panel. Run `node tools/atlas/check.mjs <config>` and fix pages until it passes.
+
 ## Draw Each Page
 
 - **One diagram the reader can follow.** Draw the relationships the reader follows,
@@ -19,30 +31,31 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
   follow (often somewhere past a dozen boxes), move part of it to a child page
   that a box `Opens`, or frame boxes that belong together.
 - **A name and a one-line role on every box**, in the reader's words, so the
-  diagram reads without the panel.
-- **A labeled Mermaid `subgraph` is a frame around a real boundary or
-  collection of boxes:** write `subgraph id["Label"]`, put the existing boxes
-  inside, and close with `end`. The viewer lays its members out as a block,
-  keeps unrelated boxes outside, and follows the members when they move. A frame
-  is not a clickable box and needs no section. Use frames to clarify structure,
-  never as decoration.
-- **ELK automatic layout suits most pages; save positions when you want to lock
-  or tune them.** Automatic layout honors the `flowchart LR|RL|TD|TB|BT` header.
-  To save or adjust box positions, drag them in the viewer, open Legend, and
-  press "Save layout" (writes `%% at <box id> <x> <y>` lines into the page file
-  through the dev server; over `file://` in standalone explainers, it copies the
-  lines to the clipboard). Agents can also run `node tools/atlas/layout.mjs <config> [page...] --write`
-  to generate initial positions. Put what flows in on one side, what flows out
-  on the other, and the box everything meets in the middle, so the arrows are short.
+  diagram reads without the details panel.
+- **Frame boxes that share a real boundary or belong to one collection** with a
+  labeled Mermaid `subgraph`. Its members lay out as a block with unrelated
+  boxes kept outside. A frame is not a clickable box and needs no section. Use
+  frames to show structure, never as decoration.
+- **Let ELK lay the page out; save positions only where it tangles.** Layout
+  follows the `flowchart LR|RL|TD|TB|BT` header. A page whose main path loops
+  back, or that reads wrong, gets saved positions: drag boxes in the viewer and
+  press "Save layout" in the legend, or write `%% at <box id> <x> <y>` lines
+  yourself (`node tools/atlas/layout.mjs <config> <page>` prints ELK's as a
+  start) and rerun the check. Put what flows in on one side, what flows out on
+  the other, and the box everything meets in the middle, so the arrows are short.
 - **Arrows say what flows or binds**, in a few words ("claims the run", "owes a
   debt to"). Where a page has a main path (a request, a process, a plot line),
   number its arrows in order; the rest are side paths.
-- **A part with parts of its own opens its own page.** The `README.md` index
-  lists the top-level pages side by side; anything else is reached by clicking
+- **A part with parts of its own opens its own page.** The pages directory's
+  `README.md` lists only the top-level pages, under `## The pages`; anything else is reached by clicking
   the box that holds it, so no part gets a section of the index to itself.
+  When a split folds several arrows into one arrow to the box that stands for
+  the group, that box's section keeps what each folded arrow said. A box that
+  points at a page living elsewhere in the tree uses `See`, not `Opens`:
+  `Opens` makes that page a child of this one in the sidebar and breadcrumb.
 - **A level page may begin with `- View: <kind>`** before its Mermaid block; the
   viewer shows that descriptive value beside the page title.
-- **A box's section** starts with one sentence, which the panel shows; the rest
+- **A box's section** starts with one sentence, which the details panel shows; the rest
   of the section and of the page is the depth, for whoever opens it. A box that
   opens a child page is drawn as a stacked card; do not add a glyph to its
   Mermaid label.
@@ -50,17 +63,6 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
   `- Shot: <shot>/<region>`) from the config's `screens` manifest
   (`resources/media.md`). The viewer shows the cropped region in context and
   opens the full image with every region outlined and numbered.
-
-## Build and Serve It
-
-Copy `assets/atlas/` into the project (e.g. `tools/atlas/`), unchanged, and
-follow `assets/atlas/README.md`, which holds the full page format, config keys,
-and check rules; `assets/atlas/example/` is a working toy.
-
-Serve it (`node tools/atlas/serve.mjs <config>`) and inspect every page in a
-browser at desktop and phone width: check for colliding labels, diagrams you
-can't take in at a glance, or boxes whose role doesn't read without the panel.
-Run `node tools/atlas/check.mjs <config>` and fix pages until it passes.
 
 ## Keep It True
 
