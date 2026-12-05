@@ -733,6 +733,7 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
               type: "button",
               className: "icon-button",
               onClick: fullscreen.toggle,
+              "data-atlas-fullscreen": "",
               "aria-pressed": String(Boolean(fullscreen.active)),
               "aria-label": fullscreen.active ? "Exit full screen" : "Full screen",
               title: fullscreen.active ? "Exit full screen (Esc)" : "Full screen",
@@ -1180,19 +1181,21 @@ export function createFullscreen({ target, bodyClass = null, onChange = null, es
   function set(next) {
     next = Boolean(next);
     if (active === next) return;
-    if (next && activeFullscreen && activeFullscreen !== api) {
-      activeFullscreen.set(false);
+    if (next) {
+      returnFocus = document.activeElement;
+      if (activeFullscreen && activeFullscreen !== api) activeFullscreen.set(false);
     }
     active = next;
-    if (next) returnFocus = document.activeElement;
     target?.classList.toggle("is-fullscreen", next);
     if (bodyClass) document.body.classList.toggle(bodyClass, next);
     activeFullscreen = next ? api : null;
     for (const fn of listeners) fn(next);
     if (!next) {
-      const focusTarget = returnFocus?.isConnected
-        ? returnFocus
-        : target?.querySelector('.diagram-tools button[aria-label="Full screen"]');
+      // A drill-down unmounts the trigger, and a click in Safari never focuses it.
+      const focusTarget =
+        returnFocus?.isConnected && returnFocus !== document.body
+          ? returnFocus
+          : target?.querySelector("[data-atlas-fullscreen]");
       returnFocus = null;
       if (focusTarget && typeof focusTarget.focus === "function") {
         focusTarget.focus({ preventScroll: true });
@@ -1275,7 +1278,6 @@ export function mountMaps(host, pages, rootId, options = {}) {
         bodyClass,
         onChange(next) {
           currentMap?.setFullscreen(next);
-          options.onFullscreenChange?.(next);
         },
       });
       ownsFullscreen = true;
@@ -1396,9 +1398,6 @@ export function mountMaps(host, pages, rootId, options = {}) {
   }
 
   const api = {
-    get trail() {
-      return [...trail];
-    },
     get currentId() {
       return trail.at(-1) ?? null;
     },
@@ -1406,7 +1405,6 @@ export function mountMaps(host, pages, rootId, options = {}) {
       return Boolean(fs?.active);
     },
     findParentBox,
-    pathTo,
     owns: (id) => Boolean(pathTo(id)),
     open,
     openTrail,
