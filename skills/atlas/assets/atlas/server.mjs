@@ -3,7 +3,7 @@
  *   /atlas/                  index.html
  *   /atlas/<engine file>     js/, styles/page.css, vendor/ of this directory
  *   /atlas/atlas.config.mjs    the project's config file, whatever it is called on disk
- *   /atlas/tokens.css        the project's colours, built from its token files (tokens.mjs)
+ *   /atlas/tokens.css        the project's colors, built from its token files (tokens.mjs)
  *   /atlas/repo/<path>       a repo file as text (or an image), or a directory as JSON
  * Repo paths are served only if git tracks them (or, for the pages directory, lists them as
  * new and not ignored), so `.env`, ignored files and `node_modules` are never served; a symlink
@@ -34,7 +34,8 @@ const IMAGE_TYPES = {
   ".webp": "image/webp",
 };
 /** Engine files the browser may load; the example, check and server code stay out. */
-const ENGINE_FILES = /^\/(?:index\.html|js\/[\w.-]+\.js|styles\/page\.css|vendor\/[\w.-]+\.(?:css|js))$/;
+const ENGINE_FILES =
+  /^\/(?:index\.html|js\/[\w.-]+\.js|styles\/page\.css|vendor\/[\w.-]+\.(?:css|js))$/;
 const REFRESH_MS = 2000;
 
 /**

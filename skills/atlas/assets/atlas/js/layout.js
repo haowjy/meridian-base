@@ -123,8 +123,15 @@ function blockFor(frame, sizes, edges, labelSize) {
   }
   return {
     offsets,
-    width: GROUP_SIDE * 2 + widths.reduce((sum, width) => sum + width, 0) + horizontal.reduce((sum, gap) => sum + gap, 0),
-    height: GROUP_TOP + GROUP_BOTTOM + heights.reduce((sum, height) => sum + height, 0) + vertical.reduce((sum, gap) => sum + gap, 0),
+    width:
+      GROUP_SIDE * 2 +
+      widths.reduce((sum, width) => sum + width, 0) +
+      horizontal.reduce((sum, gap) => sum + gap, 0),
+    height:
+      GROUP_TOP +
+      GROUP_BOTTOM +
+      heights.reduce((sum, height) => sum + height, 0) +
+      vertical.reduce((sum, gap) => sum + gap, 0),
   };
 }
 
@@ -150,7 +157,8 @@ function arrange(perRow, units, { sizes, frames, area, labelSize }) {
         for (const [id, offset] of unit.block.offsets)
           positions.set(id, { x: x + offset.x, y: y + offset.y + (height - unit.height) / 2 });
       } else positions.set(unit.id, { x, y: y + (height - unit.height) / 2 });
-      if (index < row.length - 1) x += unit.width + unitGap(unit, row[index + 1], units.edges, labelSize);
+      if (index < row.length - 1)
+        x += unit.width + unitGap(unit, row[index + 1], units.edges, labelSize);
     }
     y += height + ROW_GAP;
   }
@@ -158,7 +166,8 @@ function arrange(perRow, units, { sizes, frames, area, labelSize }) {
   const placedUnits = [...units];
   const sideUnits = units.allSide ?? [];
   const maxWidth = Math.max(area.width / READABLE_ZOOM, area.width);
-  const unitBounds = () => placedUnits.map((unit) => rectForUnit(unit, positions, sizes, frames)).filter(Boolean);
+  const unitBounds = () =>
+    placedUnits.map((unit) => rectForUnit(unit, positions, sizes, frames)).filter(Boolean);
   // Frames that are not on the spine form the next row. This keeps a branch frame beside
   // the spine without stacking every branch underneath the previous one.
   const sideFrames = sideUnits.filter((unit) => unit.frame);
@@ -222,7 +231,9 @@ function arrange(perRow, units, { sizes, frames, area, labelSize }) {
           candidate.x >= 0 &&
           candidate.y >= 0 &&
           candidate.x + unit.width <= maxWidth &&
-          !occupied().some((other) => overlaps({ ...candidate, w: unit.width, h: unit.height }, other, 8)),
+          !occupied().some((other) =>
+            overlaps({ ...candidate, w: unit.width, h: unit.height }, other, 8),
+          ),
       );
     if (!chosen) {
       const rowY = Math.max(y, ...occupied().map((r) => r.y + r.h + ROW_GAP));
@@ -270,7 +281,12 @@ function boundsOf(positions, sizes, frames) {
   let bounds = null;
   const grow = (x, y, w, h) => {
     bounds = bounds
-      ? { x0: Math.min(bounds.x0, x), y0: Math.min(bounds.y0, y), x1: Math.max(bounds.x1, x + w), y1: Math.max(bounds.y1, y + h) }
+      ? {
+          x0: Math.min(bounds.x0, x),
+          y0: Math.min(bounds.y0, y),
+          x1: Math.max(bounds.x1, x + w),
+          y1: Math.max(bounds.y1, y + h),
+        }
       : { x0: x, y0: y, x1: x + w, y1: y + h };
   };
   for (const [id, position] of positions) {
@@ -311,18 +327,25 @@ function withAuthored(auto, level, authored) {
   }
   const rectOf = (id, p) => ({ x: p.x, y: p.y, w: sizes.get(id).width, h: sizes.get(id).height });
   const valid = (id, rect) => {
-    const others = [...positions].filter(([other]) => other !== id).map(([other, p]) => [other, rectOf(other, p)]);
+    const others = [...positions]
+      .filter(([other]) => other !== id)
+      .map(([other, p]) => [other, rectOf(other, p)]);
     if (others.some(([, r]) => overlaps(rect, r, AUTHORED_GAP))) return false;
     const all = new Map([...others, [id, rect]]);
     return frameDefs.every((frame) => {
       const members = frame.nodes.filter((m) => all.has(m)).map((m) => all.get(m));
       if (!members.length) return true;
       const outline = frameOutline(members);
-      return [...all].every(([other, r]) => frame.nodes.includes(other) || notes.has(other) || !overlaps(outline, r, 16));
+      return [...all].every(
+        ([other, r]) =>
+          frame.nodes.includes(other) || notes.has(other) || !overlaps(outline, r, 16),
+      );
     });
   };
-  const neighbours = (id) => {
-    const linked = [...level.edges, ...(level.noteLinks ?? [])].flatMap((e) => (e.from === id ? [e.to] : e.to === id ? [e.from] : []));
+  const neighbors = (id) => {
+    const linked = [...level.edges, ...(level.noteLinks ?? [])].flatMap((e) =>
+      e.from === id ? [e.to] : e.to === id ? [e.from] : [],
+    );
     const mates = frameDefs.filter((f) => f.nodes.includes(id)).flatMap((f) => f.nodes);
     return [...linked, ...mates].filter((other) => positions.has(other));
   };
@@ -331,8 +354,9 @@ function withAuthored(auto, level, authored) {
     const { width: w, height: h } = sizes.get(node.id);
     const wanted = auto.positions.get(node.id);
     let spot = valid(node.id, { ...wanted, w, h }) ? wanted : null;
-    const anchors = neighbours(node.id).map((other) => rectOf(other, positions.get(other)));
-    if (!anchors.length && positions.size) anchors.push(...[...positions].map(([other, p]) => rectOf(other, p)));
+    const anchors = neighbors(node.id).map((other) => rectOf(other, positions.get(other)));
+    if (!anchors.length && positions.size)
+      anchors.push(...[...positions].map(([other, p]) => rectOf(other, p)));
     for (const anchor of anchors) {
       if (spot) break;
       const cx = anchor.x + anchor.w / 2 - w / 2;
@@ -341,12 +365,20 @@ function withAuthored(auto, level, authored) {
         const ring = [];
         for (let i = -k; i <= k; i++)
           for (let j = -k; j <= k; j++)
-            if (Math.max(Math.abs(i), Math.abs(j)) === k) ring.push({ x: cx + i * SEARCH_STEP, y: cy + j * SEARCH_STEP });
+            if (Math.max(Math.abs(i), Math.abs(j)) === k)
+              ring.push({ x: cx + i * SEARCH_STEP, y: cy + j * SEARCH_STEP });
         ring.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
         spot = ring.find((c) => valid(node.id, { ...c, w, h })) ?? null;
       }
     }
-    spot ??= { x: 0, y: Math.max(0, ...[...positions].map(([other, p]) => rectOf(other, p).y + rectOf(other, p).h)) + ROW_GAP };
+    spot ??= {
+      x: 0,
+      y:
+        Math.max(
+          0,
+          ...[...positions].map(([other, p]) => rectOf(other, p).y + rectOf(other, p).h),
+        ) + ROW_GAP,
+    };
     positions.set(node.id, { x: Math.round(spot.x), y: Math.round(spot.y) });
   }
   return positions;
@@ -368,14 +400,24 @@ export function layoutLevel(level, area) {
   const blocks = new Map();
   for (const frame of frameDefs) {
     const block = blockFor(frame, sizes, level.edges, level.labelSize);
-    if (block) blocks.set(frame.id, { id: frame.id, frame: true, nodes: frame.nodes, block, width: block.width, height: block.height });
+    if (block)
+      blocks.set(frame.id, {
+        id: frame.id,
+        frame: true,
+        nodes: frame.nodes,
+        block,
+        width: block.width,
+        height: block.height,
+      });
   }
   const notes = level.nodes
     .filter((node) => node.kind === "note")
     .map((node) => ({
       id: node.id,
       size: sizes.get(node.id) ?? { width: 180, height: 64 },
-      anchors: (level.noteLinks ?? []).flatMap((link) => (link.from === node.id ? [link.to] : link.to === node.id ? [link.from] : [])),
+      anchors: (level.noteLinks ?? []).flatMap((link) =>
+        link.from === node.id ? [link.to] : link.to === node.id ? [link.from] : [],
+      ),
     }));
   for (const node of level.nodes.filter((node) => node.kind !== "note")) {
     if (frameByNode.has(node.id)) continue;
@@ -395,11 +437,17 @@ export function layoutLevel(level, area) {
   }
   if (!mainUnits.length) {
     const first = blocks.values().next().value;
-    if (first) mainUnits.push(first), seen.add(first.id);
+    if (first) {
+      mainUnits.push(first);
+      seen.add(first.id);
+    }
   }
   const edgeRank = (unit) => {
     const step = level.edges
-      .filter((edge) => edge.step !== null && (unit.nodes.includes(edge.from) || unit.nodes.includes(edge.to)))
+      .filter(
+        (edge) =>
+          edge.step !== null && (unit.nodes.includes(edge.from) || unit.nodes.includes(edge.to)),
+      )
       .map((edge) => edge.step);
     return step.length ? Math.min(...step) : Number.POSITIVE_INFINITY;
   };

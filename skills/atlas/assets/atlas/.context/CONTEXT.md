@@ -13,7 +13,7 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 
 ## The viewer
 
-- [`index.html`](../index.html) is the only page. It holds no content and no colours: the server ([`server.mjs`](../server.mjs))
+- [`index.html`](../index.html) is the only page. It holds no content and no colors: the server ([`server.mjs`](../server.mjs))
   hands it the project's config at `/atlas/atlas.config.mjs` and every repo file at `/atlas/repo/<path>`. A path
   that reaches the viewer from the address bar goes through `fetchRepoEntry`, which checks the URL
   the browser will request, not the path string; the server then serves only what git tracks.
@@ -35,7 +35,7 @@ How the viewer and server work, for changing them. The rules an edit must keep a
   `history.state.docs` counts the docs opened since; Escape and × close them all.
 - **Read | Map** is a per-reader choice kept in `localStorage`. Read is the page as Markdown; a click
   on a diagram box scrolls to its `##` section. Map is [`map.js`](../js/map.js): it draws the parsed nodes, arrows,
-  notes and labelled structural frames with React Flow, boxes sized by their text. The page title and
+  notes and labeled structural frames with React Flow, boxes sized by their text. The page title and
   description live in the details panel; the reading hint and stacked-box page-opening marker are
   named in the legend. The breadcrumb takes no row: on the map it floats over the top-left corner, in Read it is the
   first line of the article. Expandable content overlays what is already there. [`layout.js`](../js/layout.js) uses a deterministic numbered path: frames are ordered
@@ -51,9 +51,9 @@ How the viewer and server work, for changing them. The rules an edit must keep a
 - The nav is the README's `## The pages` list plus the entries the config's `nav` names. When `documents` is configured, Docs is an overlay menu beside that nav. Every other
   level page is reached by a box's `Opens`; `loadLevelPages` in [`pages.js`](../js/pages.js) builds the set and each page's
   breadcrumb trail, and the viewer and [`check.mjs`](../check.mjs) both call it.
-- [`styles/page.css`](../styles/page.css) holds no colour: it paints with `--map-*` roles. The config's `tokens.roles` maps each
+- [`styles/page.css`](../styles/page.css) holds no color: it paints with `--map-*` roles. The config's `tokens.roles` maps each
   role to a token of the project; [`tokens.mjs`](../tokens.mjs) serves them at `/atlas/tokens.css` as `--map-<role>: var(<token>)`,
-  after the token files' blocks. [`check.mjs`](../check.mjs) fails a raw colour here, a role the page or the scripts use that
+  after the token files' blocks. [`check.mjs`](../check.mjs) fails a raw color here, a role the page or the scripts use that
   the config doesn't map, and a mapping to a token the files don't define. `--map-muted`, `--map-ink-subtle`
   and `--map-warning-tint` are mixed from roles in [`page.css`](../styles/page.css).
 - **Screens** ([`screens.js`](../js/screens.js)): the config's `screens` manifest is fetched once at start (`loadScreens`; none if
@@ -70,9 +70,9 @@ How the viewer and server work, for changing them. The rules an edit must keep a
   the names imported, so an import reaches the file that defines a name, not every file a barrel lists (`export *` passes a name on only from a module that has it, and a cycle of them ends);
   `reached` on each import is that list. A code box with no source under its Paths (none at all, or
   only a reference box's `Opens`) fails its solid arrows: it needs Paths, or the arrow is dotted. There is no inheritance
-  from an opened page, since a page also holds boxes for its neighbours.
+  from an opened page, since a page also holds boxes for its neighbors.
 - The theme toggle sets the config's `tokens.dark` attribute on `<html>`; with no choice pinned it
-  follows the system. Read colours from `<html>` ([`markdown.js`](../js/markdown.js) does, for Mermaid), not from an element
+  follows the system. Read colors from `<html>` ([`markdown.js`](../js/markdown.js) does, for Mermaid), not from an element
   lower down, so the `--map-*` roles have resolved in the current theme.
 - React, ReactDOM, `@xyflow/react` and `marked` load from [`vendor/`](../vendor), the same files the
   explainer starters copy, so the viewer and an explainer opened from disk run identical code. Mermaid
@@ -96,7 +96,7 @@ router, a grid A*, has the same search but no separation, which is why it overla
   (the stub): the way out and in is perpendicular, ports are the lanes of that strip, clear of the
   corners.
 - A* over (node, direction): cost is length, 40 per bend, a surcharge for crossing an arrow (more for
-  a numbered one) or a frame border, nearness to boxes (so lanes centre in a gap) and an adjacent
+  a numbered one) or a frame border, nearness to boxes (so lanes center in a gap) and an adjacent
   occupied lane. A route can only step on free nodes, so it keeps the clearances with no repair pass.
 - Arrows go one at a time, the numbered path first, then shortest first. A routed arrow holds its
   nodes: a later arrow may cross it but never shares a lane or bends on it, so parallel arrows are at

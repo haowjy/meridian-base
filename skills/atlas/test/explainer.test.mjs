@@ -31,7 +31,13 @@ test("each starter copies its author files and offline runtime", (t) => {
   assert.deepEqual(Object.keys(TEMPLATES), names);
   const listed = spawnSync(process.execPath, [script, "--list"], { encoding: "utf8" });
   assert.equal(listed.status, 0, listed.stderr);
-  assert.deepEqual(listed.stdout.trim().split("\n").map((line) => line.split(/\s+/)[0]), names);
+  assert.deepEqual(
+    listed.stdout
+      .trim()
+      .split("\n")
+      .map((line) => line.split(/\s+/)[0]),
+    names,
+  );
 
   for (const template of names) {
     const dir = join(root, template);
@@ -58,9 +64,13 @@ test("each starter copies its author files and offline runtime", (t) => {
 
 test("scaffolding defaults to editorial and preserves existing edits unless forced", (t) => {
   const dir = temporaryDirectory(t);
-  const run = (...args) => spawnSync(process.execPath, [script, ...args, dir], { encoding: "utf8" });
+  const run = (...args) =>
+    spawnSync(process.execPath, [script, ...args, dir], { encoding: "utf8" });
   const index = join(dir, "index.html");
-  const starter = readFileSync(new URL("../assets/templates/editorial/index.html", import.meta.url), "utf8");
+  const starter = readFileSync(
+    new URL("../assets/templates/editorial/index.html", import.meta.url),
+    "utf8",
+  );
 
   const unknown = run("--template", "../editorial");
   assert.notEqual(unknown.status, 0);

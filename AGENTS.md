@@ -7,6 +7,14 @@ creative-writing-skills depend on it and bundle it into their plugins. Codex and
 OpenCode plugin users get its skills but no agents, so an agent a skill names
 doesn't resolve for them (meridian-dev-workflow's `AGENTS.md`).
 
+## Atlas code
+
+`skills/atlas` is code as well as prose: lint and format it with
+`bunx @biomejs/biome@2.6.9 check --write skills/atlas` (`biome.json`; `vendor/` is generated or
+third-party and excluded) and test it with `bun test skills/atlas`. After changing the engine's
+`js/`, rebuild `vendor/atlas-map.js` with
+`node skills/atlas/scripts/bundle-map.mjs skills/atlas/assets/atlas/vendor/atlas-map.js`.
+
 ## Model Aliases
 
 Define an alias with the bare canonical model ID and no `provider`, and let Mars

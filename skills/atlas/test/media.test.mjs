@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
-import { parseImageSize, renderAnnotatedSvg, validateManifest } from "../scripts/annotate-image.mjs";
-import { mergeManifest, parseRegionFlag, scaleRegionsToImage } from "../scripts/capture-regions.mjs";
+import {
+  parseImageSize,
+  renderAnnotatedSvg,
+  validateManifest,
+} from "../scripts/annotate-image.mjs";
+import {
+  mergeManifest,
+  parseRegionFlag,
+  scaleRegionsToImage,
+} from "../scripts/capture-regions.mjs";
 import { buildFfmpegArgs } from "../scripts/prep-video.mjs";
 
-const png = Buffer.from("89504e470d0a1a0a0000000d4948445200000140000000c8080200000000000000", "hex");
+const png = Buffer.from(
+  "89504e470d0a1a0a0000000d4948445200000140000000c8080200000000000000",
+  "hex",
+);
 const jpeg = Buffer.from("ffd8ffe000064a464946ffc2000b0800c8014001011100ffd9", "hex");
 const region = { id: "save", label: "Save", x: 30, y: 28, w: 60, h: 24 };
 const shot = { image: "screen.png", width: 320, height: 200, title: "A screen", regions: [region] };
@@ -23,16 +29,22 @@ test("PNG IHDR and progressive JPEG frame headers report natural dimensions", ()
 });
 
 test("manifest validation accepts a valid shot and reports image and region errors by shot", () => {
-  assert.deepEqual(validateManifest({ overview: { ...shot, regions: [{ ...region, map: "ov/entry" }] } }, images), []);
-  const errors = validateManifest({
-    absent: { ...shot, image: "absent.png" },
-    mismatch: { ...shot, width: 640 },
-    empty: { ...shot, regions: [] },
-    outside: { ...shot, regions: [{ ...region, x: 290 }] },
-    duplicate: { ...shot, regions: [region, { ...region, x: 120 }] },
-    badSlug: { ...shot, regions: [{ ...region, id: "Bad ID", map: { view: "ov" } }] },
-    malformed: { ...shot, regions: [{ ...region, label: " ", w: 1.5, arrow: [0] }] },
-  }, images);
+  assert.deepEqual(
+    validateManifest({ overview: { ...shot, regions: [{ ...region, map: "ov/entry" }] } }, images),
+    [],
+  );
+  const errors = validateManifest(
+    {
+      absent: { ...shot, image: "absent.png" },
+      mismatch: { ...shot, width: 640 },
+      empty: { ...shot, regions: [] },
+      outside: { ...shot, regions: [{ ...region, x: 290 }] },
+      duplicate: { ...shot, regions: [region, { ...region, x: 120 }] },
+      badSlug: { ...shot, regions: [{ ...region, id: "Bad ID", map: { view: "ov" } }] },
+      malformed: { ...shot, regions: [{ ...region, label: " ", w: 1.5, arrow: [0] }] },
+    },
+    images,
+  );
   assert.deepEqual(errors, [
     'shot "absent": image not found: absent.png',
     'shot "mismatch": image is 320x200, not 640x200',
@@ -49,7 +61,11 @@ test("manifest validation accepts a valid shot and reports image and region erro
 
 test("SVG escapes text and hrefs, points to the nearest box edge, and adds a legend on request", () => {
   const label = '<Save> & "close"';
-  const annotated = { ...shot, title: label, regions: [{ ...region, label, arrow: [0, 40], color: "#144454" }] };
+  const annotated = {
+    ...shot,
+    title: label,
+    regions: [{ ...region, label, arrow: [0, 40], color: "#144454" }],
+  };
   const svg = renderAnnotatedSvg(annotated, '../shots/<A&B>".png', { legend: true });
   assert.match(svg, /viewBox="0 0 320 234"/);
   assert.match(svg, /href="\.\.\/shots\/&lt;A&amp;B&gt;&quot;\.png"/);
@@ -68,7 +84,9 @@ test("SVG escapes text and hrefs, points to the nearest box edge, and adds a leg
 
 test("region flags preserve CSS colons and attribute equals signs", () => {
   assert.deepEqual(parseRegionFlag(' save = button[data-action="save"]:first-child : Save '), {
-    id: "save", selector: 'button[data-action="save"]:first-child', label: "Save",
+    id: "save",
+    selector: 'button[data-action="save"]:first-child',
+    label: "Save",
   });
   assert.throws(() => parseRegionFlag("save=.button"), /expected id=css-selector:Label/);
   assert.throws(() => parseRegionFlag("save=:Label"), /expected id=css-selector:Label/);
@@ -76,9 +94,20 @@ test("region flags preserve CSS colons and attribute equals signs", () => {
 
 test("capture rounds scaled endpoints, clips to the image and names skipped selectors", () => {
   const measured = [
-    { id: "save", label: "Save", selector: "#save", note: "Keep", rect: { x: 4.75, y: -2, width: 15, height: 5 } },
+    {
+      id: "save",
+      label: "Save",
+      selector: "#save",
+      note: "Keep",
+      rect: { x: 4.75, y: -2, width: 15, height: 5 },
+    },
     { id: "missing", label: "Missing", selector: ".missing", rect: null },
-    { id: "hidden", label: "Hidden", selector: "[hidden]", rect: { x: 0, y: 0, width: 0, height: 0 } },
+    {
+      id: "hidden",
+      label: "Hidden",
+      selector: "[hidden]",
+      rect: { x: 0, y: 0, width: 0, height: 0 },
+    },
     { id: "below", label: "Below", selector: "#below", rect: { x: 0, y: 60, width: 5, height: 5 } },
   ];
   const viewport = { width: 100, height: 60, dpr: 2 };
@@ -90,9 +119,10 @@ test("capture rounds scaled endpoints, clips to the image and names skipped sele
       'region "below" (#below): element covers no screenshot pixels',
     ],
   });
-  assert.deepEqual(scaleRegionsToImage(measured.slice(0, 1), viewport, { width: 100, height: 60 }).regions, [
-    { id: "save", label: "Save", note: "Keep", x: 5, y: 0, w: 15, h: 3 },
-  ]);
+  assert.deepEqual(
+    scaleRegionsToImage(measured.slice(0, 1), viewport, { width: 100, height: 60 }).regions,
+    [{ id: "save", label: "Save", note: "Keep", x: 5, y: 0, w: 15, h: 3 }],
+  );
 });
 
 test("manifest merge replaces only the named shot and does not mutate the original", () => {
@@ -117,8 +147,14 @@ test("ffmpeg args trim to the end time and encode a browser-ready clip", () => {
   assert.ok(!defaults.includes("-ss") && !defaults.includes("-t"));
 
   const trimmed = buildFfmpegArgs({
-    input: "raw.webm", output: "clip.mp4", start: 2, end: 3.5,
-    maxWidth: 801, crf: 20, fps: 30, keepAudio: true,
+    input: "raw.webm",
+    output: "clip.mp4",
+    start: 2,
+    end: 3.5,
+    maxWidth: 801,
+    crf: 20,
+    fps: 30,
+    keepAudio: true,
   });
   assert.equal(value(trimmed, "-ss"), "2");
   assert.equal(value(trimmed, "-t"), "1.5");

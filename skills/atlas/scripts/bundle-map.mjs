@@ -28,10 +28,13 @@ function transformModule(source) {
       return `const { ${bindings} } = __require(${JSON.stringify(spec)});`;
     },
   );
-  out = out.replace(/^export\s+(async\s+function|function|const)\s+([A-Za-z_$][\w$]*)/gm, (_, kw, name) => {
-    exported.push(name);
-    return `${kw} ${name}`;
-  });
+  out = out.replace(
+    /^export\s+(async\s+function|function|const)\s+([A-Za-z_$][\w$]*)/gm,
+    (_, kw, name) => {
+      exported.push(name);
+      return `${kw} ${name}`;
+    },
+  );
   out = out.replace(/^export\s+\{([^}]+)\};\s*$/gm, (_, names) => {
     for (const part of names.split(",")) {
       const name = part.trim();

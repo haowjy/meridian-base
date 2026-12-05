@@ -77,7 +77,6 @@
 
   // ---- Stage state ----
   let activeIndex = -1;
-  let activeKind = null; // "map" | "shot"
 
   // Shot state
   let currentShotId = null;
@@ -119,7 +118,6 @@
     const entry = mapPages.get(layerId);
     if (!entry || !mapController) return;
 
-    activeKind = "map";
     stageKindIcon.innerHTML = ICONS.map;
     stageTitle.textContent = entry.title;
     stageFocusPill.textContent = focusLabel || "";
@@ -281,7 +279,6 @@
     const shot = globalThis.EXPLAINER_SCREENS?.[shotId];
     if (!shot) return;
 
-    activeKind = "shot";
     stageKindIcon.innerHTML = ICONS.shot;
     stageTitle.textContent = shot.title;
     stageFocusPill.textContent = focusLabel || "";
@@ -307,7 +304,8 @@
   function scrollToStep(card) {
     scrollLockUntil = performance.now() + 750;
     const topbarH = 48;
-    const mobileStageH = mobileQuery.matches && stageColumn ? stageColumn.getBoundingClientRect().height : 0;
+    const mobileStageH =
+      mobileQuery.matches && stageColumn ? stageColumn.getBoundingClientRect().height : 0;
     const offset = topbarH + mobileStageH + 16;
     const y = card.getBoundingClientRect().top + window.scrollY - offset;
     window.scrollTo({
@@ -400,7 +398,9 @@
       },
     );
 
-    steps.forEach((card) => observer.observe(card));
+    steps.forEach((card) => {
+      observer.observe(card);
+    });
   }
 
   setupObserver();

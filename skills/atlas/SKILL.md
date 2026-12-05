@@ -16,7 +16,7 @@ Build visual, browsable guides for a human reader across three jobs:
 - **Explanations** — start from what the reader already knows, show the real
   thing, then explain why it works that way.
 - **Relationship maps** — who or what connects to what and how: a system's
-  parts, a story's characters, an organisation, a family, or ideas.
+  parts, a story's characters, an organization, a family, or ideas.
 
 Show the thing before explaining it (annotated pictures, short clips, or
 diagrams with minimal words beside them), and stamp point-in-time guides with

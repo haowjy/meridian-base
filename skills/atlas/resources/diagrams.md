@@ -5,7 +5,7 @@ text. Label connections whose meanings differ, and show direction only when
 the relationship has one.
 
 Keep a connection's label to a few words. A label that needs a sentence collides with its
-neighbours: put a short name on the connection and the sentence in a table under the diagram
+neighbors: put a short name on the connection and the sentence in a table under the diagram
 (connection, when it happens). This matters most in state diagrams, where labels crowd around
 each state.
 

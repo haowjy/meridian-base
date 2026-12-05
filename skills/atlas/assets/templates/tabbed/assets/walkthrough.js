@@ -69,7 +69,9 @@
 
   function pauseVideos(root) {
     if (!root) return;
-    root.querySelectorAll("video").forEach((v) => v.pause());
+    root.querySelectorAll("video").forEach((v) => {
+      v.pause();
+    });
   }
 
   // ---- React Flow map registry & hosts ----
@@ -91,7 +93,10 @@
   // ---- View Tabs ----
   const tabBtns = [...document.querySelectorAll(".view-tab")];
   const tabPanels = new Map(
-    tabBtns.map((btn) => [btn.dataset.view, document.getElementById(btn.getAttribute("aria-controls"))]),
+    tabBtns.map((btn) => [
+      btn.dataset.view,
+      document.getElementById(btn.getAttribute("aria-controls")),
+    ]),
   );
   let activeView = "overview";
 
@@ -111,7 +116,9 @@
     });
 
     if (view === "overview") {
-      mapHosts.forEach(({ ctrl }) => ctrl.ensureMounted());
+      mapHosts.forEach(({ ctrl }) => {
+        ctrl.ensureMounted();
+      });
     }
     if (!opts.skipHash && location.hash !== `#${view}`) {
       history.replaceState(null, "", `#${view}`);
@@ -144,7 +151,8 @@
         const parsed = parseMapRef(ref.target);
         return parsed ? { ...parsed, label: ref.label || "" } : null;
       }
-      if (ref.group && ref.node) return { group: ref.group, node: ref.node, label: ref.label || "" };
+      if (ref.group && ref.node)
+        return { group: ref.group, node: ref.node, label: ref.label || "" };
     }
     return null;
   }
@@ -157,7 +165,10 @@
       if (ctrl.owns(link.group)) {
         ctrl.open(link.group, { selectBoxId: link.node });
         requestAnimationFrame(() => {
-          frame.scrollIntoView({ behavior: reduceMotion.matches ? "instant" : "smooth", block: "center" });
+          frame.scrollIntoView({
+            behavior: reduceMotion.matches ? "instant" : "smooth",
+            block: "center",
+          });
         });
         return;
       }
@@ -172,7 +183,9 @@
     btn.className = "jump-btn";
     const entry = mapPages.get(link.group)?.page;
     const node = entry?.mermaid?.nodes.find((n) => n.id === link.node);
-    const fallbackLabel = node ? node.label.split(/<br\s*\/?>/)[0].replace(/<[^>]+>/g, "") : link.node;
+    const fallbackLabel = node
+      ? node.label.split(/<br\s*\/?>/)[0].replace(/<[^>]+>/g, "")
+      : link.node;
     btn.innerHTML = `${ICON.mapPin}<span>${esc(link.label || fallbackLabel)}</span>${ICON.arrowUpRight}`;
     btn.title = `Open "${link.label || fallbackLabel}" in Overview map`;
     btn.addEventListener("click", (e) => {
@@ -279,10 +292,12 @@
       const lit = hovered || focused || chosen;
       fig.classList.toggle("has-lit", Boolean(lit));
       if (lit) mask.setAttribute("d", maskPath(byId[lit]));
-      fig.querySelectorAll("[data-co]").forEach((el) => el.classList.toggle("is-lit", el.dataset.co === lit));
-      fig
-        .querySelectorAll(".co-badge, .co-item")
-        .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.co === chosen)));
+      fig.querySelectorAll("[data-co]").forEach((el) => {
+        el.classList.toggle("is-lit", el.dataset.co === lit);
+      });
+      fig.querySelectorAll(".co-badge, .co-item").forEach((el) => {
+        el.setAttribute("aria-pressed", String(el.dataset.co === chosen));
+      });
 
       const z = chosen ? zoomFor(byId[chosen]) : null;
       const canZoom = Boolean(z && z.s > 1.05);
@@ -377,10 +392,12 @@
     const segs = [...fig.querySelectorAll(".vid-seg")];
     const fills = segs.map((s) => s.firstElementChild);
     const chapterBtns = [...fig.querySelectorAll(".chapter")];
-    const segEnd = (i) => (i + 1 < segs.length ? Number(segs[i + 1].dataset.start) : video.duration);
+    const segEnd = (i) =>
+      i + 1 < segs.length ? Number(segs[i + 1].dataset.start) : video.duration;
 
     const layout = () => {
-      if (video.videoWidth && video.videoHeight) fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
+      if (video.videoWidth && video.videoHeight)
+        fig.style.setProperty("--vid-ar", video.videoWidth / video.videoHeight);
       if (!Number.isFinite(video.duration)) return;
       segs.forEach((s, i) => {
         s.style.flexGrow = Math.max(0.001, segEnd(i) - Number(s.dataset.start));
@@ -398,13 +415,16 @@
           const start = Number(s.dataset.start);
           fills[i].style.width = `${clamp((t - start) / (segEnd(i) - start), 0, 1) * 100}%`;
         });
-        if (track) track.setAttribute("aria-valuenow", String(Math.round((t / video.duration) * 100)));
+        if (track)
+          track.setAttribute("aria-valuenow", String(Math.round((t / video.duration) * 100)));
       }
       let current = -1;
       chapterBtns.forEach((b, i) => {
         if (t >= Number(b.dataset.time)) current = i;
       });
-      chapterBtns.forEach((b, i) => b.setAttribute("aria-current", String(i === current)));
+      chapterBtns.forEach((b, i) => {
+        b.setAttribute("aria-current", String(i === current));
+      });
     };
 
     video.addEventListener("loadedmetadata", () => {
@@ -414,13 +434,13 @@
     video.addEventListener("timeupdate", sync);
     video.addEventListener("seeked", sync);
 
-    chapterBtns.forEach((b) =>
+    chapterBtns.forEach((b) => {
       b.addEventListener("click", () => {
         video.currentTime = Number(b.dataset.time);
         sync();
         video.play().catch(() => {});
-      }),
-    );
+      });
+    });
 
     if (track) {
       const seekTo = (x) => {
@@ -609,7 +629,9 @@
     function setStepMode(mode) {
       stepMode = mode;
       stepper.dataset.mode = mode;
-      modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      modeBtns.forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+      });
       if (mode === "all") renderAllSteps();
       else renderStep(stepIndex);
     }
@@ -620,7 +642,9 @@
     });
     stepPrev.addEventListener("click", () => renderStep(stepIndex - 1));
     stepNext.addEventListener("click", () => renderStep(stepIndex + 1));
-    modeBtns.forEach((b) => b.addEventListener("click", () => setStepMode(b.dataset.mode)));
+    modeBtns.forEach((b) => {
+      b.addEventListener("click", () => setStepMode(b.dataset.mode));
+    });
 
     renderStep(0);
   }
@@ -709,7 +733,8 @@
 
   function renderEvidence() {
     if (!gridHost) return;
-    filteredEvidence = activeFilter === "all" ? EVIDENCE : EVIDENCE.filter((it) => it.cat === activeFilter);
+    filteredEvidence =
+      activeFilter === "all" ? EVIDENCE : EVIDENCE.filter((it) => it.cat === activeFilter);
     if (emptyHost) emptyHost.hidden = filteredEvidence.length > 0;
     gridHost.hidden = filteredEvidence.length === 0;
 
@@ -743,7 +768,11 @@
     for (const it of EVIDENCE) {
       if (!seen.has(it.cat)) {
         seen.add(it.cat);
-        categories.push({ id: it.cat, label: it.tag, count: EVIDENCE.filter((e) => e.cat === it.cat).length });
+        categories.push({
+          id: it.cat,
+          label: it.tag,
+          count: EVIDENCE.filter((e) => e.cat === it.cat).length,
+        });
       }
     }
     const pills = [{ id: "all", label: "All", count: EVIDENCE.length }, ...categories];
@@ -810,5 +839,8 @@
 
   // ---- Initial view from hash ----
   const initialHash = location.hash.replace(/^#/, "");
-  setView(tabPanels.has(initialHash) ? initialHash : "overview", { skipHash: true, skipScroll: true });
+  setView(tabPanels.has(initialHash) ? initialHash : "overview", {
+    skipHash: true,
+    skipScroll: true,
+  });
 })();

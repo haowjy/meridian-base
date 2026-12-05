@@ -180,7 +180,9 @@ function positionLines(positions) {
   const at = [...positions];
   const x0 = Math.min(...at.map(([, p]) => p.x));
   const y0 = Math.min(...at.map(([, p]) => p.y));
-  return at.map(([id, p]) => `%% at ${id} ${Math.round(p.x - x0)} ${Math.round(p.y - y0)}`).join("\n");
+  return at
+    .map(([id, p]) => `%% at ${id} ${Math.round(p.x - x0)} ${Math.round(p.y - y0)}`)
+    .join("\n");
 }
 
 function parseMermaidLine(mermaid, line, n, fail) {
@@ -189,7 +191,8 @@ function parseMermaidLine(mermaid, line, n, fail) {
     if (mermaid.type === "flowchart" && /^%% at(\s|$)/.test(line)) {
       const m = new RegExp(`^%% at (${ID}) (-?\\d+) (-?\\d+)$`).exec(line);
       if (!m) fail(n, "A position line is `%% at <box id> <x> <y>` with whole numbers.");
-      else if (mermaid.positions.some((p) => p.id === m[1])) fail(n, `Box ${m[1]} has two positions.`);
+      else if (mermaid.positions.some((p) => p.id === m[1]))
+        fail(n, `Box ${m[1]} has two positions.`);
       else mermaid.positions.push({ id: m[1], x: Number(m[2]), y: Number(m[3]), line: n });
     }
     return;
@@ -207,7 +210,10 @@ function parseMermaidLine(mermaid, line, n, fail) {
   if (mermaid.type === "sequence") return parseSequenceLine(mermaid, line, n, fail);
   const frame = LINE.subgraph.exec(line);
   if (frame) {
-    if (mermaid.frames.some((candidate) => candidate.id === frame[1]) || mermaid.nodes.some((node) => node.id === frame[1])) {
+    if (
+      mermaid.frames.some((candidate) => candidate.id === frame[1]) ||
+      mermaid.nodes.some((node) => node.id === frame[1])
+    ) {
       fail(n, `frame ${frame[1]} is declared more than once or conflicts with a box.`);
       return;
     }
@@ -271,7 +277,8 @@ function parseMermaidLine(mermaid, line, n, fail) {
     return;
   }
   const tailOpen = mermaid.frames.find((candidate) => candidate.open);
-  if (tailOpen) fail(n, `A mermaid line the format doesn't allow inside frame ${tailOpen.id}: ${line}`);
+  if (tailOpen)
+    fail(n, `A mermaid line the format doesn't allow inside frame ${tailOpen.id}: ${line}`);
   else fail(n, `A mermaid line the format doesn't allow: ${line}`);
 }
 
@@ -488,7 +495,7 @@ const DEFAULT_DARK = { attribute: "data-theme", value: "dark" };
   },
   "./frames.js"(__exports, __require) {
 /*
- * The geometry of frames (labelled outlines around boxes): how far a frame stands off its members,
+ * The geometry of frames (labeled outlines around boxes): how far a frame stands off its members,
  * where its label sits, and the shape a frame has for the boxes where they are now. A frame is derived
  * from its members whenever the map is drawn, never saved. No DOM.
  */
@@ -516,7 +523,12 @@ const TITLE_CLEAR = 4;
 
 /** Where an unbroken frame's label sits (page.css: `.group-frame-label`), given its text's measured width. */
 function insideTitle(outline, textWidth) {
-  return { x: outline.x + 14, y: outline.y + 10, w: Math.min(textWidth + 10, outline.w - 28), h: TITLE_HEIGHT };
+  return {
+    x: outline.x + 14,
+    y: outline.y + 10,
+    w: Math.min(textWidth + 10, outline.w - 28),
+    h: TITLE_HEIGHT,
+  };
 }
 
 /** The spots a broken frame's label may take: round each member's outline, above it first. */
@@ -537,7 +549,12 @@ function titleSpots(members, textWidth) {
 
 /** Whether a box lies on `spot`. */
 const coversTitle = (box, spot) =>
-  overlaps(box, { x: spot.x - TITLE_CLEAR, y: spot.y - TITLE_CLEAR, w: spot.w + 2 * TITLE_CLEAR, h: spot.h + 2 * TITLE_CLEAR });
+  overlaps(box, {
+    x: spot.x - TITLE_CLEAR,
+    y: spot.y - TITLE_CLEAR,
+    w: spot.w + 2 * TITLE_CLEAR,
+    h: spot.h + 2 * TITLE_CLEAR,
+  });
 
 /**
  * Where a broken frame's label sits: the first of its spots no box covers, so a box dragged over
@@ -566,11 +583,23 @@ function frameShapes(frames, rects, titleWidth, noteIds = new Set()) {
     const textWidth = titleWidth(frame.label);
     shapes.set(frame.id, {
       ...outline,
-      title: fractured ? memberTitle(members.map((m) => m.rect), rects, textWidth) : insideTitle(outline, textWidth),
+      title: fractured
+        ? memberTitle(
+            members.map((m) => m.rect),
+            rects,
+            textWidth,
+          )
+        : insideTitle(outline, textWidth),
       label: frame.label,
       nodes: frame.nodes,
       fractured,
-      members: members.map(({ id, rect }) => ({ id, x: rect.x - outline.x, y: rect.y - outline.y, w: rect.w, h: rect.h })),
+      members: members.map(({ id, rect }) => ({
+        id,
+        x: rect.x - outline.x,
+        y: rect.y - outline.y,
+        w: rect.w,
+        h: rect.h,
+      })),
     });
   }
   return shapes;
@@ -711,8 +740,15 @@ function blockFor(frame, sizes, edges, labelSize) {
   }
   return {
     offsets,
-    width: GROUP_SIDE * 2 + widths.reduce((sum, width) => sum + width, 0) + horizontal.reduce((sum, gap) => sum + gap, 0),
-    height: GROUP_TOP + GROUP_BOTTOM + heights.reduce((sum, height) => sum + height, 0) + vertical.reduce((sum, gap) => sum + gap, 0),
+    width:
+      GROUP_SIDE * 2 +
+      widths.reduce((sum, width) => sum + width, 0) +
+      horizontal.reduce((sum, gap) => sum + gap, 0),
+    height:
+      GROUP_TOP +
+      GROUP_BOTTOM +
+      heights.reduce((sum, height) => sum + height, 0) +
+      vertical.reduce((sum, gap) => sum + gap, 0),
   };
 }
 
@@ -738,7 +774,8 @@ function arrange(perRow, units, { sizes, frames, area, labelSize }) {
         for (const [id, offset] of unit.block.offsets)
           positions.set(id, { x: x + offset.x, y: y + offset.y + (height - unit.height) / 2 });
       } else positions.set(unit.id, { x, y: y + (height - unit.height) / 2 });
-      if (index < row.length - 1) x += unit.width + unitGap(unit, row[index + 1], units.edges, labelSize);
+      if (index < row.length - 1)
+        x += unit.width + unitGap(unit, row[index + 1], units.edges, labelSize);
     }
     y += height + ROW_GAP;
   }
@@ -746,7 +783,8 @@ function arrange(perRow, units, { sizes, frames, area, labelSize }) {
   const placedUnits = [...units];
   const sideUnits = units.allSide ?? [];
   const maxWidth = Math.max(area.width / READABLE_ZOOM, area.width);
-  const unitBounds = () => placedUnits.map((unit) => rectForUnit(unit, positions, sizes, frames)).filter(Boolean);
+  const unitBounds = () =>
+    placedUnits.map((unit) => rectForUnit(unit, positions, sizes, frames)).filter(Boolean);
   // Frames that are not on the spine form the next row. This keeps a branch frame beside
   // the spine without stacking every branch underneath the previous one.
   const sideFrames = sideUnits.filter((unit) => unit.frame);
@@ -810,7 +848,9 @@ function arrange(perRow, units, { sizes, frames, area, labelSize }) {
           candidate.x >= 0 &&
           candidate.y >= 0 &&
           candidate.x + unit.width <= maxWidth &&
-          !occupied().some((other) => overlaps({ ...candidate, w: unit.width, h: unit.height }, other, 8)),
+          !occupied().some((other) =>
+            overlaps({ ...candidate, w: unit.width, h: unit.height }, other, 8),
+          ),
       );
     if (!chosen) {
       const rowY = Math.max(y, ...occupied().map((r) => r.y + r.h + ROW_GAP));
@@ -858,7 +898,12 @@ function boundsOf(positions, sizes, frames) {
   let bounds = null;
   const grow = (x, y, w, h) => {
     bounds = bounds
-      ? { x0: Math.min(bounds.x0, x), y0: Math.min(bounds.y0, y), x1: Math.max(bounds.x1, x + w), y1: Math.max(bounds.y1, y + h) }
+      ? {
+          x0: Math.min(bounds.x0, x),
+          y0: Math.min(bounds.y0, y),
+          x1: Math.max(bounds.x1, x + w),
+          y1: Math.max(bounds.y1, y + h),
+        }
       : { x0: x, y0: y, x1: x + w, y1: y + h };
   };
   for (const [id, position] of positions) {
@@ -899,18 +944,25 @@ function withAuthored(auto, level, authored) {
   }
   const rectOf = (id, p) => ({ x: p.x, y: p.y, w: sizes.get(id).width, h: sizes.get(id).height });
   const valid = (id, rect) => {
-    const others = [...positions].filter(([other]) => other !== id).map(([other, p]) => [other, rectOf(other, p)]);
+    const others = [...positions]
+      .filter(([other]) => other !== id)
+      .map(([other, p]) => [other, rectOf(other, p)]);
     if (others.some(([, r]) => overlaps(rect, r, AUTHORED_GAP))) return false;
     const all = new Map([...others, [id, rect]]);
     return frameDefs.every((frame) => {
       const members = frame.nodes.filter((m) => all.has(m)).map((m) => all.get(m));
       if (!members.length) return true;
       const outline = frameOutline(members);
-      return [...all].every(([other, r]) => frame.nodes.includes(other) || notes.has(other) || !overlaps(outline, r, 16));
+      return [...all].every(
+        ([other, r]) =>
+          frame.nodes.includes(other) || notes.has(other) || !overlaps(outline, r, 16),
+      );
     });
   };
-  const neighbours = (id) => {
-    const linked = [...level.edges, ...(level.noteLinks ?? [])].flatMap((e) => (e.from === id ? [e.to] : e.to === id ? [e.from] : []));
+  const neighbors = (id) => {
+    const linked = [...level.edges, ...(level.noteLinks ?? [])].flatMap((e) =>
+      e.from === id ? [e.to] : e.to === id ? [e.from] : [],
+    );
     const mates = frameDefs.filter((f) => f.nodes.includes(id)).flatMap((f) => f.nodes);
     return [...linked, ...mates].filter((other) => positions.has(other));
   };
@@ -919,8 +971,9 @@ function withAuthored(auto, level, authored) {
     const { width: w, height: h } = sizes.get(node.id);
     const wanted = auto.positions.get(node.id);
     let spot = valid(node.id, { ...wanted, w, h }) ? wanted : null;
-    const anchors = neighbours(node.id).map((other) => rectOf(other, positions.get(other)));
-    if (!anchors.length && positions.size) anchors.push(...[...positions].map(([other, p]) => rectOf(other, p)));
+    const anchors = neighbors(node.id).map((other) => rectOf(other, positions.get(other)));
+    if (!anchors.length && positions.size)
+      anchors.push(...[...positions].map(([other, p]) => rectOf(other, p)));
     for (const anchor of anchors) {
       if (spot) break;
       const cx = anchor.x + anchor.w / 2 - w / 2;
@@ -929,12 +982,20 @@ function withAuthored(auto, level, authored) {
         const ring = [];
         for (let i = -k; i <= k; i++)
           for (let j = -k; j <= k; j++)
-            if (Math.max(Math.abs(i), Math.abs(j)) === k) ring.push({ x: cx + i * SEARCH_STEP, y: cy + j * SEARCH_STEP });
+            if (Math.max(Math.abs(i), Math.abs(j)) === k)
+              ring.push({ x: cx + i * SEARCH_STEP, y: cy + j * SEARCH_STEP });
         ring.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
         spot = ring.find((c) => valid(node.id, { ...c, w, h })) ?? null;
       }
     }
-    spot ??= { x: 0, y: Math.max(0, ...[...positions].map(([other, p]) => rectOf(other, p).y + rectOf(other, p).h)) + ROW_GAP };
+    spot ??= {
+      x: 0,
+      y:
+        Math.max(
+          0,
+          ...[...positions].map(([other, p]) => rectOf(other, p).y + rectOf(other, p).h),
+        ) + ROW_GAP,
+    };
     positions.set(node.id, { x: Math.round(spot.x), y: Math.round(spot.y) });
   }
   return positions;
@@ -956,14 +1017,24 @@ function layoutLevel(level, area) {
   const blocks = new Map();
   for (const frame of frameDefs) {
     const block = blockFor(frame, sizes, level.edges, level.labelSize);
-    if (block) blocks.set(frame.id, { id: frame.id, frame: true, nodes: frame.nodes, block, width: block.width, height: block.height });
+    if (block)
+      blocks.set(frame.id, {
+        id: frame.id,
+        frame: true,
+        nodes: frame.nodes,
+        block,
+        width: block.width,
+        height: block.height,
+      });
   }
   const notes = level.nodes
     .filter((node) => node.kind === "note")
     .map((node) => ({
       id: node.id,
       size: sizes.get(node.id) ?? { width: 180, height: 64 },
-      anchors: (level.noteLinks ?? []).flatMap((link) => (link.from === node.id ? [link.to] : link.to === node.id ? [link.from] : [])),
+      anchors: (level.noteLinks ?? []).flatMap((link) =>
+        link.from === node.id ? [link.to] : link.to === node.id ? [link.from] : [],
+      ),
     }));
   for (const node of level.nodes.filter((node) => node.kind !== "note")) {
     if (frameByNode.has(node.id)) continue;
@@ -983,11 +1054,17 @@ function layoutLevel(level, area) {
   }
   if (!mainUnits.length) {
     const first = blocks.values().next().value;
-    if (first) mainUnits.push(first), seen.add(first.id);
+    if (first) {
+      mainUnits.push(first);
+      seen.add(first.id);
+    }
   }
   const edgeRank = (unit) => {
     const step = level.edges
-      .filter((edge) => edge.step !== null && (unit.nodes.includes(edge.from) || unit.nodes.includes(edge.to)))
+      .filter(
+        (edge) =>
+          edge.step !== null && (unit.nodes.includes(edge.from) || unit.nodes.includes(edge.to)),
+      )
       .map((edge) => edge.step);
     return step.length ? Math.min(...step) : Number.POSITIVE_INFINITY;
   };
@@ -1049,7 +1126,7 @@ const CROSS = 14;
 const CROSS_STEP = 34;
 const CROSS_FRAME = 40;
 const ADJACENT = 5;
-const OFF_CENTRE = 0.3;
+const OFF_CENTER = 0.3;
 const LANES_BEYOND = 14;
 const MAX_NODES = 150000;
 
@@ -1072,10 +1149,10 @@ const inflate = (r, c) => ({ x: r.x - c, y: r.y - c, w: r.w + 2 * c, h: r.h + 2 
  */
 function createGrid({ boxes, titles, outlines, frames }) {
   const rects = [...boxes, ...titles, ...outlines];
-  let x0 = Math.min(...rects.map((r) => r.x));
-  let y0 = Math.min(...rects.map((r) => r.y));
-  let x1 = Math.max(...rects.map((r) => r.x + r.w));
-  let y1 = Math.max(...rects.map((r) => r.y + r.h));
+  const x0 = Math.min(...rects.map((r) => r.x));
+  const y0 = Math.min(...rects.map((r) => r.y));
+  const x1 = Math.max(...rects.map((r) => r.x + r.w));
+  const y1 = Math.max(...rects.map((r) => r.y + r.h));
   let pitch = 8;
   const size = () => {
     const m = LANES_BEYOND * pitch;
@@ -1111,7 +1188,10 @@ function createGrid({ boxes, titles, outlines, frames }) {
     const span = (lo, hi, origin, n) => {
       const a = (lo - origin) / pitch;
       const b = (hi - origin) / pitch;
-      return [Math.max(0, strict ? Math.floor(a) + 1 : Math.ceil(a)), Math.min(n - 1, strict ? Math.ceil(b) - 1 : Math.floor(b))];
+      return [
+        Math.max(0, strict ? Math.floor(a) + 1 : Math.ceil(a)),
+        Math.min(n - 1, strict ? Math.ceil(b) - 1 : Math.floor(b)),
+      ];
     };
     const [i0, i1] = span(r.x, r.x + r.w, ox, nx);
     const [j0, j1] = span(r.y, r.y + r.h, oy, ny);
@@ -1130,12 +1210,30 @@ function createGrid({ boxes, titles, outlines, frames }) {
   }
   for (const title of titles) each(inflate(title, FRAME_CLEAR), true, (_i, _j, n) => cover[n]++);
   for (const o of outlines) {
-    each({ x: o.x, y: o.y - FRAME_CLEAR, w: o.w, h: 2 * FRAME_CLEAR }, true, (_i, _j, n) => (band[n] |= 1));
-    each({ x: o.x, y: o.y + o.h - FRAME_CLEAR, w: o.w, h: 2 * FRAME_CLEAR }, true, (_i, _j, n) => (band[n] |= 1));
-    each({ x: o.x - FRAME_CLEAR, y: o.y, w: 2 * FRAME_CLEAR, h: o.h }, true, (_i, _j, n) => (band[n] |= 2));
-    each({ x: o.x + o.w - FRAME_CLEAR, y: o.y, w: 2 * FRAME_CLEAR, h: o.h }, true, (_i, _j, n) => (band[n] |= 2));
+    each(
+      { x: o.x, y: o.y - FRAME_CLEAR, w: o.w, h: 2 * FRAME_CLEAR },
+      true,
+      (_i, _j, n) => (band[n] |= 1),
+    );
+    each(
+      { x: o.x, y: o.y + o.h - FRAME_CLEAR, w: o.w, h: 2 * FRAME_CLEAR },
+      true,
+      (_i, _j, n) => (band[n] |= 1),
+    );
+    each(
+      { x: o.x - FRAME_CLEAR, y: o.y, w: 2 * FRAME_CLEAR, h: o.h },
+      true,
+      (_i, _j, n) => (band[n] |= 2),
+    );
+    each(
+      { x: o.x + o.w - FRAME_CLEAR, y: o.y, w: 2 * FRAME_CLEAR, h: o.h },
+      true,
+      (_i, _j, n) => (band[n] |= 2),
+    );
   }
-  frames.forEach((f, k) => each(f, false, (_i, _j, n) => (frameAt[n] = k + 1)));
+  frames.forEach((f, k) => {
+    each(f, false, (_i, _j, n) => (frameAt[n] = k + 1));
+  });
 
   const passable = (n, axis) =>
     cover[n] <= exSub[n] &&
@@ -1187,16 +1285,19 @@ function createGrid({ boxes, titles, outlines, frames }) {
       const across = side === 0 || side === 2;
       const lo = across ? box.x : box.y;
       const hi = across ? box.x + box.w : box.y + box.h;
-      const centre = (lo + hi) / 2;
+      const center = (lo + hi) / 2;
       const edge = [box.y, box.x + box.w, box.y + box.h, box.x][side];
-      const first = across
-        ? Math.ceil(ci(lo + PORT_MARGIN))
-        : Math.ceil(cj(lo + PORT_MARGIN));
+      const first = across ? Math.ceil(ci(lo + PORT_MARGIN)) : Math.ceil(cj(lo + PORT_MARGIN));
       const last = across ? Math.floor(ci(hi - PORT_MARGIN)) : Math.floor(cj(hi - PORT_MARGIN));
       for (let k = first; k <= last; k++) {
         const along = across ? px(k) : py(k);
         const point = across ? { x: along, y: edge } : { x: edge, y: along };
-        if (zones.some((z) => point.x > z.x && point.x < z.x + z.w && point.y > z.y && point.y < z.y + z.h)) continue;
+        if (
+          zones.some(
+            (z) => point.x > z.x && point.x < z.x + z.w && point.y > z.y && point.y < z.y + z.h,
+          )
+        )
+          continue;
         // The first node out: the nearest line beyond the side.
         let i;
         let j;
@@ -1210,7 +1311,7 @@ function createGrid({ boxes, titles, outlines, frames }) {
         const stub = Math.abs(px(i) - point.x) + Math.abs(py(j) - point.y);
         out.push({
           state: n * 4 + dir,
-          g: stub + Math.abs(along - centre) * OFF_CENTRE,
+          g: stub + Math.abs(along - center) * OFF_CENTER,
           x: point.x,
           y: point.y,
           side,
@@ -1328,7 +1429,12 @@ function createGrid({ boxes, titles, outlines, frames }) {
         if (passable(n2, axis)) {
           let cost = pitch + prox[n2];
           if (occ[n2] & (3 - axis)) cost += mainOcc[n2] ? CROSS_STEP : CROSS;
-          if (axis === 1 ? (j > 0 && occ[n2 - nx] & 1) || (j < ny - 1 && occ[n2 + nx] & 1) : (i > 0 && occ[n2 - 1] & 2) || (i < nx - 1 && occ[n2 + 1] & 2)) cost += ADJACENT;
+          if (
+            axis === 1
+              ? (j > 0 && occ[n2 - nx] & 1) || (j < ny - 1 && occ[n2 + nx] & 1)
+              : (i > 0 && occ[n2 - 1] & 2) || (i < nx - 1 && occ[n2 + 1] & 2)
+          )
+            cost += ADJACENT;
           if (frameAt[n2] !== frameAt[n]) cost += CROSS_FRAME;
           relax(n2 * 4 + d, g + cost, state);
         }
@@ -1443,7 +1549,11 @@ function roundedPath(points) {
   let d = `M ${points[0].x} ${points[0].y}`;
   for (let k = 1; k < points.length - 1; k++) {
     const [a, b, c] = points.slice(k - 1, k + 2);
-    const r = Math.min(ROUND, Math.hypot(b.x - a.x, b.y - a.y) / 2, Math.hypot(c.x - b.x, c.y - b.y) / 2);
+    const r = Math.min(
+      ROUND,
+      Math.hypot(b.x - a.x, b.y - a.y) / 2,
+      Math.hypot(c.x - b.x, c.y - b.y) / 2,
+    );
     const toward = (p) => {
       const len = Math.hypot(p.x - b.x, p.y - b.y) || 1;
       return { x: b.x + ((p.x - b.x) / len) * r, y: b.y + ((p.y - b.y) / len) * r };
@@ -1520,20 +1630,28 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     const h = size.height;
     const lengths = [0];
     for (let k = 1; k < points.length; k++)
-      lengths.push(lengths[k - 1] + Math.abs(points[k].x - points[k - 1].x) + Math.abs(points[k].y - points[k - 1].y));
+      lengths.push(
+        lengths[k - 1] +
+          Math.abs(points[k].x - points[k - 1].x) +
+          Math.abs(points[k].y - points[k - 1].y),
+      );
     const whole = lengths.at(-1);
     let best = null;
     for (let k = 1; k < points.length; k++) {
       const [a, b] = [points[k - 1], points[k]];
       const flat = a.y === b.y;
-      const lo = (flat ? Math.min(a.x, b.x) : Math.min(a.y, b.y)) + (flat ? w : h) / 2 + LABEL_MARGIN;
-      const hi = (flat ? Math.max(a.x, b.x) : Math.max(a.y, b.y)) - (flat ? w : h) / 2 - LABEL_MARGIN;
+      const lo =
+        (flat ? Math.min(a.x, b.x) : Math.min(a.y, b.y)) + (flat ? w : h) / 2 + LABEL_MARGIN;
+      const hi =
+        (flat ? Math.max(a.x, b.x) : Math.max(a.y, b.y)) - (flat ? w : h) / 2 - LABEL_MARGIN;
       if (lo > hi) continue;
       const mid = (lo + hi) / 2;
       for (let step = 0; ; step += 4) {
         for (const c of step ? [mid - step, mid + step] : [mid]) {
           if (c < lo || c > hi) continue;
-          const rect = flat ? { x: c - w / 2, y: a.y - h / 2, w, h } : { x: a.x - w / 2, y: c - h / 2, w, h };
+          const rect = flat
+            ? { x: c - w / 2, y: a.y - h / 2, w, h }
+            : { x: a.x - w / 2, y: c - h / 2, w, h };
           const along = lengths[k - 1] + Math.abs(flat ? c - a.x : c - a.y);
           const score = Math.abs(along / whole - 0.5) * 100 + (flat ? 0 : 8) + step * 0.05;
           if ((!best || score < best.score) && labelFree(rect, points, k)) best = { rect, score };
@@ -1548,20 +1666,27 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   function plain(starts, goals) {
     const states = grid.search(starts, goals);
     if (!states) return null;
-    return { states, start: starts.find((p) => p.state === states[0]), goal: goals.get(states.at(-1)).port };
+    return {
+      states,
+      start: starts.find((p) => p.state === states[0]),
+      goal: goals.get(states.at(-1)).port,
+    };
   }
 
   /** A route through a straight run of its own for the label: tries the runs nearest the direct way. */
-  function viaRun(starts, goals, size, centres) {
+  function viaRun(starts, goals, size, centers) {
     const { x0, y0, x1, y1 } = grid.bounds;
-    const stride = Math.max(2, Math.ceil(Math.sqrt(((x1 - x0) * (y1 - y0)) / (pitch * pitch * ANCHOR_SAMPLES))));
+    const stride = Math.max(
+      2,
+      Math.ceil(Math.sqrt(((x1 - x0) * (y1 - y0)) / (pitch * pitch * ANCHOR_SAMPLES))),
+    );
     const candidates = [];
     for (const flat of [true, false]) {
       const along = flat ? size.width : size.height;
       const lanes = Math.ceil((along / 2 + LABEL_MARGIN) / pitch);
       for (let y = y0; y <= y1; y += stride * pitch)
         for (let x = x0; x <= x1; x += stride * pitch) {
-          const detour = centres.reduce((sum, c) => sum + Math.abs(c.x - x) + Math.abs(c.y - y), 0);
+          const detour = centers.reduce((sum, c) => sum + Math.abs(c.x - x) + Math.abs(c.y - y), 0);
           candidates.push({ x, y, flat, lanes, detour: detour + (flat ? 0 : 20) });
         }
     }
@@ -1569,18 +1694,26 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     let tries = 0;
     for (const c of candidates) {
       if (tries >= ANCHOR_TRIES) break;
-      const rect = { x: c.x - size.width / 2, y: c.y - size.height / 2, w: size.width, h: size.height };
+      const rect = {
+        x: c.x - size.width / 2,
+        y: c.y - size.height / 2,
+        w: size.width,
+        h: size.height,
+      };
       const run = [];
       for (let k = -c.lanes; k <= c.lanes; k++)
         run.push(c.flat ? { x: c.x + k * pitch, y: c.y } : { x: c.x, y: c.y + k * pitch });
       if (!run.every((p) => grid.free(p.x, p.y, c.flat ? 1 : 2))) continue;
       if (!labelFree(rect, [], -1)) continue;
       const forward = c.flat ? R : D;
-      const order = centres[0] && (c.flat ? centres[0].x > c.x : centres[0].y > c.y) ? [1, -1] : [-1, 1];
+      const order =
+        centers[0] && (c.flat ? centers[0].x > c.x : centers[0].y > c.y) ? [1, -1] : [-1, 1];
       for (const way of order) {
         const dir = way === -1 ? forward : forward ^ 2;
         const [first, last] = way === -1 ? [run[0], run.at(-1)] : [run.at(-1), run[0]];
-        const middle = (way === -1 ? run : [...run].reverse()).slice(1, -1).map((p) => grid.stateAt(p.x, p.y, dir));
+        const middle = (way === -1 ? run : [...run].reverse())
+          .slice(1, -1)
+          .map((p) => grid.stateAt(p.x, p.y, dir));
         const startState = grid.stateAt(first.x, first.y, dir);
         const endState = grid.stateAt(last.x, last.y, dir);
         tries++;
@@ -1611,7 +1744,7 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
   }
 
   const results = new Array(arrows.length);
-  const centreOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+  const centerOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
   for (const index of order) {
     const arrow = arrows[index];
@@ -1628,26 +1761,36 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
     let rect = null;
     let points = null;
     if (found) {
-      points = corners([{ x: found.start.x, y: found.start.y }, ...found.states.map((s) => grid.point(s)), { x: found.goal.x, y: found.goal.y }]);
+      points = corners([
+        { x: found.start.x, y: found.start.y },
+        ...found.states.map((s) => grid.point(s)),
+        { x: found.goal.x, y: found.goal.y },
+      ]);
       if (size) {
         rect = placeLabel(points, size);
         if (!rect) {
-          const centres = [centreOf(A), centreOf(B)];
-          const via = viaRun(starts, goals, size, centres);
+          const centers = [centerOf(A), centerOf(B)];
+          const via = viaRun(starts, goals, size, centers);
           if (via) {
             found = via;
             rect = via.rect;
-            points = corners([{ x: via.start.x, y: via.start.y }, ...via.states.map((s) => grid.point(s)), { x: via.goal.x, y: via.goal.y }]);
+            points = corners([
+              { x: via.start.x, y: via.start.y },
+              ...via.states.map((s) => grid.point(s)),
+              { x: via.goal.x, y: via.goal.y },
+            ]);
           }
         }
       }
     }
     grid.end();
     if (!found) {
-      const [p, q] = [centreOf(A), centreOf(B)];
+      const [p, q] = [centerOf(A), centerOf(B)];
       const horizontal = Math.abs(p.x - q.x) > Math.abs(p.y - q.y);
       const pt = (b, o) =>
-        horizontal ? { x: o.x > centreOf(b).x ? b.x + b.w : b.x, y: centreOf(b).y } : { x: centreOf(b).x, y: o.y > centreOf(b).y ? b.y + b.h : b.y };
+        horizontal
+          ? { x: o.x > centerOf(b).x ? b.x + b.w : b.x, y: centerOf(b).y }
+          : { x: centerOf(b).x, y: o.y > centerOf(b).y ? b.y + b.h : b.y };
       results[index] = { points: [pt(A, q), pt(B, p)], label: null, exact: false };
       continue;
     }
@@ -1662,9 +1805,15 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
 
   let bounds = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const grow = (x0, y0, x1, y1) => {
-    bounds = { x0: Math.min(bounds.x0, x0), y0: Math.min(bounds.y0, y0), x1: Math.max(bounds.x1, x1), y1: Math.max(bounds.y1, y1) };
+    bounds = {
+      x0: Math.min(bounds.x0, x0),
+      y0: Math.min(bounds.y0, y0),
+      x1: Math.max(bounds.x1, x1),
+      y1: Math.max(bounds.y1, y1),
+    };
   };
-  for (const r of [...list, ...outlines, ...frames.map((f) => f.title), ...labels]) grow(r.x, r.y, r.x + r.w, r.y + r.h);
+  for (const r of [...list, ...outlines, ...frames.map((f) => f.title), ...labels])
+    grow(r.x, r.y, r.x + r.w, r.y + r.h);
   for (const r of results) {
     for (const p of r.points) grow(p.x, p.y, p.x, p.y);
     r.d = roundedPath(r.points);
@@ -1674,9 +1823,12 @@ function routeOnce({ boxes, frames = [], arrows }, order) {
 
 /** The order arrows are routed in: the numbered path first, then the shortest first. */
 function priority({ boxes, arrows }) {
-  const centre = (id) => ({ x: boxes.get(id).x + boxes.get(id).w / 2, y: boxes.get(id).y + boxes.get(id).h / 2 });
+  const center = (id) => ({
+    x: boxes.get(id).x + boxes.get(id).w / 2,
+    y: boxes.get(id).y + boxes.get(id).h / 2,
+  });
   const span = (e) => {
-    const [p, q] = [centre(e.from), centre(e.to)];
+    const [p, q] = [center(e.from), center(e.to)];
     return Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
   };
   return arrows
@@ -1730,7 +1882,12 @@ function levelInput({ rects, frames, edges, noteLinks, labelSize }) {
       solid: !f.fractured,
     })),
     arrows: [
-      ...edges.map((e) => ({ from: e.from, to: e.to, label: e.label ? labelSize(e) : null, step: e.step })),
+      ...edges.map((e) => ({
+        from: e.from,
+        to: e.to,
+        label: e.label ? labelSize(e) : null,
+        step: e.step,
+      })),
       ...noteLinks.map((l) => ({ from: l.from, to: l.to, label: null, step: null })),
     ],
   };
@@ -1739,7 +1896,11 @@ function levelInput({ rects, frames, edges, noteLinks, labelSize }) {
 /** Routes a level as the viewer draws it: { arrows (one per edge), links (one per note link), bounds }. */
 function routeLevel(level) {
   const { arrows, bounds } = routeArrows(levelInput(level));
-  return { arrows: arrows.slice(0, level.edges.length), links: arrows.slice(level.edges.length), bounds };
+  return {
+    arrows: arrows.slice(0, level.edges.length),
+    links: arrows.slice(level.edges.length),
+    bounds,
+  };
 }
 
   __exports.routeArrows = routeArrows;
@@ -1790,8 +1951,7 @@ function defaultPaintInline(node, markdown) {
   if (!markdown) return;
   const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
-  let m;
-  while ((m = re.exec(markdown))) {
+  for (let m = re.exec(markdown); m; m = re.exec(markdown)) {
     if (m.index > last) node.append(document.createTextNode(markdown.slice(last, m.index)));
     if (m[1] !== undefined) node.append(defaultEl("code", null, m[1]));
     else if (m[2] !== undefined) node.append(defaultEl("strong", null, m[2]));
@@ -1815,7 +1975,7 @@ function defaultPaintInline(node, markdown) {
   if (last < markdown.length) node.append(document.createTextNode(markdown.slice(last)));
 }
 
-function defaultAdjustablePanel(host, panel) {
+function defaultAdjustablePanel(host, _panel) {
   const wide = matchMedia("(min-width: 720px)");
   let width = 340;
   const grip = defaultEl("div", {
@@ -1955,7 +2115,11 @@ function labelMeasurer(el) {
 function titleMeasurer(el) {
   const context = document.createElement("canvas").getContext("2d");
   const probe = el("div", { class: "group-frame-label", style: "visibility:hidden" }, "x");
-  const frame = el("div", { class: "group-frame", style: "position:absolute;visibility:hidden" }, probe);
+  const frame = el(
+    "div",
+    { class: "group-frame", style: "position:absolute;visibility:hidden" },
+    probe,
+  );
   document.body.append(frame);
   const s = getComputedStyle(probe);
   const font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
@@ -2018,8 +2182,18 @@ function Frame({ data }) {
   const fractured = data.fractured === true;
   return h(
     "div",
-    { className: `group-frame ${fractured ? "is-fractured" : ""} ${dim ? "is-dim" : ""}`, "aria-hidden": true },
-    h("div", { className: "group-frame-label", style: data.title && { left: data.title.x, top: data.title.y } }, data.label),
+    {
+      className: `group-frame ${fractured ? "is-fractured" : ""} ${dim ? "is-dim" : ""}`,
+      "aria-hidden": true,
+    },
+    h(
+      "div",
+      {
+        className: "group-frame-label",
+        style: data.title && { left: data.title.x, top: data.title.y },
+      },
+      data.label,
+    ),
     fractured &&
       data.members?.map((member) =>
         h("div", {
@@ -2067,7 +2241,7 @@ function Arrow({ data, markerEnd, markerStart }) {
 
 const edgeTypes = { arrow: Arrow };
 
-/** The arrowheads every edge refers to by id, coloured from tokens by CSS. */
+/** The arrowheads every edge refers to by id, colored from tokens by CSS. */
 function Markers({ prefix }) {
   const arrow = (className) =>
     h(
@@ -2100,14 +2274,22 @@ function Markers({ prefix }) {
 function freeArea(diagram) {
   const outer = diagram.getBoundingClientRect();
   const cover = { top: 0, bottom: 0 };
-  for (const overlay of diagram.querySelectorAll(".diagram-tools, .diagram-zoom, .react-flow__controls, .legend, .crumbs")) {
+  for (const overlay of diagram.querySelectorAll(
+    ".diagram-tools, .diagram-zoom, .react-flow__controls, .legend, .crumbs",
+  )) {
     if (!overlay.checkVisibility()) continue;
     const r = overlay.getBoundingClientRect();
-    if (r.top + r.height / 2 < outer.top + outer.height / 2) cover.top = Math.max(cover.top, r.bottom - outer.top);
+    if (r.top + r.height / 2 < outer.top + outer.height / 2)
+      cover.top = Math.max(cover.top, r.bottom - outer.top);
     else cover.bottom = Math.max(cover.bottom, outer.bottom - r.top);
   }
   const top = cover.top + FIT_PAD;
-  return { x: 0, y: top, width: outer.width, height: Math.max(1, outer.height - top - cover.bottom - FIT_PAD) };
+  return {
+    x: 0,
+    y: top,
+    width: outer.width,
+    height: Math.max(1, outer.height - top - cover.bottom - FIT_PAD),
+  };
 }
 
 /** Fit the whole level in the free area: the opening view and the Fit button, so no box sits under an overlay. */
@@ -2152,7 +2334,20 @@ function icon(d) {
   );
 }
 
-function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, titleWidth, diagram, transition, arrangement, fullscreen, panelToggle }) {
+function Flow({
+  page,
+  layoutKey,
+  markerPrefix,
+  selectedId,
+  onChoose,
+  labelSize,
+  titleWidth,
+  diagram,
+  transition,
+  arrangement,
+  fullscreen,
+  panelToggle,
+}) {
   const { nodes: sourceNodes, frames = [], edges: sourceEdges, noteLinks } = page.mermaid;
   const flow = RF.useReactFlow();
   const authored = useMemo(
@@ -2161,7 +2356,12 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
   );
   // The legend's "Copy box positions" reads the boxes where they are now.
   arrangement.current = () =>
-    new Map(flow.getNodes().filter((n) => n.type !== "frame").map((n) => [n.id, n.position]));
+    new Map(
+      flow
+        .getNodes()
+        .filter((n) => n.type !== "frame")
+        .map((n) => [n.id, n.position]),
+    );
   const initial = useMemo(
     () => [
       ...frames.map((frame) => ({
@@ -2271,14 +2471,15 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
   );
   const frameRects = useMemo(() => {
     if (!placement.key || !rects) return new Map();
-    const notes = new Set(sourceNodes.filter((node) => node.kind === "note").map((node) => node.id));
+    const notes = new Set(
+      sourceNodes.filter((node) => node.kind === "note").map((node) => node.id),
+    );
     return frameShapes(frames, rects, titleWidth, notes);
   }, [placement.key, frames, rects, sourceNodes, titleWidth]);
   // One routing serves every selection: choosing a box changes which labels show, never where arrows run.
   const routes = useMemo(
     () =>
-      rects &&
-      routeLevel({ rects, frames: frameRects, edges: sourceEdges, noteLinks, labelSize }),
+      rects && routeLevel({ rects, frames: frameRects, edges: sourceEdges, noteLinks, labelSize }),
     [rects, frameRects, sourceEdges, noteLinks, labelSize],
   );
   const bounds = useRef(null);
@@ -2292,12 +2493,19 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
     const frame = requestAnimationFrame(() => {
       const area = areaNow.current;
       const transitionRect = transition?.box && rectsNow.current?.get(transition.box);
-      if (transitionRect && transition.direction === "up" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        transitionRect &&
+        transition.direction === "up" &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         zoomToRect(flow, transitionRect, area, 1.45);
         timer = setTimeout(() => fitLevel(flow, bounds.current, diagram, { duration: 420 }), 80);
         return;
       }
-      if (transition?.direction === "down" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        transition?.direction === "down" &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         zoomToRect(
           flow,
           transitionRect ?? {
@@ -2329,7 +2537,12 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
           ? {
               ...node,
               position: { x: frame.x, y: frame.y },
-              data: { ...node.data, fractured: frame.fractured, members: frame.members, title: { x: frame.title.x - frame.x, y: frame.title.y - frame.y } },
+              data: {
+                ...node.data,
+                fractured: frame.fractured,
+                members: frame.members,
+                title: { x: frame.title.x - frame.x, y: frame.title.y - frame.y },
+              },
               style: { width: frame.w, height: frame.h },
             }
           : node;
@@ -2412,7 +2625,12 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
         onNodeDragStop: () =>
           saveLayout(
             layoutKey,
-            Object.fromEntries(flow.getNodes().filter((n) => n.type !== "frame").map((n) => [n.id, n.position])),
+            Object.fromEntries(
+              flow
+                .getNodes()
+                .filter((n) => n.type !== "frame")
+                .map((n) => [n.id, n.position]),
+            ),
           ),
         onPaneClick: () => onChoose(null),
         nodesDraggable: true,
@@ -2462,7 +2680,9 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
             "aria-label": "Fit to view",
             title: "Fit to view",
           },
-          icon("M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"),
+          icon(
+            "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2",
+          ),
         ),
         h(
           "button",
@@ -2502,7 +2722,9 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
               "aria-label": panelToggle.open ? "Hide inspector" : "Show inspector",
               title: panelToggle.open ? "Hide inspector" : "Show inspector",
             },
-            icon("M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18"),
+            icon(
+              "M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18",
+            ),
           ),
       ),
     ),
@@ -2513,11 +2735,15 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
  * Mounts the map of `page` (parsed, at repo `path`) into `host`. `nav.go(hash)` opens another
  * route; `nav.replace(hash)` changes the address without a history entry. Returns { select(id), dispose() }.
  */
-function createMap(host, { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} }) {
+function createMap(
+  host,
+  { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} },
+) {
   const el = env.el ?? defaultEl;
   const paintInline = env.paintInline ?? defaultPaintInline;
   const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
-  const resolveRoute = env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
+  const resolveRoute =
+    env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
   const storageKey = env.storageKey ?? ((name) => `atlas-map:${location.pathname}:${name}`);
   const adjustablePanel = env.adjustablePanel ?? defaultAdjustablePanel;
   const showPanel = env.showPanel ?? (() => setPanelOpen(true));
@@ -2683,12 +2909,7 @@ function createMap(host, { page, path = "", nav, screens, transition, crumbs, fu
       el(
         "div",
         { class: "panel-intro" },
-        el(
-          "h1",
-          null,
-          page.title,
-          page.view && el("span", { class: "view-kind" }, page.view),
-        ),
+        el("h1", null, page.title, page.view && el("span", { class: "view-kind" }, page.view)),
         paragraph(page.intro, "panel-description"),
       ),
       el("h2", null, "Boxes on this page"),
@@ -2740,7 +2961,7 @@ function createMap(host, { page, path = "", nav, screens, transition, crumbs, fu
       ),
       sub && paragraph(sub, "sub"),
       ...about.map((text) => paragraph(text)),
-      value("Shot") && shotCrop && shotCrop(screens, value("Shot")),
+      value("Shot") && shotCrop?.(screens, value("Shot")),
       ...section.items
         .filter((it) => it.key === "Breaks" || it.key === "Drift")
         .map((it) =>
@@ -2772,7 +2993,7 @@ function createMap(host, { page, path = "", nav, screens, transition, crumbs, fu
       links("Machines", value("Machines")),
       links("Docs", value("Docs")),
       connections(id),
-      value("Shot") && shotView && shotView(screens, value("Shot")),
+      value("Shot") && shotView?.(screens, value("Shot")),
       links("See", value("See")),
       opensSection(id, value("Opens")),
     ]);
@@ -3021,7 +3242,9 @@ function mountMaps(host, pages, rootId, options = {}) {
     } else {
       const target = options.fullscreenTarget ?? host.closest?.(".map-frame") ?? host;
       const bodyClass =
-        options.fullscreenBodyClass === undefined ? "has-fullscreen-map" : options.fullscreenBodyClass;
+        options.fullscreenBodyClass === undefined
+          ? "has-fullscreen-map"
+          : options.fullscreenBodyClass;
       fs = createFullscreen({
         target,
         bodyClass,
@@ -3136,7 +3359,8 @@ function mountMaps(host, pages, rootId, options = {}) {
   }
 
   function open(targetId, { transition, selectBoxId = null, trail: explicitTrail } = {}) {
-    const targetTrail = explicitTrail ?? pathTo(targetId) ?? (pageEntry(targetId) ? [targetId] : null);
+    const targetTrail =
+      explicitTrail ?? pathTo(targetId) ?? (pageEntry(targetId) ? [targetId] : null);
     if (!targetTrail) return false;
     if (mounted && currentMap && trail.at(-1) === targetId && !transition) {
       currentMap.select(selectBoxId);

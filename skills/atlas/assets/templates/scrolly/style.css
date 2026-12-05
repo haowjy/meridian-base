@@ -24,7 +24,8 @@
   --radius: 8px;
   --radius-sm: 6px;
   --topbar-h: 48px;
-  --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Map roles used by atlas-map.js */
@@ -215,7 +216,10 @@ code {
   color: var(--muted);
   cursor: pointer;
   flex: none;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .icon-btn:hover:not(:disabled) {
@@ -246,14 +250,26 @@ code {
   display: none;
 }
 
-[data-theme="dark"] #themeBtn .icon-moon { display: none; }
-[data-theme="dark"] #themeBtn .icon-sun { display: block; }
+[data-theme="dark"] #themeBtn .icon-moon {
+  display: none;
+}
+[data-theme="dark"] #themeBtn .icon-sun {
+  display: block;
+}
 
-.icon-btn[aria-pressed="true"] .icon-expand { display: none; }
-.icon-btn[aria-pressed="true"] .icon-collapse { display: block; }
+.icon-btn[aria-pressed="true"] .icon-expand {
+  display: none;
+}
+.icon-btn[aria-pressed="true"] .icon-collapse {
+  display: block;
+}
 
-.icon-btn[aria-pressed="true"] .icon-zoom-in { display: none; }
-.icon-btn[aria-pressed="true"] .icon-zoom-out { display: block; }
+.icon-btn[aria-pressed="true"] .icon-zoom-in {
+  display: none;
+}
+.icon-btn[aria-pressed="true"] .icon-zoom-out {
+  display: block;
+}
 
 /* Hairline scroll progress bar along bottom edge of topbar */
 .scroll-progress {
@@ -324,7 +340,11 @@ code {
   background: var(--surface);
   cursor: pointer;
   opacity: 0.72;
-  transition: opacity 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    opacity 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .step-card:hover {
@@ -548,7 +568,9 @@ code {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 180ms ease, visibility 180ms ease;
+  transition:
+    opacity 180ms ease,
+    visibility 180ms ease;
 }
 
 .stage-layer.is-active {
@@ -619,7 +641,10 @@ code {
   background: var(--map-card);
   color: var(--map-quiet);
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .icon-button:hover {
@@ -652,7 +677,10 @@ code {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .text-button:hover {
@@ -787,18 +815,59 @@ code {
 }
 
 /* Node kinds */
-.kind-person { --fill: color-mix(in oklab, var(--map-warning) 14%, var(--map-card)); --stroke: var(--map-warning); }
-.kind-client { --fill: color-mix(in oklab, var(--map-warning) 8%, var(--map-card)); --stroke: var(--map-warning); --border-style: dashed; }
-.kind-service { --fill: color-mix(in oklab, var(--map-focus) 22%, var(--map-card)); --stroke: var(--map-focus); }
-.kind-store { --fill: color-mix(in oklab, var(--map-ink-subtle) 20%, var(--map-card)); --stroke: var(--map-ink-subtle); }
-.kind-external { --fill: var(--map-card); --stroke: var(--map-ink-subtle); --border-style: dashed; }
-.kind-files { --fill: color-mix(in oklab, var(--map-ink-subtle) 12%, var(--map-card)); --stroke: var(--map-ink-subtle); --border-style: dotted; }
-.kind-domain { --fill: color-mix(in oklab, var(--map-focus) 14%, var(--map-card)); --stroke: var(--map-link); }
-.kind-feature { --fill: color-mix(in oklab, var(--map-focus) 8%, var(--map-card)); --stroke: var(--map-link); --border-style: dashed; }
-.kind-module { --fill: var(--map-muted); --stroke: var(--map-quiet); }
-.kind-package { --fill: var(--map-card); --stroke: var(--map-foreground); }
-.kind-group { --fill: color-mix(in oklab, var(--map-focus) 18%, var(--map-card)); --stroke: var(--map-link); }
-.kind-context { --fill: transparent; --stroke: var(--map-border); --border-style: dotted; }
+.kind-person {
+  --fill: color-mix(in oklab, var(--map-warning) 14%, var(--map-card));
+  --stroke: var(--map-warning);
+}
+.kind-client {
+  --fill: color-mix(in oklab, var(--map-warning) 8%, var(--map-card));
+  --stroke: var(--map-warning);
+  --border-style: dashed;
+}
+.kind-service {
+  --fill: color-mix(in oklab, var(--map-focus) 22%, var(--map-card));
+  --stroke: var(--map-focus);
+}
+.kind-store {
+  --fill: color-mix(in oklab, var(--map-ink-subtle) 20%, var(--map-card));
+  --stroke: var(--map-ink-subtle);
+}
+.kind-external {
+  --fill: var(--map-card);
+  --stroke: var(--map-ink-subtle);
+  --border-style: dashed;
+}
+.kind-files {
+  --fill: color-mix(in oklab, var(--map-ink-subtle) 12%, var(--map-card));
+  --stroke: var(--map-ink-subtle);
+  --border-style: dotted;
+}
+.kind-domain {
+  --fill: color-mix(in oklab, var(--map-focus) 14%, var(--map-card));
+  --stroke: var(--map-link);
+}
+.kind-feature {
+  --fill: color-mix(in oklab, var(--map-focus) 8%, var(--map-card));
+  --stroke: var(--map-link);
+  --border-style: dashed;
+}
+.kind-module {
+  --fill: var(--map-muted);
+  --stroke: var(--map-quiet);
+}
+.kind-package {
+  --fill: var(--map-card);
+  --stroke: var(--map-foreground);
+}
+.kind-group {
+  --fill: color-mix(in oklab, var(--map-focus) 18%, var(--map-card));
+  --stroke: var(--map-link);
+}
+.kind-context {
+  --fill: transparent;
+  --stroke: var(--map-border);
+  --border-style: dotted;
+}
 
 .swatch {
   display: inline-block;
@@ -899,7 +968,9 @@ code {
   pointer-events: none;
 }
 
-.group-frame.is-fractured { border: 0; }
+.group-frame.is-fractured {
+  border: 0;
+}
 
 .frame-member-outline {
   position: absolute;
@@ -974,8 +1045,12 @@ code {
   font-weight: 600;
 }
 
-.arch-arrow { fill: var(--map-quiet); }
-.arch-arrow-step { fill: var(--map-link); }
+.arch-arrow {
+  fill: var(--map-quiet);
+}
+.arch-arrow-step {
+  fill: var(--map-link);
+}
 
 /* Inspector panel as non-shifting overlay drawer on the right of the canvas */
 .panel {
@@ -1232,7 +1307,9 @@ code {
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
-  transition: opacity 140ms ease, stroke-width 140ms ease;
+  transition:
+    opacity 140ms ease,
+    stroke-width 140ms ease;
 }
 
 .co-region {
@@ -1259,9 +1336,11 @@ code {
   border: 2px solid #ffffff;
   background: var(--link);
   color: #ffffff;
-  font: 600 11px/1 var(--sans);
+  font: 600 11px / 1 var(--sans);
   cursor: pointer;
-  transition: opacity 140ms ease, transform 340ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition:
+    opacity 140ms ease,
+    transform 340ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .co-figure.has-lit .co-badge:not(.is-lit) {
@@ -1288,7 +1367,9 @@ code {
   border-radius: var(--radius-sm);
   padding: 9px 11px;
   background: var(--surface);
-  transition: opacity 140ms ease, border-color 140ms ease;
+  transition:
+    opacity 140ms ease,
+    border-color 140ms ease;
 }
 
 .co-figure.has-lit .co-legend li:not(.is-lit) {
@@ -1319,7 +1400,7 @@ code {
   border-radius: 999px;
   background: var(--link);
   color: #ffffff;
-  font: 600 11px/20px var(--sans);
+  font: 600 11px / 20px var(--sans);
   text-align: center;
 }
 

@@ -28,7 +28,8 @@
   --radius: 8px;
   --radius-sm: 6px;
   --topbar-h: 54px;
-  --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Map tokens consumed by atlas-map.js */
@@ -205,7 +206,10 @@ code {
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .view-tab:hover {
@@ -263,7 +267,10 @@ code {
   color: var(--muted);
   cursor: pointer;
   flex: none;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .icon-btn:hover:not(:disabled),
@@ -293,9 +300,15 @@ code {
   display: block;
 }
 
-.theme-btn .icon-sun { display: none; }
-[data-theme="dark"] .theme-btn .icon-moon { display: none; }
-[data-theme="dark"] .theme-btn .icon-sun { display: block; }
+.theme-btn .icon-sun {
+  display: none;
+}
+[data-theme="dark"] .theme-btn .icon-moon {
+  display: none;
+}
+[data-theme="dark"] .theme-btn .icon-sun {
+  display: block;
+}
 
 .ghost-btn {
   appearance: none;
@@ -311,7 +324,9 @@ code {
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 
 .ghost-btn:hover {
@@ -513,7 +528,10 @@ code {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .text-button:hover {
@@ -591,7 +609,9 @@ code {
   cursor: pointer;
   color: var(--muted);
   border-radius: calc(var(--radius-sm) - 1px);
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .legend summary::-webkit-details-marker {
@@ -659,18 +679,59 @@ code {
 
 /* Node kinds */
 
-.kind-person { --fill: color-mix(in oklab, var(--map-warning) 12%, var(--map-card)); --stroke: var(--map-warning); }
-.kind-client { --fill: color-mix(in oklab, var(--map-warning) 7%, var(--map-card)); --stroke: var(--map-warning); --border-style: dashed; }
-.kind-service { --fill: color-mix(in oklab, var(--map-focus) 18%, var(--map-card)); --stroke: var(--map-focus); }
-.kind-store { --fill: color-mix(in oklab, var(--map-ink-subtle) 16%, var(--map-card)); --stroke: var(--map-ink-subtle); }
-.kind-external { --fill: var(--map-card); --stroke: var(--map-ink-subtle); --border-style: dashed; }
-.kind-files { --fill: color-mix(in oklab, var(--map-ink-subtle) 10%, var(--map-card)); --stroke: var(--map-ink-subtle); --border-style: dotted; }
-.kind-domain { --fill: color-mix(in oklab, var(--map-focus) 12%, var(--map-card)); --stroke: var(--map-link); }
-.kind-feature { --fill: color-mix(in oklab, var(--map-focus) 7%, var(--map-card)); --stroke: var(--map-link); --border-style: dashed; }
-.kind-module { --fill: var(--map-muted); --stroke: var(--map-quiet); }
-.kind-package { --fill: var(--map-card); --stroke: var(--map-foreground); }
-.kind-group { --fill: color-mix(in oklab, var(--map-focus) 14%, var(--map-card)); --stroke: var(--map-link); }
-.kind-context { --fill: transparent; --stroke: var(--map-border); --border-style: dotted; }
+.kind-person {
+  --fill: color-mix(in oklab, var(--map-warning) 12%, var(--map-card));
+  --stroke: var(--map-warning);
+}
+.kind-client {
+  --fill: color-mix(in oklab, var(--map-warning) 7%, var(--map-card));
+  --stroke: var(--map-warning);
+  --border-style: dashed;
+}
+.kind-service {
+  --fill: color-mix(in oklab, var(--map-focus) 18%, var(--map-card));
+  --stroke: var(--map-focus);
+}
+.kind-store {
+  --fill: color-mix(in oklab, var(--map-ink-subtle) 16%, var(--map-card));
+  --stroke: var(--map-ink-subtle);
+}
+.kind-external {
+  --fill: var(--map-card);
+  --stroke: var(--map-ink-subtle);
+  --border-style: dashed;
+}
+.kind-files {
+  --fill: color-mix(in oklab, var(--map-ink-subtle) 10%, var(--map-card));
+  --stroke: var(--map-ink-subtle);
+  --border-style: dotted;
+}
+.kind-domain {
+  --fill: color-mix(in oklab, var(--map-focus) 12%, var(--map-card));
+  --stroke: var(--map-link);
+}
+.kind-feature {
+  --fill: color-mix(in oklab, var(--map-focus) 7%, var(--map-card));
+  --stroke: var(--map-link);
+  --border-style: dashed;
+}
+.kind-module {
+  --fill: var(--map-muted);
+  --stroke: var(--map-quiet);
+}
+.kind-package {
+  --fill: var(--map-card);
+  --stroke: var(--map-foreground);
+}
+.kind-group {
+  --fill: color-mix(in oklab, var(--map-focus) 14%, var(--map-card));
+  --stroke: var(--map-link);
+}
+.kind-context {
+  --fill: transparent;
+  --stroke: var(--map-border);
+  --border-style: dotted;
+}
 
 .swatch {
   display: inline-block;
@@ -848,8 +909,12 @@ code {
   font-weight: 600;
 }
 
-.arch-arrow { fill: var(--map-quiet); }
-.arch-arrow-step { fill: var(--map-link); }
+.arch-arrow {
+  fill: var(--map-quiet);
+}
+.arch-arrow-step {
+  fill: var(--map-link);
+}
 
 /* ---- Map Inspector Panel ---- */
 
@@ -1084,7 +1149,9 @@ code {
   border-radius: 999px;
   background: var(--border-strong);
   cursor: pointer;
-  transition: background 120ms ease, width 120ms ease;
+  transition:
+    background 120ms ease,
+    width 120ms ease;
 }
 
 .step-dot:hover {
@@ -1194,7 +1261,10 @@ code {
   white-space: nowrap;
   cursor: pointer;
   flex: none;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .jump-btn:hover {
@@ -1251,7 +1321,9 @@ code {
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .media-tab:hover {
@@ -1325,7 +1397,9 @@ code {
   stroke-width: 2.5;
   vector-effect: non-scaling-stroke;
   opacity: 0.45;
-  transition: opacity 150ms ease, stroke-width 150ms ease;
+  transition:
+    opacity 150ms ease,
+    stroke-width 150ms ease;
 }
 
 .co-figure.has-lit .co-box {
@@ -1355,7 +1429,10 @@ code {
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-  transition: transform 150ms ease, background 150ms ease, opacity 150ms ease;
+  transition:
+    transform 150ms ease,
+    background 150ms ease,
+    opacity 150ms ease;
 }
 
 .co-figure.has-lit .co-badge:not(.is-lit) {
@@ -1433,11 +1510,11 @@ code {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-.co-legend[data-count="5"] > li:nth-child(-n+3) {
+.co-legend[data-count="5"] > li:nth-child(-n + 3) {
   grid-column: span 2;
 }
 
-.co-legend[data-count="5"] > li:nth-child(n+4) {
+.co-legend[data-count="5"] > li:nth-child(n + 4) {
   grid-column: span 3;
 }
 
@@ -1458,7 +1535,9 @@ code {
   background: var(--surface);
   text-align: left;
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
 }
 
 .co-item:hover,
@@ -1482,7 +1561,9 @@ code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .co-item.is-lit .co-num,
@@ -1603,7 +1684,10 @@ code {
   color: var(--ink-2);
   font-size: 12px;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
 .chapter:hover {
@@ -1671,7 +1755,10 @@ code {
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .filter-pill:hover {
@@ -1712,7 +1799,10 @@ code {
   text-align: left;
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .ev-card:hover {
@@ -1967,8 +2057,8 @@ code {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .co-legend[data-count="5"] > li:nth-child(-n+3),
-  .co-legend[data-count="5"] > li:nth-child(n+4) {
+  .co-legend[data-count="5"] > li:nth-child(-n + 3),
+  .co-legend[data-count="5"] > li:nth-child(n + 4) {
     grid-column: auto;
   }
 

@@ -34,8 +34,8 @@ function loadMermaid() {
 }
 
 /**
- * A CSS colour as "rgb(r, g, b)", which Mermaid's colour maths parses (it can't read oklch or
- * color-mix), laid over `ground` so a translucent colour comes out as it shows on the page.
+ * A CSS color as "rgb(r, g, b)", which Mermaid's color maths parses (it can't read oklch or
+ * color-mix), laid over `ground` so a translucent color comes out as it shows on the page.
  */
 function toRgb(css, ground) {
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -180,7 +180,7 @@ export const repoRoute = (path, fragment) =>
     ? { href: docHash(path, fragment) }
     : { href: sourceUrl(path), external: true };
 
-/** A link to a repo path, labelled with the path. */
+/** A link to a repo path, labeled with the path. */
 export function pathLink(path) {
   const to = repoRoute(path);
   return el(

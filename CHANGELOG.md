@@ -7,6 +7,12 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 ### Changed
 - `/atlas`: scaffold offline HTML explainers with `init-explainer.mjs` and six editable starters (`editorial`, `tabbed`, `canvas`, `scrolly`, `doc`, `multidoc`). The shared React Flow map engine replaces the standalone Markdown compiler and SVG renderer.
 - `/atlas`: the viewer gets a collapsible level tree, breadcrumb top bar, `⌘K` search across levels, a `Read | Map` toggle, full screen and icon map controls.
+- `/atlas`: tests run with `bun test`; the engine and starters follow Biome (`biome.json`, the same formatting and rules as meridian-flow). `routes.test.mjs` checks a project atlas only when `ATLAS_CONFIG` names one.
+
+### Fixed
+- `/atlas` starters: map labels showed a literal `&amp;`.
+- `/atlas` engine: a token block the config lists as `@theme static` (Tailwind v4 static tokens) is served as `:root`, so the viewer gets its colors; before, it was served under its own selector, which browsers ignore.
+- `/atlas`: American spelling throughout (`color`, `center`, `neighbor`, `labeled`), so the engine can be copied unchanged into an en-US project.
 
 ## [0.25.2] - 2026-12-04
 

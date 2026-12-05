@@ -1,7 +1,7 @@
 /*
- * The viewers' layout and the diagram's look. Colours come only from the --map-* roles: the
+ * The viewers' layout and the diagram's look. Colors come only from the --map-* roles: the
  * config maps each role to a token of the project (served as tokens.css), and the few built here
- * are mixed from those. check.mjs fails on a raw colour, a role the config doesn't map, or a
+ * are mixed from those. check.mjs fails on a raw color, a role the config doesn't map, or a
  * variable nothing defines.
  */
 
@@ -18,11 +18,14 @@
   --map-ink-subtle: color-mix(in oklab, var(--map-quiet) 85%, var(--map-background));
   --map-warning-tint: color-mix(in oklab, var(--map-warning) 7%, var(--map-card));
   --map-scrim: color-mix(in oklab, var(--map-background) 68%, transparent);
-  --map-shadow-sm: 0 1px 2px color-mix(in oklab, var(--map-foreground) 6%, transparent),
+  --map-shadow-sm:
+    0 1px 2px color-mix(in oklab, var(--map-foreground) 6%, transparent),
     0 1px 3px color-mix(in oklab, var(--map-foreground) 4%, transparent);
-  --map-shadow-md: 0 8px 24px -4px color-mix(in oklab, var(--map-foreground) 12%, transparent),
+  --map-shadow-md:
+    0 8px 24px -4px color-mix(in oklab, var(--map-foreground) 12%, transparent),
     0 2px 6px -2px color-mix(in oklab, var(--map-foreground) 6%, transparent);
-  --map-shadow-lg: 0 12px 32px -8px color-mix(in oklab, var(--map-foreground) 8%, transparent),
+  --map-shadow-lg:
+    0 12px 32px -8px color-mix(in oklab, var(--map-foreground) 8%, transparent),
     0 2px 8px -2px color-mix(in oklab, var(--map-foreground) 4%, transparent);
 }
 
@@ -187,7 +190,9 @@ input {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 200px;
-  transition: color 120ms ease, background 120ms ease;
+  transition:
+    color 120ms ease,
+    background 120ms ease;
 }
 
 .topbar-crumbs button:hover {
@@ -225,7 +230,10 @@ input {
   font-size: 12.5px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
 }
 
 .search-trigger:hover {
@@ -282,7 +290,9 @@ input {
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .segmented button:hover {
@@ -314,7 +324,9 @@ input {
   color: var(--map-quiet);
   cursor: pointer;
   line-height: 1;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .icon-button:hover {
@@ -347,7 +359,10 @@ input {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease;
 }
 
 .text-button:hover {
@@ -381,7 +396,9 @@ input {
   border-right: 1px solid var(--map-border-subtle);
   min-height: 0;
   overflow: hidden;
-  transition: width 160ms ease, border-color 160ms ease;
+  transition:
+    width 160ms ease,
+    border-color 160ms ease;
 }
 
 .app.is-rail-collapsed .nav-rail {
@@ -450,7 +467,9 @@ input {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .rail-children .rail-item {
@@ -588,7 +607,11 @@ input {
 
 .flow .react-flow {
   --xy-background-color: var(--map-background);
-  --xy-background-pattern-dots-color-default: color-mix(in oklab, var(--map-quiet) 32%, transparent);
+  --xy-background-pattern-dots-color-default: color-mix(
+    in oklab,
+    var(--map-quiet) 32%,
+    transparent
+  );
   --xy-edge-stroke: var(--map-quiet);
   --xy-edge-stroke-width: 1.5;
   font-family: inherit;
@@ -673,7 +696,9 @@ input {
   border-radius: var(--radius);
   color: var(--map-quiet);
   cursor: pointer;
-  transition: background 110ms ease, color 110ms ease;
+  transition:
+    background 110ms ease,
+    color 110ms ease;
 }
 
 .legend summary::-webkit-details-marker {
@@ -846,7 +871,9 @@ input {
   color: var(--map-foreground);
   text-align: center;
   cursor: pointer;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .card-label {

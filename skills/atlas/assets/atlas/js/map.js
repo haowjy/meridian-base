@@ -41,8 +41,7 @@ function defaultPaintInline(node, markdown) {
   if (!markdown) return;
   const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
-  let m;
-  while ((m = re.exec(markdown))) {
+  for (let m = re.exec(markdown); m; m = re.exec(markdown)) {
     if (m.index > last) node.append(document.createTextNode(markdown.slice(last, m.index)));
     if (m[1] !== undefined) node.append(defaultEl("code", null, m[1]));
     else if (m[2] !== undefined) node.append(defaultEl("strong", null, m[2]));
@@ -66,7 +65,7 @@ function defaultPaintInline(node, markdown) {
   if (last < markdown.length) node.append(document.createTextNode(markdown.slice(last)));
 }
 
-function defaultAdjustablePanel(host, panel) {
+function defaultAdjustablePanel(host, _panel) {
   const wide = matchMedia("(min-width: 720px)");
   let width = 340;
   const grip = defaultEl("div", {
@@ -206,7 +205,11 @@ function labelMeasurer(el) {
 function titleMeasurer(el) {
   const context = document.createElement("canvas").getContext("2d");
   const probe = el("div", { class: "group-frame-label", style: "visibility:hidden" }, "x");
-  const frame = el("div", { class: "group-frame", style: "position:absolute;visibility:hidden" }, probe);
+  const frame = el(
+    "div",
+    { class: "group-frame", style: "position:absolute;visibility:hidden" },
+    probe,
+  );
   document.body.append(frame);
   const s = getComputedStyle(probe);
   const font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
@@ -269,8 +272,18 @@ function Frame({ data }) {
   const fractured = data.fractured === true;
   return h(
     "div",
-    { className: `group-frame ${fractured ? "is-fractured" : ""} ${dim ? "is-dim" : ""}`, "aria-hidden": true },
-    h("div", { className: "group-frame-label", style: data.title && { left: data.title.x, top: data.title.y } }, data.label),
+    {
+      className: `group-frame ${fractured ? "is-fractured" : ""} ${dim ? "is-dim" : ""}`,
+      "aria-hidden": true,
+    },
+    h(
+      "div",
+      {
+        className: "group-frame-label",
+        style: data.title && { left: data.title.x, top: data.title.y },
+      },
+      data.label,
+    ),
     fractured &&
       data.members?.map((member) =>
         h("div", {
@@ -318,7 +331,7 @@ function Arrow({ data, markerEnd, markerStart }) {
 
 const edgeTypes = { arrow: Arrow };
 
-/** The arrowheads every edge refers to by id, coloured from tokens by CSS. */
+/** The arrowheads every edge refers to by id, colored from tokens by CSS. */
 function Markers({ prefix }) {
   const arrow = (className) =>
     h(
@@ -351,14 +364,22 @@ function Markers({ prefix }) {
 function freeArea(diagram) {
   const outer = diagram.getBoundingClientRect();
   const cover = { top: 0, bottom: 0 };
-  for (const overlay of diagram.querySelectorAll(".diagram-tools, .diagram-zoom, .react-flow__controls, .legend, .crumbs")) {
+  for (const overlay of diagram.querySelectorAll(
+    ".diagram-tools, .diagram-zoom, .react-flow__controls, .legend, .crumbs",
+  )) {
     if (!overlay.checkVisibility()) continue;
     const r = overlay.getBoundingClientRect();
-    if (r.top + r.height / 2 < outer.top + outer.height / 2) cover.top = Math.max(cover.top, r.bottom - outer.top);
+    if (r.top + r.height / 2 < outer.top + outer.height / 2)
+      cover.top = Math.max(cover.top, r.bottom - outer.top);
     else cover.bottom = Math.max(cover.bottom, outer.bottom - r.top);
   }
   const top = cover.top + FIT_PAD;
-  return { x: 0, y: top, width: outer.width, height: Math.max(1, outer.height - top - cover.bottom - FIT_PAD) };
+  return {
+    x: 0,
+    y: top,
+    width: outer.width,
+    height: Math.max(1, outer.height - top - cover.bottom - FIT_PAD),
+  };
 }
 
 /** Fit the whole level in the free area: the opening view and the Fit button, so no box sits under an overlay. */
@@ -403,7 +424,20 @@ function icon(d) {
   );
 }
 
-function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, titleWidth, diagram, transition, arrangement, fullscreen, panelToggle }) {
+function Flow({
+  page,
+  layoutKey,
+  markerPrefix,
+  selectedId,
+  onChoose,
+  labelSize,
+  titleWidth,
+  diagram,
+  transition,
+  arrangement,
+  fullscreen,
+  panelToggle,
+}) {
   const { nodes: sourceNodes, frames = [], edges: sourceEdges, noteLinks } = page.mermaid;
   const flow = RF.useReactFlow();
   const authored = useMemo(
@@ -412,7 +446,12 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
   );
   // The legend's "Copy box positions" reads the boxes where they are now.
   arrangement.current = () =>
-    new Map(flow.getNodes().filter((n) => n.type !== "frame").map((n) => [n.id, n.position]));
+    new Map(
+      flow
+        .getNodes()
+        .filter((n) => n.type !== "frame")
+        .map((n) => [n.id, n.position]),
+    );
   const initial = useMemo(
     () => [
       ...frames.map((frame) => ({
@@ -522,14 +561,15 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
   );
   const frameRects = useMemo(() => {
     if (!placement.key || !rects) return new Map();
-    const notes = new Set(sourceNodes.filter((node) => node.kind === "note").map((node) => node.id));
+    const notes = new Set(
+      sourceNodes.filter((node) => node.kind === "note").map((node) => node.id),
+    );
     return frameShapes(frames, rects, titleWidth, notes);
   }, [placement.key, frames, rects, sourceNodes, titleWidth]);
   // One routing serves every selection: choosing a box changes which labels show, never where arrows run.
   const routes = useMemo(
     () =>
-      rects &&
-      routeLevel({ rects, frames: frameRects, edges: sourceEdges, noteLinks, labelSize }),
+      rects && routeLevel({ rects, frames: frameRects, edges: sourceEdges, noteLinks, labelSize }),
     [rects, frameRects, sourceEdges, noteLinks, labelSize],
   );
   const bounds = useRef(null);
@@ -543,12 +583,19 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
     const frame = requestAnimationFrame(() => {
       const area = areaNow.current;
       const transitionRect = transition?.box && rectsNow.current?.get(transition.box);
-      if (transitionRect && transition.direction === "up" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        transitionRect &&
+        transition.direction === "up" &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         zoomToRect(flow, transitionRect, area, 1.45);
         timer = setTimeout(() => fitLevel(flow, bounds.current, diagram, { duration: 420 }), 80);
         return;
       }
-      if (transition?.direction === "down" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        transition?.direction === "down" &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
         zoomToRect(
           flow,
           transitionRect ?? {
@@ -580,7 +627,12 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
           ? {
               ...node,
               position: { x: frame.x, y: frame.y },
-              data: { ...node.data, fractured: frame.fractured, members: frame.members, title: { x: frame.title.x - frame.x, y: frame.title.y - frame.y } },
+              data: {
+                ...node.data,
+                fractured: frame.fractured,
+                members: frame.members,
+                title: { x: frame.title.x - frame.x, y: frame.title.y - frame.y },
+              },
               style: { width: frame.w, height: frame.h },
             }
           : node;
@@ -663,7 +715,12 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
         onNodeDragStop: () =>
           saveLayout(
             layoutKey,
-            Object.fromEntries(flow.getNodes().filter((n) => n.type !== "frame").map((n) => [n.id, n.position])),
+            Object.fromEntries(
+              flow
+                .getNodes()
+                .filter((n) => n.type !== "frame")
+                .map((n) => [n.id, n.position]),
+            ),
           ),
         onPaneClick: () => onChoose(null),
         nodesDraggable: true,
@@ -713,7 +770,9 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
             "aria-label": "Fit to view",
             title: "Fit to view",
           },
-          icon("M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"),
+          icon(
+            "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2",
+          ),
         ),
         h(
           "button",
@@ -753,7 +812,9 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
               "aria-label": panelToggle.open ? "Hide inspector" : "Show inspector",
               title: panelToggle.open ? "Hide inspector" : "Show inspector",
             },
-            icon("M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18"),
+            icon(
+              "M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18",
+            ),
           ),
       ),
     ),
@@ -764,11 +825,15 @@ function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, 
  * Mounts the map of `page` (parsed, at repo `path`) into `host`. `nav.go(hash)` opens another
  * route; `nav.replace(hash)` changes the address without a history entry. Returns { select(id), dispose() }.
  */
-export function createMap(host, { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} }) {
+export function createMap(
+  host,
+  { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} },
+) {
   const el = env.el ?? defaultEl;
   const paintInline = env.paintInline ?? defaultPaintInline;
   const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
-  const resolveRoute = env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
+  const resolveRoute =
+    env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
   const storageKey = env.storageKey ?? ((name) => `atlas-map:${location.pathname}:${name}`);
   const adjustablePanel = env.adjustablePanel ?? defaultAdjustablePanel;
   const showPanel = env.showPanel ?? (() => setPanelOpen(true));
@@ -934,12 +999,7 @@ export function createMap(host, { page, path = "", nav, screens, transition, cru
       el(
         "div",
         { class: "panel-intro" },
-        el(
-          "h1",
-          null,
-          page.title,
-          page.view && el("span", { class: "view-kind" }, page.view),
-        ),
+        el("h1", null, page.title, page.view && el("span", { class: "view-kind" }, page.view)),
         paragraph(page.intro, "panel-description"),
       ),
       el("h2", null, "Boxes on this page"),
@@ -991,7 +1051,7 @@ export function createMap(host, { page, path = "", nav, screens, transition, cru
       ),
       sub && paragraph(sub, "sub"),
       ...about.map((text) => paragraph(text)),
-      value("Shot") && shotCrop && shotCrop(screens, value("Shot")),
+      value("Shot") && shotCrop?.(screens, value("Shot")),
       ...section.items
         .filter((it) => it.key === "Breaks" || it.key === "Drift")
         .map((it) =>
@@ -1023,7 +1083,7 @@ export function createMap(host, { page, path = "", nav, screens, transition, cru
       links("Machines", value("Machines")),
       links("Docs", value("Docs")),
       connections(id),
-      value("Shot") && shotView && shotView(screens, value("Shot")),
+      value("Shot") && shotView?.(screens, value("Shot")),
       links("See", value("See")),
       opensSection(id, value("Opens")),
     ]);
@@ -1272,7 +1332,9 @@ export function mountMaps(host, pages, rootId, options = {}) {
     } else {
       const target = options.fullscreenTarget ?? host.closest?.(".map-frame") ?? host;
       const bodyClass =
-        options.fullscreenBodyClass === undefined ? "has-fullscreen-map" : options.fullscreenBodyClass;
+        options.fullscreenBodyClass === undefined
+          ? "has-fullscreen-map"
+          : options.fullscreenBodyClass;
       fs = createFullscreen({
         target,
         bodyClass,
@@ -1387,7 +1449,8 @@ export function mountMaps(host, pages, rootId, options = {}) {
   }
 
   function open(targetId, { transition, selectBoxId = null, trail: explicitTrail } = {}) {
-    const targetTrail = explicitTrail ?? pathTo(targetId) ?? (pageEntry(targetId) ? [targetId] : null);
+    const targetTrail =
+      explicitTrail ?? pathTo(targetId) ?? (pageEntry(targetId) ? [targetId] : null);
     if (!targetTrail) return false;
     if (mounted && currentMap && trail.at(-1) === targetId && !transition) {
       currentMap.select(selectBoxId);

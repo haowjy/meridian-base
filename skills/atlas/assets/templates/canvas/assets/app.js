@@ -86,7 +86,9 @@
   const pages = new Map();
   const pageOrder = [];
 
-  for (const script of document.querySelectorAll('script[type="text/atlas-map"], script[type="text/atlas-doc"]')) {
+  for (const script of document.querySelectorAll(
+    'script[type="text/atlas-map"], script[type="text/atlas-doc"]',
+  )) {
     const id = script.dataset.id;
     if (!id) continue;
     const isDoc = script.type === "text/atlas-doc";
@@ -198,7 +200,8 @@
         title: name || node.id,
         sub,
         kind: node.kind,
-        haystack: `${name} ${sub} ${node.id} ${node.kind} ${entry.title} ${desc} ${paths}`.toLowerCase(),
+        haystack:
+          `${name} ${sub} ${node.id} ${node.kind} ${entry.title} ${desc} ${paths}`.toLowerCase(),
       });
     }
   }
@@ -419,11 +422,7 @@
         const [targetId, targetBox] = raw.split("/");
         if (!targetId || !pages.has(targetId)) return;
         e.preventDefault();
-        openTrail(
-          trailTo(targetId),
-          undefined,
-          targetBox ? decodeURIComponent(targetBox) : null,
-        );
+        openTrail(trailTo(targetId), undefined, targetBox ? decodeURIComponent(targetBox) : null);
       });
     }
   }
@@ -458,7 +457,7 @@
     // Intro / caption
     const introMd = Array.isArray(page.intro)
       ? page.intro.join("\n\n")
-      : (page.intro || entry.caption);
+      : page.intro || entry.caption;
     if (introMd) {
       const leadWrap = document.createElement("div");
       leadWrap.className = "read-lead";
@@ -821,11 +820,7 @@
     const [hashPage, hashBox] = rawHash.split("/");
     const targetId = hashPage && pages.has(hashPage) ? hashPage : pageOrder[0];
     if (targetId) {
-      openTrail(
-        trailTo(targetId),
-        undefined,
-        hashBox ? decodeURIComponent(hashBox) : null,
-      );
+      openTrail(trailTo(targetId), undefined, hashBox ? decodeURIComponent(hashBox) : null);
     }
   }
 
