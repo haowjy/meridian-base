@@ -131,25 +131,4 @@ body {
     align-items: flex-start;
     text-align: left;
   }
-
-  .map-frame .map-workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(280px, 44vh) auto;
-    height: auto;
-  }
-
-  .map-frame.is-fullscreen .map-workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) 36vh;
-  }
-
-  .map-frame .panel {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    max-height: 280px;
-  }
-
-  .map-frame.is-fullscreen .panel {
-    max-height: none;
-  }
 }
