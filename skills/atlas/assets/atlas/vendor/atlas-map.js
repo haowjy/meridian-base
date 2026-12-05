@@ -940,6 +940,10 @@ async function elkLayout(level, sizes, labelSize) {
       "elk.spacing.edgeLabel": "6",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
+      // Wraps a long chain onto more rows instead of drawing a strip the reader must pan along.
+      // A fixed shape, not the drawing area's, so the layout doesn't move when the window resizes.
+      "elk.layered.wrapping.strategy": "MULTI_EDGE",
+      "elk.aspectRatio": "1.6",
     },
     children,
     edges,
