@@ -275,7 +275,7 @@ code {
   padding: 1.5px 5px;
   border-radius: 4px;
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .footnote {
@@ -1022,7 +1022,7 @@ tbody tr:hover td {
 
 .panel li {
   margin: 6px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .box-list .sub-line {
@@ -1529,7 +1529,7 @@ tbody tr:hover td {
   font-size: 11px;
   color: var(--muted);
   margin-top: 4px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .co-legend .jump {
   margin-left: 30px;

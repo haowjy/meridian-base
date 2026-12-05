@@ -400,7 +400,7 @@ button {
   border-radius: 4px;
   background: var(--surface-muted);
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* Code blocks with icon-only Copy button */
@@ -1055,7 +1055,7 @@ button {
 }
 .panel li {
   margin: 5px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .panel ul.box-list li {
   margin: 0;

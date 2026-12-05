@@ -119,7 +119,7 @@ code {
   border-radius: 4px;
   background: var(--surface-muted);
   color: var(--ink);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---- Compact sticky topbar (48px) ---- */
@@ -1153,7 +1153,7 @@ code {
 
 .panel li {
   margin: 6px 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .box-list .sub-line {
@@ -1429,7 +1429,7 @@ code {
   font-size: 11px;
   color: var(--muted);
   margin-top: 4px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ---- Reduced motion ---- */
