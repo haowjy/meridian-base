@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.8] - 2026-12-05
+
 ### Changed
 - Model notes from use, written to act on: `description` says when to pick a model, `prompting` how to brief it and why, `note` an effort setting. `opus` (brief: mark decisions settled, name what needs no confirmation and unwanted guardrails), `neon` (exact instructions, fixes, cleanup, UI, user-facing writing; brief: report what it didn't verify, review its work; `default_effort = "high"`; drop stale "never launches it"), `sol` (brute-strength long work; brief: checkable finish line, binding rules, verify claims), `astra` (proof or persistence; brief: scope tightly), `fable` (rare step-back only), `deepseek` and `luna` (bounded tasks; briefing reasons), `argon` (inline-text rule moved to prompting), `glm`, `terra` cleanups. Effort notes on `sonnet`, `hydrogen`.
 - `/atlas` docs: `SKILL.md` says both outputs are copies and how to keep each current after the skill updates; the walkthrough's refresh section speaks to an explainer's author, not the skill's maintainer.
