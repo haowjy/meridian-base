@@ -1,21 +1,12 @@
-/* What both viewers share: DOM helper, theme, page fetching, and the top bar. */
+/* What the viewer shares: persisted panel state, theme, page fetching, and the top bar. */
 import { DARK, storageKey } from "./config.js";
+import { adjustablePanel as createAdjustablePanel, el } from "./dom.js";
 import { parsePage } from "./pages.js";
+
+export { el };
 
 /** Where the dev server serves the repo's files, relative to index.html. */
 const REPO_ROOT = "repo/";
-
-/** el("a", { href, class }, child, ...): children are nodes or strings; false/null are skipped. */
-export function el(tag, attrs, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs ?? {})) {
-    if (value == null || value === false) continue;
-    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? "" : value);
-  }
-  node.append(...children.flat().filter((c) => c != null && c !== false));
-  return node;
-}
 
 // ---- The side panel: the reader sets its width and hides it; both are kept in this browser ----
 
@@ -82,66 +73,21 @@ export function showPanel() {
  * the panel sits under the diagram and none of this applies.
  */
 export function adjustablePanel(host, panel) {
-  const wide = matchMedia("(min-width: 720px)");
-  const grip = el("div", {
-    class: "panel-grip",
-    role: "separator",
-    tabindex: "0",
-    "aria-orientation": "vertical",
-    "aria-label": "Resize the details panel",
-    title: "Drag to resize; double-click to reset",
+  return createAdjustablePanel(host, panel, {
+    defaultWidth: PANEL_WIDTH,
+    maxWidth: 900,
+    getState: () => panelState,
+    onWidth: (width) => {
+      panelState.width = width;
+    },
+    onCommit: (width) => setPanel({ width }),
+    onRegister: (follow) => {
+      layPanel = follow;
+      return () => {
+        if (layPanel === follow) layPanel = null;
+      };
+    },
   });
-  host.append(grip);
-
-  // The panel keeps a readable width, and the diagram keeps room beside it.
-  const fit = (w) => Math.round(Math.max(240, Math.min(w, 900, host.clientWidth - 320)));
-  function lay() {
-    const on = wide.matches;
-    const shown = panelState.hidden ? 0 : fit(panelState.width);
-    host.style.gridTemplateColumns = on ? `minmax(0, 1fr) ${shown}px` : "";
-    panel.hidden = on && panelState.hidden;
-    grip.hidden = !on || panelState.hidden;
-    grip.style.right = `${shown - 4}px`;
-    grip.setAttribute("aria-valuenow", String(shown));
-  }
-
-  grip.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    grip.setPointerCapture(event.pointerId);
-    host.classList.add("resizing");
-  });
-  grip.addEventListener("pointermove", (event) => {
-    if (!grip.hasPointerCapture(event.pointerId)) return;
-    // Laid out, not saved, on each move: the drop saves.
-    panelState.width = fit(host.getBoundingClientRect().right - event.clientX);
-    lay();
-  });
-  const drop = () => {
-    host.classList.remove("resizing");
-    setPanel({});
-  };
-  grip.addEventListener("pointerup", drop);
-  grip.addEventListener("pointercancel", drop);
-  grip.addEventListener("dblclick", () => setPanel({ width: PANEL_WIDTH }));
-  grip.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: 16, ArrowRight: -16 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    setPanel({ width: fit(fit(panelState.width) + step) });
-  });
-  const follow = () => lay();
-  wide.addEventListener("change", follow);
-  addEventListener("resize", follow);
-  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(follow) : null;
-  observer?.observe(host);
-  layPanel = follow;
-  lay();
-  return () => {
-    wide.removeEventListener("change", follow);
-    removeEventListener("resize", follow);
-    observer?.disconnect();
-    if (layPanel === follow) layPanel = null;
-  };
 }
 
 /**

@@ -95,7 +95,7 @@ the skill directory. Then refresh the explainer's vendored files without
 replacing its HTML, styles, data, or media.
 
 ```sh
-node <skill-dir>/scripts/bundle-map.mjs <skill-dir>/assets/atlas/vendor/atlas-map.js
+node <skill-dir>/scripts/bundle-map.mjs
 node <skill-dir>/scripts/init-explainer.mjs --refresh-assets my-explainer/
 ```
 

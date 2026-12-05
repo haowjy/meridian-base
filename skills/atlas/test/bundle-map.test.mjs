@@ -16,7 +16,7 @@ test("the shipped map bundle matches the generator and parses maps as a classic 
   execFileSync(process.execPath, [script, output]);
   const bundle = readFileSync(output, "utf8");
   const shipped = readFileSync(
-    new URL("../assets/atlas/vendor/atlas-map.js", import.meta.url),
+    new URL("../assets/explainer/atlas-map.js", import.meta.url),
     "utf8",
   );
   assert.ok(bundle === shipped, "Rebuild the shipped bundle with scripts/bundle-map.mjs.");

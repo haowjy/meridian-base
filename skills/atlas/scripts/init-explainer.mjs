@@ -16,20 +16,21 @@ export const TEMPLATES = Object.freeze({
 });
 
 const runtime = {
-  "vendor/react-18.3.1.production.min.js": "react.min.js",
-  "vendor/react-dom-18.3.1.production.min.js": "react-dom.min.js",
-  "js/jsx-runtime.js": "jsx-runtime.js",
-  "vendor/xyflow-react-12.12.0.umd.js": "xyflow.min.js",
-  "vendor/xyflow-react-12.12.0-base.css": "xyflow-base.css",
-  "vendor/elk-0.10.0.bundled.js": "elk.bundled.js",
-  "vendor/atlas-map.js": "atlas-map.js",
+  "atlas/vendor/react-18.3.1.production.min.js": "react.min.js",
+  "atlas/vendor/react-dom-18.3.1.production.min.js": "react-dom.min.js",
+  "atlas/js/jsx-runtime.js": "jsx-runtime.js",
+  "atlas/vendor/xyflow-react-12.12.0.umd.js": "xyflow.min.js",
+  "atlas/vendor/xyflow-react-12.12.0-base.css": "xyflow-base.css",
+  "atlas/styles/map.css": "atlas-map.css",
+  "atlas/vendor/elk-0.10.0.bundled.js": "elk.bundled.js",
+  "explainer/atlas-map.js": "atlas-map.js",
 };
 
 function copyAssets(targetDir, withMarked) {
   const destination = join(targetDir, "assets");
   mkdirSync(destination, { recursive: true });
   for (const [source, name] of Object.entries(runtime)) {
-    copyFileSync(join(assets, "atlas", source), join(destination, name));
+    copyFileSync(join(assets, source), join(destination, name));
   }
   if (withMarked) {
     copyFileSync(join(assets, "atlas/vendor/marked.min.js"), join(destination, "marked.min.js"));

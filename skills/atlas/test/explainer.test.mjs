@@ -8,15 +8,16 @@ import { fileURLToPath } from "node:url";
 import { initExplainer, refreshAssets, TEMPLATES } from "../scripts/init-explainer.mjs";
 
 const script = fileURLToPath(new URL("../scripts/init-explainer.mjs", import.meta.url));
-const vendor = new URL("../assets/atlas/", import.meta.url);
+const assets = new URL("../assets/", import.meta.url);
 const runtime = [
-  ["vendor/react-18.3.1.production.min.js", "react.min.js"],
-  ["vendor/react-dom-18.3.1.production.min.js", "react-dom.min.js"],
-  ["js/jsx-runtime.js", "jsx-runtime.js"],
-  ["vendor/xyflow-react-12.12.0.umd.js", "xyflow.min.js"],
-  ["vendor/xyflow-react-12.12.0-base.css", "xyflow-base.css"],
-  ["vendor/elk-0.10.0.bundled.js", "elk.bundled.js"],
-  ["vendor/atlas-map.js", "atlas-map.js"],
+  ["atlas/vendor/react-18.3.1.production.min.js", "react.min.js"],
+  ["atlas/vendor/react-dom-18.3.1.production.min.js", "react-dom.min.js"],
+  ["atlas/js/jsx-runtime.js", "jsx-runtime.js"],
+  ["atlas/vendor/xyflow-react-12.12.0.umd.js", "xyflow.min.js"],
+  ["atlas/vendor/xyflow-react-12.12.0-base.css", "xyflow-base.css"],
+  ["atlas/styles/map.css", "atlas-map.css"],
+  ["atlas/vendor/elk-0.10.0.bundled.js", "elk.bundled.js"],
+  ["explainer/atlas-map.js", "atlas-map.js"],
 ];
 const starterFiles = ["index.html", "style.css", "data.js"];
 
@@ -50,13 +51,16 @@ test("each starter copies its author files and offline runtime", (t) => {
       assert.deepEqual(readFileSync(join(dir, name)), readFileSync(templateFile));
     }
     for (const [from, to] of runtime) {
-      assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, vendor)));
+      assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, assets)));
     }
 
     const marked = join(dir, "assets/marked.min.js");
     const html = readFileSync(join(dir, "index.html"), "utf8");
     if (html.includes("marked.min.js")) {
-      assert.deepEqual(readFileSync(marked), readFileSync(new URL("vendor/marked.min.js", vendor)));
+      assert.deepEqual(
+        readFileSync(marked),
+        readFileSync(new URL("atlas/vendor/marked.min.js", assets)),
+      );
     } else {
       assert.ok(!existsSync(marked));
     }
@@ -109,7 +113,7 @@ test("refresh replaces only vendored runtime files and follows the page's Marked
   for (const [name, content] of Object.entries(edits)) {
     assert.equal(readFileSync(join(dir, name), "utf8"), content);
   }
-  for (const [from, to] of [...runtime, ["vendor/marked.min.js", "marked.min.js"]]) {
-    assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, vendor)));
+  for (const [from, to] of [...runtime, ["atlas/vendor/marked.min.js", "marked.min.js"]]) {
+    assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, assets)));
   }
 });

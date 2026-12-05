@@ -6,7 +6,11 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["skills/atlas/**", "!skills/atlas/assets/atlas/vendor"]
+    "includes": [
+      "skills/atlas/**",
+      "!skills/atlas/assets/atlas/vendor",
+      "!skills/atlas/assets/explainer/atlas-map.js"
+    ]
   },
   "formatter": {
     "enabled": true,
