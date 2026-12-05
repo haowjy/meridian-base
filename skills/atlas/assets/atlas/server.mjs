@@ -38,6 +38,7 @@ const IMAGE_TYPES = {
 const ENGINE_FILES =
   /^\/(?:index\.html|js\/[\w.-]+\.js|styles\/page\.css|vendor\/[\w.-]+\.(?:css|js))$/;
 const REFRESH_MS = 2000;
+const MAX_COORD = 1_000_000;
 
 /**
  * Loads the config at `configFile` and returns `handle(rawPath) → Response`, a plain
@@ -165,12 +166,35 @@ export async function createAtlasServer(configFile) {
     };
   }
 
-  function savePositionsResponse(rawBody) {
+  function savePositionsResponse(rawBody, headers = {}) {
     const fail = (status, message) => ({
       status,
       headers: { ...hardened, "content-type": "text/plain; charset=utf-8" },
       body: message,
     });
+    const host = typeof headers.host === "string" ? headers.host.trim().toLowerCase() : "";
+    const origin = typeof headers.origin === "string" ? headers.origin.trim() : "";
+    let originHost = null;
+    if (origin) {
+      try {
+        const parsed = new URL(origin);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          originHost = parsed.host.toLowerCase();
+        }
+      } catch {
+        originHost = null;
+      }
+    }
+    if (!host || !originHost || originHost !== host) {
+      return fail(403, "Origin must match this server.");
+    }
+    const contentType = String(headers["content-type"] ?? "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (contentType !== "application/json") {
+      return fail(415, "Content-Type must be application/json.");
+    }
     let payload;
     try {
       payload = JSON.parse(rawBody || "");
@@ -231,11 +255,26 @@ export async function createAtlasServer(configFile) {
       if (seen.has(id)) {
         return fail(400, `Duplicate box position for "${id}".`);
       }
-      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) {
+      if (
+        !pos ||
+        !Number.isFinite(pos.x) ||
+        !Number.isFinite(pos.y) ||
+        Math.abs(pos.x) > MAX_COORD ||
+        Math.abs(pos.y) > MAX_COORD
+      ) {
         return fail(400, `Invalid coordinates for box "${id}".`);
       }
       seen.add(id);
       entries.push([id, { x: pos.x, y: pos.y }]);
+    }
+    const missingSaved = page.mermaid.positions
+      .map((p) => p.id)
+      .filter((id) => nodeIds.has(id) && !seen.has(id));
+    if (missingSaved.length) {
+      return fail(
+        400,
+        `Positions must include every currently saved box (missing: ${missingSaved.join(", ")}).`,
+      );
     }
     const lines = positionLines(entries);
     const updated = replacePositionLines(text, lines);
@@ -264,7 +303,7 @@ export async function createAtlasServer(configFile) {
     if (/(^|\/)\.\.?(\/|$)|\\|\0/.test(pathname)) return reject;
     const rest = pathname.slice(ENTRY.length - 1);
     if (method === "POST") {
-      if (rest === "/positions") return savePositionsResponse(options.body);
+      if (rest === "/positions") return savePositionsResponse(options.body, options.headers);
       return {
         status: 405,
         headers: { ...hardened, "content-type": "text/plain; charset=utf-8" },

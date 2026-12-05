@@ -26,7 +26,7 @@ export function atlasPlugin(configFile) {
             return;
           }
         }
-        const result = handle(pathname, { method: req.method, body });
+        const result = handle(pathname, { method: req.method, headers: req.headers, body });
         if (result) send(req, res, result);
         else next();
       });
