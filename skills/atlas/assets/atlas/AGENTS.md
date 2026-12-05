@@ -21,9 +21,9 @@ to adopt it and lists the config; [example/](example/) is a working toy.
   pages the same way. Change the page format there, in `check.mjs` and in the README together. A
   Mermaid `subgraph` is called a frame in code and reader-facing messages; `group` remains only a
   box kind, never the React Flow node type for a frame.
-- [`index.html`](index.html) and `styles/page.css` hold no content and no colors: [`page.css`](styles/page.css) paints with `--map-*`
+- [`index.html`](index.html) and `styles/` ([`map.css`](styles/map.css), [`page.css`](styles/page.css)) hold no content and no colors: they paint with `--map-*`
   roles only, which the config's `tokens.roles` maps to the project's tokens (a few are mixed from
-  those in [`page.css`](styles/page.css)). Where the page needs a color no role gives, add a role to the README's list and
+  those in [`map.css`](styles/map.css) and [`page.css`](styles/page.css)). Where the page needs a color no role gives, add a role to the README's list and
   to every config (`example/` too); `check.mjs` fails a raw color here and an unmapped role.
 - Read colors from `<html>`, not an element lower down, so the `--map-*` roles have resolved in
   the current theme.

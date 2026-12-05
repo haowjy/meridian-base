@@ -930,17 +930,27 @@ const source = tokenSource(config, repo);
 const tokens = readTokens(source.root, source.tokens);
 for (const block of tokens.missing) fail("tokens", `${block}: no such block.`);
 {
-  const css = readFileSync(join(here, "styles/page.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1].slice(2)));
+  const sheets = readdirSync(join(here, "styles"))
+    .filter((file) => file.endsWith(".css"))
+    .sort()
+    .map((file) => ({
+      name: `styles/${file}`,
+      css: readFileSync(join(here, "styles", file), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+    }));
+  const own = new Set(
+    sheets.flatMap(({ css }) => [...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1].slice(2))),
+  );
   const mapped = source.tokens.roles ?? {};
   const used = new Set();
-  const raw = css.match(/#[0-9a-fA-F]{3,8}\b|\b(?:oklch|oklab|rgba?|hsla?|hwb|lab|lch)\(/g);
-  if (raw) fail("styles/page.css", `holds a raw color (${raw[0]}): use a --map-* role.`);
-  for (const match of css.matchAll(/var\(\s*--([\w-]+)\s*(,)?/g)) {
-    const [, name, fallback] = match;
-    if (own.has(name) || fallback) continue;
-    if (name.startsWith("map-")) used.add(name.slice(4));
-    else fail("styles/page.css", `uses --${name}: it paints with --map-* roles only.`);
+  for (const { name, css } of sheets) {
+    const raw = css.match(/#[0-9a-fA-F]{3,8}\b|\b(?:oklch|oklab|rgba?|hsla?|hwb|lab|lch)\(/g);
+    if (raw) fail(name, `holds a raw color (${raw[0]}): use a --map-* role.`);
+    for (const match of css.matchAll(/var\(\s*--([\w-]+)\s*(,)?/g)) {
+      const [, varName, fallback] = match;
+      if (own.has(varName) || fallback) continue;
+      if (varName.startsWith("map-")) used.add(varName.slice(4));
+      else fail(name, `uses --${varName}: it paints with --map-* roles only.`);
+    }
   }
   // The scripts read roles too (Mermaid's theme).
   for (const file of readdirSync(join(here, "js")))
@@ -952,7 +962,7 @@ for (const block of tokens.missing) fail("tokens", `${block}: no such block.`);
     if (!(role in mapped))
       fail(
         "tokens.roles",
-        `${role}: styles/page.css paints with --map-${role}, and no token is mapped to it.`,
+        `${role}: styles/ paints with --map-${role}, and no token is mapped to it.`,
       );
   for (const [role, token] of Object.entries(mapped)) {
     if (!used.has(role))

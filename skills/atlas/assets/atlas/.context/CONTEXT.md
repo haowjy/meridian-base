@@ -44,8 +44,8 @@ How the viewer and server work, for changing them. The rules an edit must keep a
   level page is reached by a box's `Opens`; `loadLevelPages` in [`pages.js`](../js/pages.js) builds the set and each page's
   breadcrumb trail, and the viewer and [`check.mjs`](../check.mjs) both call it.
 - [`tokens.mjs`](../tokens.mjs) serves the config's `tokens.roles` at `/atlas/tokens.css` as `--map-<role>: var(<token>)`,
-  after the token files' blocks. `--map-muted`, `--map-ink-subtle` and `--map-warning-tint` are mixed from
-  roles in [`page.css`](../styles/page.css).
+  after the token files' blocks. `--map-muted`, `--map-surface-subtle`, `--map-ink-2`, `--map-ink-subtle` and `--map-warning-tint` are mixed from
+  roles in [`map.css`](../styles/map.css) (shared with the explainer starters as `assets/atlas-map.css`); viewer-only `--map-scrim` and `--map-shadow-lg` live in [`page.css`](../styles/page.css).
 - **Screens** ([`screens.js`](../js/screens.js)): the config's `screens` manifest is fetched once at start (`loadScreens`; none if
   the config has none; a manifest that doesn't load or parse is logged to the console and each `Shot` shows a
   "Screenshot unavailable" note in its place, not a blank). `shotCrop` is a CSS background crop of a region (percentages, so it scales with its
