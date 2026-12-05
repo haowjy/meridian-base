@@ -13,10 +13,11 @@ For software-specific atlas config (`arrows.imports`, `Paths`, `services`,
 
 ## Draw Each Page
 
-- **One diagram, under ~12 boxes.** Draw the relationships the reader follows,
+- **One diagram the reader can follow.** Draw the relationships the reader follows,
   not every link that exists: a diagram with every acquaintance or link on it is
-  unreadable. When a page grows past ~12 boxes, move part of it to a child page
-  that a box `Opens` instead of drawing a huge diagram (`check.mjs` warns over 12).
+  unreadable. Arrows tangle a page sooner than boxes do; when one gets hard to
+  follow (often somewhere past a dozen boxes), move part of it to a child page
+  that a box `Opens`, or frame boxes that belong together.
 - **A name and a one-line role on every box**, in the reader's words, so the
   diagram reads without the panel.
 - **A labeled Mermaid `subgraph` is a frame around a real boundary or

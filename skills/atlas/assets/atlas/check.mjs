@@ -40,9 +40,7 @@ const STATE_MACHINES_INDEX = config.stateMachines?.index;
 const DEPENDENCIES = config.nav?.dependencies ? config.dependencies.page : null;
 const JOURNEYS_ON = Boolean(config.nav?.journeys);
 const problems = [];
-const warnings = [];
 const fail = (where, message) => problems.push(`${where}: ${message}`);
-const warn = (where, message) => warnings.push(`${where}: ${message}`);
 const read = (path) => readFileSync(join(repo, path), "utf8");
 const shown = (path) =>
   config.serveSource !== false ||
@@ -298,13 +296,7 @@ for (const { file, path, page } of levels) {
     boxes.push({ id: s.id, page: file, path, kind: node.kind, paths, opens });
   }
 
-  // ---- Page size & authored layout feedback ----
-  const boxCount = nodes.filter((n) => n.kind !== "note").length;
-  if (boxCount > 12)
-    warn(
-      file,
-      `${boxCount} boxes (keep pages under 12): move part of this diagram to a child page that a box Opens.`,
-    );
+  // ---- Authored layout feedback ----
   const authoredPositions = page.mermaid.positions;
   const positionsValid =
     authoredPositions.length > 0 &&
@@ -970,10 +962,6 @@ for (const block of tokens.missing) fail("tokens", `${block}: no such block.`);
   }
 }
 
-if (warnings.length) {
-  console.warn(`atlas: ${warnings.length} warning${warnings.length === 1 ? "" : "s"}`);
-  for (const warning of warnings) console.warn(`  ${warning}`);
-}
 if (problems.length) {
   console.error(`atlas: ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
   for (const problem of problems) console.error(`  ${problem}`);
