@@ -76,19 +76,16 @@ for (const level of targets) {
   const authored = values["only-missing"]
     ? new Map(existing.map(({ id, x, y }) => [id, { x, y }]))
     : new Map();
-  const laid = await layoutLevel(
-    {
-      nodes,
-      frames,
-      edges,
-      noteLinks,
-      direction,
-      sizes,
-      labelSize: estimateLabelSize,
-      authored,
-    },
-    { width: 1280, height: 800 },
-  );
+  const laid = await layoutLevel({
+    nodes,
+    frames,
+    edges,
+    noteLinks,
+    direction,
+    sizes,
+    labelSize: estimateLabelSize,
+    authored,
+  });
   const lines = positionLines(laid.positions);
   if (values.write) {
     const file = join(repo, level.path);

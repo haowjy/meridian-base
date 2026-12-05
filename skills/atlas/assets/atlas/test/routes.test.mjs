@@ -227,7 +227,7 @@ async function layoutPage(
   const sizes = new Map(nodes.map((n) => [n.id, estimateNodeSize(n)]));
   const labelSize = estimateLabelSize;
   const level = { nodes, frames, edges, noteLinks, direction, sizes, labelSize, authored };
-  const laid = await layoutLevel(level, { width: 1280, height: 800 });
+  const laid = await layoutLevel(level);
   const rects = new Map(
     nodes.map((n) => [
       n.id,

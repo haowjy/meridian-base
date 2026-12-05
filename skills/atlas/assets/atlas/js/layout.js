@@ -297,7 +297,7 @@ async function elkLayout(level, sizes, labelSize) {
  * containers. `level.authored` (id → { x, y }) holds the positions the page itself carries; a box
  * with one stays there, and ELK places the rest around those.
  */
-export async function layoutLevel(level, area = { width: 1280, height: 800 }) {
+export async function layoutLevel(level) {
   const authored = level.authored ?? new Map();
   const frameDefs = level.frames ?? [];
   const frames = new Map(frameDefs.map((frame) => [frame.id, frame]));
@@ -327,6 +327,5 @@ export async function layoutLevel(level, area = { width: 1280, height: 800 }) {
     if (rect) frameRects.set(frame.id, rect);
   }
   const bounds = boundsOf(positions, sizes, frames);
-  const zoom = fitZoom(bounds, area);
-  return { positions, frames: frameRects, bounds, zoom };
+  return { positions, frames: frameRects, bounds };
 }

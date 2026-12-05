@@ -332,19 +332,16 @@ for (const { file, path, page } of levels) {
       }
     }
     const authored = new Map(authoredPositions.map(({ id, x, y }) => [id, { x, y }]));
-    const laid = await layoutLevel(
-      {
-        nodes,
-        frames,
-        edges,
-        noteLinks: page.mermaid.noteLinks,
-        direction: page.mermaid.direction,
-        sizes,
-        labelSize: estimateLabelSize,
-        authored,
-      },
-      { width: 1280, height: 800 },
-    );
+    const laid = await layoutLevel({
+      nodes,
+      frames,
+      edges,
+      noteLinks: page.mermaid.noteLinks,
+      direction: page.mermaid.direction,
+      sizes,
+      labelSize: estimateLabelSize,
+      authored,
+    });
     const rects = new Map(
       nodes.map((n) => [
         n.id,

@@ -492,14 +492,14 @@ function Flow({
     (a, b) => a.width === b.width && a.height === b.height,
   );
   const measured = RF.useNodesInitialized();
-  // Laid out once per drawing area and per Reset; a drag only changes positions, never this key.
-  const [placement, setPlacement] = useState({ key: null, reset: 0 });
-  const areaKey = `${area.width}x${area.height}:${placement.reset}`;
+  // Laid out once on mount and per Reset; drags and resizes never re-run layout.
+  const [placement, setPlacement] = useState({ laid: -1, reset: 0 });
+  const laidOut = placement.laid === placement.reset;
   const areaNow = useRef(area);
   areaNow.current = area;
 
   useEffect(() => {
-    if (!measured || placement.key === areaKey || !area.width) return;
+    if (!measured || laidOut) return;
     let cancelled = false;
     const sizes = new Map(flow.getNodes().map((n) => [n.id, n.measured]));
     const authored = new Map(page.mermaid.positions.map(({ id, x, y }) => [id, { x, y }]));
@@ -507,19 +507,16 @@ function Flow({
     const useSaved = sourceNodes.every(
       (n) => Number.isFinite(saved[n.id]?.x) && Number.isFinite(saved[n.id]?.y),
     );
-    layoutLevel(
-      {
-        nodes: sourceNodes,
-        frames,
-        edges: sourceEdges,
-        noteLinks,
-        direction: page.mermaid.direction,
-        sizes,
-        labelSize,
-        authored,
-      },
-      area,
-    ).then(({ positions, frames: layoutFrames }) => {
+    layoutLevel({
+      nodes: sourceNodes,
+      frames,
+      edges: sourceEdges,
+      noteLinks,
+      direction: page.mermaid.direction,
+      sizes,
+      labelSize,
+      authored,
+    }).then(({ positions, frames: layoutFrames }) => {
       if (cancelled) return;
       setNodes((current) =>
         current.map((n) => {
@@ -538,16 +535,14 @@ function Flow({
           };
         }),
       );
-      setPlacement((p) => ({ ...p, key: areaKey }));
+      setPlacement((p) => ({ ...p, laid: p.reset }));
     });
     return () => {
       cancelled = true;
     };
   }, [
     measured,
-    placement.key,
-    areaKey,
-    area,
+    laidOut,
     flow,
     page,
     sourceNodes,
@@ -571,7 +566,7 @@ function Flow({
   const touches = (e) => selectedId !== null && (e.from === selectedId || e.to === selectedId);
   const rects = useMemo(
     () =>
-      placement.key &&
+      laidOut &&
       new Map(
         nodes
           .filter((n) => n.type !== "frame")
@@ -580,15 +575,15 @@ function Flow({
             { x: n.position.x, y: n.position.y, w: n.measured.width, h: n.measured.height },
           ]),
       ),
-    [placement.key, nodes],
+    [laidOut, nodes],
   );
   const frameRects = useMemo(() => {
-    if (!placement.key || !rects) return new Map();
+    if (!laidOut || !rects) return new Map();
     const notes = new Set(
       sourceNodes.filter((node) => node.kind === "note").map((node) => node.id),
     );
     return frameShapes(frames, rects, titleWidth, notes);
-  }, [placement.key, frames, rects, sourceNodes, titleWidth]);
+  }, [laidOut, frames, rects, sourceNodes, titleWidth]);
   // One routing serves every selection: choosing a box changes which labels show, never where arrows run.
   const routes = useMemo(
     () =>
@@ -601,7 +596,7 @@ function Flow({
   rectsNow.current = rects;
 
   useEffect(() => {
-    if (!placement.key) return;
+    if (!laidOut) return;
     let timer;
     const frame = requestAnimationFrame(() => {
       const area = areaNow.current;
@@ -645,7 +640,7 @@ function Flow({
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
     };
-  }, [placement.key, flow, diagram]);
+  }, [laidOut, placement.reset, flow, diagram]);
 
   const renderedNodes = useMemo(
     () =>
@@ -726,7 +721,7 @@ function Flow({
 
   const reset = () => {
     saveLayout(layoutKey, null);
-    setPlacement((p) => ({ ...p, key: null, reset: p.reset + 1 }));
+    setPlacement((p) => ({ ...p, reset: p.reset + 1 }));
   };
 
   return h(
