@@ -34,6 +34,8 @@ const optional = {
   "explainer/explainer-docs.js": "explainer-docs.js",
   "explainer/explainer-shell.css": "explainer-shell.css",
   "explainer/explainer-shell.js": "explainer-shell.js",
+  "explainer/explainer-media.css": "explainer-media.css",
+  "explainer/explainer-media.js": "explainer-media.js",
 };
 
 function selectedOptional(html, targetDir = null) {

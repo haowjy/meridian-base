@@ -6,6 +6,8 @@
   <title>Feature Walkthrough</title>
   <link rel="stylesheet" href="assets/xyflow-base.css" />
   <link rel="stylesheet" href="assets/atlas-map.css" />
+  <link rel="stylesheet" href="assets/explainer-base.css" />
+  <link rel="stylesheet" href="assets/explainer-media.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -131,57 +133,84 @@ Records the inverse patch so Undo is exact.
         <strong>Step through the real screens</strong>
         <span>Follow each user action from trigger to settled state.</span>
       </div>
-      <button type="button" class="primary-btn" data-jump-view="walkthrough">
-        Start walkthrough
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      <button type="button" class="ghost-btn" data-jump-view="walkthrough">
+        Start walkthrough →
       </button>
     </div>
   </section>
 
   <!-- ==================== WALKTHROUGH TAB ==================== -->
   <section class="view-panel" id="panel-walkthrough" role="tabpanel" aria-labelledby="tab-walkthrough" hidden>
-    <div class="wt-layout">
-      <aside class="wt-rail" aria-label="Walkthrough steps">
-        <div class="wt-rail-head">
-          <span class="wt-rail-title">Steps</span>
-          <span class="wt-rail-progress" id="wtProgress">1 / 2</span>
+    <div class="stepper" id="stepper" data-mode="step">
+      <div class="stepper-bar">
+        <span class="step-count" id="stepCount" aria-live="polite">1 / 2</span>
+        <nav class="step-dots" id="stepDots" aria-label="Jump to step"></nav>
+        <div class="stepper-actions">
+          <!-- biome-ignore lint/a11y/useSemanticElements: a segmented control; fieldset sizing breaks the inline toolbar. -->
+          <div class="segmented" role="group" aria-label="Display mode">
+            <button type="button" class="icon-btn mode-btn" data-mode="step" aria-pressed="true" aria-label="One step at a time" title="One step at a time">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+            </button>
+            <button type="button" class="icon-btn mode-btn" data-mode="all" aria-pressed="false" aria-label="Show all steps" title="Show all steps">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="stepper-nav">
+            <button type="button" class="icon-btn" id="stepPrev" aria-label="Previous step" title="Previous step (←)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="stepNext" aria-label="Next step" title="Next step (→)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
         </div>
-        <ol class="wt-step-list" id="wtStepList"></ol>
-      </aside>
-      <article class="wt-stage" id="wtStage" aria-live="polite"></article>
+      </div>
+      <div class="step-body" id="stepBody" aria-live="polite"></div>
     </div>
   </section>
 
   <!-- ==================== EVIDENCE TAB ==================== -->
   <section class="view-panel" id="panel-evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden>
-    <div class="ev-header">
+    <div class="evidence-head">
       <div>
-        <h2>Evidence gallery</h2>
-        <p class="ev-sub">Captured screenshots and clips from the running app.</p>
+        <h1>Evidence gallery</h1>
+        <p class="lead">Captured screenshots and clips from the running app.</p>
       </div>
       <!-- biome-ignore lint/a11y/useSemanticElements: a segmented control; fieldset sizing breaks the inline toolbar. -->
-      <div class="ev-filters" role="group" aria-label="Filter evidence">
-        <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" class="filter-pill" data-filter="flow" aria-pressed="false">Flow</button>
-      </div>
+      <div class="filter-pills" id="evidenceFilters" role="group" aria-label="Filter evidence"></div>
     </div>
-    <div class="ev-grid" id="evGrid"></div>
+    <div class="evidence-grid" id="evidenceGrid"></div>
+    <div class="empty-state" id="evidenceEmpty" hidden>
+      <p>No evidence items match this filter.</p>
+      <button type="button" class="ghost-btn" id="evidenceReset">Show all</button>
+    </div>
   </section>
 </main>
 
 <!-- Evidence Lightbox Modal -->
-<div class="modal-backdrop" id="evModal" hidden>
-  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="evModalTitle">
-    <div class="modal-head">
-      <div class="modal-head-text">
-        <span class="modal-tag" id="evModalTag"></span>
-        <h3 id="evModalTitle">Evidence</h3>
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lightbox-backdrop" data-close></div>
+  <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="lightbox-bar">
+      <div class="lightbox-heading">
+        <span class="lightbox-tag" id="lightboxTag"></span>
+        <h3 class="lightbox-title" id="lightboxTitle">Evidence</h3>
       </div>
-      <button type="button" class="icon-btn" id="evModalClose" aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-      </button>
+      <div class="lightbox-controls">
+        <span class="lightbox-count" id="lightboxCount"></span>
+        <button type="button" class="icon-btn" id="lightboxPrev" aria-label="Previous item" title="Previous (←)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="lightboxNext" aria-label="Next item" title="Next (→)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="lightboxClose" aria-label="Close" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="modal-body" id="evModalBody"></div>
+    <div class="lightbox-body" id="lightboxBody"></div>
+    <div class="lightbox-foot" id="lightboxSummary"></div>
   </div>
 </div>
 
@@ -191,6 +220,8 @@ Records the inverse patch so Undo is exact.
 <script src="assets/xyflow.min.js"></script>
 <script src="assets/elk.bundled.js"></script>
 <script src="assets/atlas-map.js"></script>
+<script src="assets/explainer-base.js"></script>
+<script src="assets/explainer-media.js"></script>
 <script src="data.js"></script>
 <script src="assets/walkthrough.js"></script>
 </body>

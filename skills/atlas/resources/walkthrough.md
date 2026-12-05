@@ -88,11 +88,14 @@ ID in a step or evidence entry:
   `EXPLAINER_EVIDENCE`. Give each item a title and enough context to tell
   what its image or video proves.
 
-## Refresh the Map Engine
+## Refresh the Map Engine and Shared Modules
 
-After changing the shared map engine, rebuild its classic-script bundle in
-the skill directory. Then refresh the explainer's vendored files without
-replacing its HTML, styles, data, or media.
+After changing the shared map engine or starter modules (`assets/explainer/`),
+rebuild the classic-script map bundle if the engine changed, then refresh the
+explainer's vendored files without replacing its HTML, styles, data, or media.
+`--refresh-assets` copies only the optional shared modules (`marked.min.js`,
+`explainer-base.*`, `explainer-docs.*`, `explainer-shell.*`, `explainer-media.*`)
+that the page's `index.html` references or already has in `assets/`.
 
 ```sh
 node <skill-dir>/scripts/bundle-map.mjs
