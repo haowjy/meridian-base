@@ -19,6 +19,13 @@ const runtime = [
   ["atlas/vendor/elk-0.10.0.bundled.js", "elk.bundled.js"],
   ["explainer/atlas-map.js", "atlas-map.js"],
 ];
+const optional = [
+  ["atlas/vendor/marked.min.js", "marked.min.js"],
+  ["explainer/explainer-base.css", "explainer-base.css"],
+  ["explainer/explainer-base.js", "explainer-base.js"],
+  ["explainer/explainer-docs.css", "explainer-docs.css"],
+  ["explainer/explainer-docs.js", "explainer-docs.js"],
+];
 const starterFiles = ["index.html", "style.css", "data.js"];
 
 function temporaryDirectory(t) {
@@ -54,15 +61,14 @@ test("each starter copies its author files and offline runtime", (t) => {
       assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, assets)));
     }
 
-    const marked = join(dir, "assets/marked.min.js");
     const html = readFileSync(join(dir, "index.html"), "utf8");
-    if (html.includes("marked.min.js")) {
-      assert.deepEqual(
-        readFileSync(marked),
-        readFileSync(new URL("atlas/vendor/marked.min.js", assets)),
-      );
-    } else {
-      assert.ok(!existsSync(marked));
+    for (const [from, to] of optional) {
+      const target = join(dir, "assets", to);
+      if (html.includes(to)) {
+        assert.deepEqual(readFileSync(target), readFileSync(new URL(from, assets)));
+      } else {
+        assert.ok(!existsSync(target), `unexpected optional asset ${to} in ${template}`);
+      }
     }
   }
 });
@@ -97,11 +103,12 @@ test("scaffolding defaults to editorial and preserves existing edits unless forc
   assert.equal(readFileSync(index, "utf8"), starter);
 });
 
-test("refresh replaces only vendored runtime files and follows the page's Marked reference", (t) => {
+test("refresh replaces only vendored runtime files and follows the page's optional references", (t) => {
   const dir = temporaryDirectory(t);
   initExplainer(dir);
   const edits = {
-    "index.html": '<script src="assets/marked.min.js"></script>',
+    "index.html":
+      '<link rel="stylesheet" href="assets/explainer-base.css" /><script src="assets/marked.min.js"></script><script src="assets/explainer-base.js"></script>',
     "style.css": "/* My theme */",
     "data.js": "/* My content */",
     "assets/my-media.txt": "My evidence",
@@ -113,7 +120,14 @@ test("refresh replaces only vendored runtime files and follows the page's Marked
   for (const [name, content] of Object.entries(edits)) {
     assert.equal(readFileSync(join(dir, name), "utf8"), content);
   }
-  for (const [from, to] of [...runtime, ["atlas/vendor/marked.min.js", "marked.min.js"]]) {
+  const expected = [
+    ...runtime,
+    ["atlas/vendor/marked.min.js", "marked.min.js"],
+    ["explainer/explainer-base.css", "explainer-base.css"],
+    ["explainer/explainer-base.js", "explainer-base.js"],
+  ];
+  for (const [from, to] of expected) {
     assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, assets)));
   }
+  assert.ok(!existsSync(join(dir, "assets/explainer-docs.js")));
 });
