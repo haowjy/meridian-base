@@ -44,11 +44,6 @@
       </div>
 
       <div class="topbar-right">
-        <div class="mode-segmented" id="modeToggle" role="group" aria-label="View mode">
-          <button type="button" data-mode="read" aria-pressed="false">Read</button>
-          <button type="button" data-mode="map" aria-pressed="true">Map</button>
-        </div>
-
         <button
           type="button"
           class="search-trigger"
@@ -62,6 +57,25 @@
           </svg>
           <span class="search-trigger-label">Search…</span>
           <kbd class="kbd" id="searchKbd">⌘K</kbd>
+        </button>
+
+        <div class="mode-segmented" id="modeToggle" role="group" aria-label="View mode">
+          <button type="button" data-mode="read" aria-pressed="false">Read</button>
+          <button type="button" data-mode="map" aria-pressed="true">Map</button>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="panelToggleBtn"
+          aria-label="Hide details"
+          aria-expanded="true"
+          title="Hide details"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M15 3v18" />
+          </svg>
         </button>
 
         <button

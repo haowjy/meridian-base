@@ -53,20 +53,7 @@
   });
 
   // ---- Parse embedded Atlas maps ----
-  const mapPages = new Map();
-  for (const script of document.querySelectorAll('script[type="text/atlas-map"]')) {
-    const id = script.dataset.id;
-    if (!id) continue;
-    const title = script.dataset.title || id;
-    const caption = script.dataset.caption || "";
-    const raw = script.textContent.trim();
-    const text = raw.startsWith("# ") ? raw : `# ${title}\n\n${caption ? caption + "\n\n" : ""}${raw}`;
-    const page = globalThis.AtlasMap.parsePage(text);
-    if (page.problems.length) {
-      console.warn(`Map "${id}" parse notes:`, page.problems);
-    }
-    mapPages.set(id, { id, title: page.title || title, caption, page });
-  }
+  const mapPages = globalThis.AtlasMap.parseMapScripts();
 
   // ---- DOM references ----
   const steps = [...document.querySelectorAll(".step-card")];
@@ -91,187 +78,46 @@
   // ---- Stage state ----
   let activeIndex = -1;
   let activeKind = null; // "map" | "shot"
-  let isFullscreen = false;
-  let returnFocus = null;
-
-  // Map state
-  let currentTrail = [];
-  let currentMapId = null;
-  let currentMap = null;
-  let panelHideObserver = null;
 
   // Shot state
   let currentShotId = null;
   let currentShotApi = null;
 
   // ---- Fullscreen management (shared across map & screenshot stages) ----
-  function setFullscreen(next) {
-    if (isFullscreen === next) return;
-    isFullscreen = next;
-    if (next) returnFocus = document.activeElement;
-    stageFrame.classList.toggle("is-fullscreen", next);
-    document.body.classList.toggle("has-fullscreen-stage", next);
+  const stageFullscreen = globalThis.AtlasMap.createFullscreen({
+    target: stageFrame,
+    bodyClass: "has-fullscreen-stage",
+    onChange(next) {
+      const label = next ? "Exit full screen" : "Full screen stage";
+      const title = next ? "Exit full screen (Esc)" : "Full screen stage";
+      if (shotFullscreenBtn) {
+        shotFullscreenBtn.setAttribute("aria-pressed", String(next));
+        shotFullscreenBtn.setAttribute("aria-label", label);
+        shotFullscreenBtn.title = title;
+      }
+    },
+  });
 
-    const label = next ? "Exit full screen" : "Full screen stage";
-    const title = next ? "Exit full screen (Esc)" : "Full screen stage";
-    if (shotFullscreenBtn) {
-      shotFullscreenBtn.setAttribute("aria-pressed", String(next));
-      shotFullscreenBtn.setAttribute("aria-label", label);
-      shotFullscreenBtn.title = title;
-    }
-
-    currentMap?.setFullscreen(next);
-
-    if (!next && returnFocus && typeof returnFocus.focus === "function") {
-      returnFocus.focus({ preventScroll: true });
-      returnFocus = null;
-    }
-  }
-
-  shotFullscreenBtn?.addEventListener("click", () => setFullscreen(!isFullscreen));
+  shotFullscreenBtn?.addEventListener("click", () => stageFullscreen.toggle());
 
   // ---- Interactive React Flow map stage ----
-  function findParentBox(parentId, childId) {
-    const parent = mapPages.get(parentId)?.page;
-    if (!parent) return null;
-    const section = parent.sections.find((s) =>
-      s.items.some((it) => it.key === "Opens" && it.value.trim() === childId),
-    );
-    return section?.id ?? null;
-  }
-
-  function trailTo(targetId) {
-    if (!mapPages.has(targetId)) return null;
-    const rootId = mapPages.has("system") ? "system" : mapPages.keys().next().value;
-    if (targetId === rootId) return [rootId];
-    const visited = new Set([rootId]);
-    const queue = [[rootId]];
-    while (queue.length) {
-      const path = queue.shift();
-      const page = mapPages.get(path.at(-1))?.page;
-      if (!page) continue;
-      for (const s of page.sections) {
-        const opens = s.items.find((it) => it.key === "Opens")?.value?.trim();
-        if (!opens || !mapPages.has(opens) || visited.has(opens)) continue;
-        const next = [...path, opens];
-        if (opens === targetId) return next;
-        visited.add(opens);
-        queue.push(next);
-      }
-    }
-    return [targetId];
-  }
-
-  function buildCrumbs(trail) {
-    if (trail.length < 2) return null;
-    const nav = document.createElement("nav");
-    nav.className = "crumbs";
-    nav.setAttribute("aria-label", "Map breadcrumb");
-    trail.forEach((id, index) => {
-      if (index > 0) {
-        const sep = document.createElement("span");
-        sep.setAttribute("aria-hidden", "true");
-        sep.textContent = "›";
-        nav.append(sep);
-      }
-      const label = mapPages.get(id)?.title || id;
-      if (index === trail.length - 1) {
-        const span = document.createElement("span");
-        span.setAttribute("aria-current", "page");
-        span.textContent = label;
-        nav.append(span);
-      } else {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = label;
-        btn.addEventListener("click", () => {
-          const box = findParentBox(trail[index], trail[index + 1]);
-          mountMapTrail(trail.slice(0, index + 1), null, { direction: "up", box });
-        });
-        nav.append(btn);
-      }
-    });
-    return nav;
-  }
-
-  function hideInspectorOnceMounted() {
-    panelHideObserver?.disconnect();
-    panelHideObserver = null;
-
-    const tryHide = () => {
-      const btn = stageMapWorkspace.querySelector('.diagram-tools button[aria-label="Hide inspector"]');
-      if (btn && btn.getAttribute("aria-pressed") === "true") {
-        btn.click();
-        return true;
-      }
-      return false;
-    };
-
-    if (tryHide()) return;
-
-    panelHideObserver = new MutationObserver(() => {
-      if (tryHide()) {
-        panelHideObserver?.disconnect();
-        panelHideObserver = null;
-      }
-    });
-    panelHideObserver.observe(stageMapWorkspace, { childList: true, subtree: true });
-  }
-
-  function ensureInspectorOpen() {
-    if (!stageMapWorkspace.classList.contains("is-panel-hidden")) return;
-    const btn = stageMapWorkspace.querySelector('.diagram-tools button[aria-label="Show inspector"]');
-    if (btn) btn.click();
-    else stageMapWorkspace.classList.remove("is-panel-hidden");
-  }
-
-  function mountMapTrail(nextTrail, selectNodeId, transition) {
-    currentTrail = nextTrail;
-    const targetId = currentTrail.at(-1);
-    const entry = mapPages.get(targetId);
-    if (!entry) return;
-
-    currentMap?.dispose();
-    panelHideObserver?.disconnect();
-    panelHideObserver = null;
-
-    // Default inspector hidden so the sticky stage gives maximum breathing room to the canvas.
-    stageMapWorkspace.classList.add("is-panel-hidden");
-
-    currentMapId = targetId;
-    currentMap = globalThis.AtlasMap.createMap(stageMapWorkspace, {
-      page: entry.page,
-      path: targetId,
-      crumbs: buildCrumbs(currentTrail),
-      transition,
-      fullscreen: {
-        active: isFullscreen,
-        toggle: () => setFullscreen(!isFullscreen),
-      },
-      nav: {
-        go: (target, opts) => {
-          if (!mapPages.has(target)) return;
-          const idx = currentTrail.indexOf(target);
-          const next = idx >= 0 ? currentTrail.slice(0, idx + 1) : [...currentTrail, target];
-          mountMapTrail(next, null, opts?.transition);
-          stageTitle.textContent = mapPages.get(target)?.title || target;
+  const rootMapId = mapPages.has("system") ? "system" : mapPages.keys().next().value;
+  const mapController = rootMapId
+    ? globalThis.AtlasMap.mountMaps(stageMapWorkspace, mapPages, rootMapId, {
+        lazy: true,
+        fullscreen: stageFullscreen,
+        // Default inspector hidden so the sticky stage gives maximum breathing room to the canvas.
+        panelOpen: false,
+        onNavigate(trail) {
+          const id = trail.at(-1);
+          if (id) stageTitle.textContent = mapPages.get(id)?.title || id;
         },
-      },
-      env: {
-        openLabel: (id) => mapPages.get(id)?.title ?? id,
-        showPanel: ensureInspectorOpen,
-      },
-    });
-
-    if (selectNodeId) {
-      currentMap.select(selectNodeId);
-    }
-    hideInspectorOnceMounted();
-  }
+      })
+    : null;
 
   function showMapStage(layerId, nodeId, focusLabel) {
     const entry = mapPages.get(layerId);
-    if (!entry) return;
+    if (!entry || !mapController) return;
 
     activeKind = "map";
     stageKindIcon.innerHTML = ICONS.map;
@@ -284,11 +130,7 @@
     stageShotLayer.classList.remove("is-active");
     stageShotLayer.setAttribute("aria-hidden", "true");
 
-    if (currentMapId === layerId && currentMap) {
-      currentMap.select(nodeId || null);
-    } else {
-      mountMapTrail(trailTo(layerId) || [layerId], nodeId || null);
-    }
+    mapController.open(layerId, { selectBoxId: nodeId || null });
   }
 
   // ---- Annotated screenshot stage with SVG spotlight ----
@@ -519,12 +361,7 @@
 
   // Global keyboard shortcuts
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isFullscreen) {
-      e.preventDefault();
-      setFullscreen(false);
-      return;
-    }
-    if (isFullscreen) return;
+    if (stageFullscreen.active) return;
     if (e.target.closest("input, textarea, select, .react-flow")) return;
     if (e.key === "ArrowDown" || e.key === "j") {
       if (activeIndex < steps.length - 1) {

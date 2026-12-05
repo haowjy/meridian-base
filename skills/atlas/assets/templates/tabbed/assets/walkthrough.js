@@ -73,171 +73,19 @@
   }
 
   // ---- React Flow map registry & hosts ----
-  const mapPages = new Map();
-  for (const script of document.querySelectorAll('script[type="text/atlas-map"]')) {
-    const id = script.dataset.id;
-    if (!id) continue;
-    const title = script.dataset.title || id;
-    const caption = script.dataset.caption || "";
-    const raw = script.textContent.trim();
-    const text = raw.startsWith("# ") ? raw : `# ${title}\n\n${caption ? caption + "\n\n" : ""}${raw}`;
-    const page = globalThis.AtlasMap.parsePage(text);
-    if (page.problems.length) {
-      console.warn(`Map "${id}" parse notes:`, page.problems);
-    }
-    mapPages.set(id, { id, title: page.title || title, caption, page });
-  }
-
-  let activeFullscreenHost = null;
-
-  function createMapHost(frame) {
-    const rootId = frame.dataset.map;
-    const workspace = frame.querySelector(".map-workspace");
-    if (!rootId || !workspace || !mapPages.has(rootId)) return null;
-
-    let trail = [rootId];
-    let currentMap = null;
-    let isFullscreen = false;
-    let returnFocus = null;
-    let mounted = false;
-
-    function buildCrumbs() {
-      if (trail.length < 2) return null;
-      const nav = document.createElement("nav");
-      nav.className = "crumbs";
-      nav.setAttribute("aria-label", "Map breadcrumb");
-      trail.forEach((id, index) => {
-        if (index > 0) {
-          const sep = document.createElement("span");
-          sep.setAttribute("aria-hidden", "true");
-          sep.textContent = "/";
-          nav.append(sep);
-        }
-        const label = mapPages.get(id)?.title || id;
-        if (index === trail.length - 1) {
-          const span = document.createElement("span");
-          span.setAttribute("aria-current", "page");
-          span.textContent = label;
-          nav.append(span);
-        } else {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.textContent = label;
-          btn.addEventListener("click", () => {
-            const box = findParentBox(trail[index], trail[index + 1]);
-            openTrail(trail.slice(0, index + 1), { direction: "up", box });
-          });
-          nav.append(btn);
-        }
-      });
-      return nav;
-    }
-
-    function findParentBox(parentId, childId) {
-      const parent = mapPages.get(parentId)?.page;
-      if (!parent) return null;
-      const section = parent.sections.find((s) =>
-        s.items.some((it) => it.key === "Opens" && it.value.trim() === childId),
-      );
-      return section?.id ?? null;
-    }
-
-    function setFullscreen(next) {
-      if (isFullscreen === next) return;
-      if (next && activeFullscreenHost && activeFullscreenHost !== api) {
-        activeFullscreenHost.setFullscreen(false);
-      }
-      isFullscreen = next;
-      if (next) returnFocus = document.activeElement;
-      frame.classList.toggle("is-fullscreen", next);
-      document.body.classList.toggle("has-fullscreen-map", next);
-      activeFullscreenHost = next ? api : null;
-      currentMap?.setFullscreen(next);
-      if (!next && returnFocus && typeof returnFocus.focus === "function") {
-        returnFocus.focus({ preventScroll: true });
-        returnFocus = null;
-      }
-    }
-
-    function openTrail(nextTrail, transition) {
-      trail = nextTrail;
-      const currentId = trail.at(-1);
-      const entry = mapPages.get(currentId);
-      if (!entry) return;
-      currentMap?.dispose();
-      currentMap = globalThis.AtlasMap.createMap(workspace, {
-        page: entry.page,
-        path: currentId,
-        crumbs: buildCrumbs(),
-        transition,
-        fullscreen: {
-          active: isFullscreen,
-          toggle: () => setFullscreen(!isFullscreen),
-        },
-        nav: {
-          go: (target, opts) => {
-            if (!mapPages.has(target)) return;
-            const idx = trail.indexOf(target);
-            const next = idx >= 0 ? trail.slice(0, idx + 1) : [...trail, target];
-            openTrail(next, opts?.transition);
-          },
-        },
-        env: {
-          openLabel: (id) => mapPages.get(id)?.title ?? id,
-        },
-      });
-      mounted = true;
-    }
-
-    function pathTo(targetId) {
-      if (targetId === rootId) return [rootId];
-      const visited = new Set([rootId]);
-      const queue = [[rootId]];
-      while (queue.length) {
-        const path = queue.shift();
-        const page = mapPages.get(path.at(-1))?.page;
-        if (!page) continue;
-        for (const s of page.sections) {
-          const opens = s.items.find((it) => it.key === "Opens")?.value?.trim();
-          if (!opens || !mapPages.has(opens) || visited.has(opens)) continue;
-          const next = [...path, opens];
-          if (opens === targetId) return next;
-          visited.add(opens);
-          queue.push(next);
-        }
-      }
-      return null;
-    }
-
-    const api = {
-      frame,
-      rootId,
-      owns: (id) => Boolean(pathTo(id)),
-      setFullscreen,
-      ensureMounted() {
-        if (!mounted) {
-          openTrail(trail);
-        } else {
-          requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
-        }
-      },
-      goTo(layerId, boxId) {
-        const targetTrail = pathTo(layerId);
-        if (!targetTrail) return false;
-        if (!mounted || trail.at(-1) !== layerId) openTrail(targetTrail);
-        requestAnimationFrame(() => {
-          currentMap?.select(boxId);
-          frame.scrollIntoView({ behavior: reduceMotion.matches ? "instant" : "smooth", block: "center" });
-        });
-        return true;
-      },
-    };
-
-    return api;
-  }
+  const mapPages = globalThis.AtlasMap.parseMapScripts();
 
   const mapHosts = [...document.querySelectorAll(".map-frame")]
-    .map(createMapHost)
+    .map((frame) => {
+      const rootId = frame.dataset.map;
+      const workspace = frame.querySelector(".map-workspace");
+      if (!rootId || !workspace || !mapPages.has(rootId)) return null;
+      const ctrl = globalThis.AtlasMap.mountMaps(workspace, mapPages, rootId, {
+        fullscreenTarget: frame,
+        lazy: true,
+      });
+      return ctrl ? { frame, ctrl } : null;
+    })
     .filter(Boolean);
 
   // ---- View Tabs ----
@@ -263,7 +111,7 @@
     });
 
     if (view === "overview") {
-      mapHosts.forEach((host) => host.ensureMounted());
+      mapHosts.forEach(({ ctrl }) => ctrl.ensureMounted());
     }
     if (!opts.skipHash && location.hash !== `#${view}`) {
       history.replaceState(null, "", `#${view}`);
@@ -305,9 +153,12 @@
     const link = parseMapRef(ref);
     if (!link) return;
     setView("overview", { skipScroll: true });
-    for (const host of mapHosts) {
-      if (host.owns(link.group)) {
-        host.goTo(link.group, link.node);
+    for (const { frame, ctrl } of mapHosts) {
+      if (ctrl.owns(link.group)) {
+        ctrl.open(link.group, { selectBoxId: link.node });
+        requestAnimationFrame(() => {
+          frame.scrollIntoView({ behavior: reduceMotion.matches ? "instant" : "smooth", block: "center" });
+        });
         return;
       }
     }
@@ -925,17 +776,10 @@
 
   // ---- Global keyboard shortcuts ----
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (isLightboxOpen()) {
-        e.preventDefault();
-        closeLightbox();
-        return;
-      }
-      if (activeFullscreenHost) {
-        e.preventDefault();
-        activeFullscreenHost.setFullscreen(false);
-        return;
-      }
+    if (e.key === "Escape" && isLightboxOpen()) {
+      e.preventDefault();
+      closeLightbox();
+      return;
     }
 
     const tag = e.target?.tagName;
@@ -952,7 +796,8 @@
       return;
     }
 
-    if (activeView === "walkthrough" && stepMode === "step" && !activeFullscreenHost && renderStepFn) {
+    const hasFullscreenMap = mapHosts.some(({ ctrl }) => ctrl.isFullscreen);
+    if (activeView === "walkthrough" && stepMode === "step" && !hasFullscreenMap && renderStepFn) {
       if (e.key === "ArrowLeft" && stepIndex > 0) {
         e.preventDefault();
         renderStepFn(stepIndex - 1);

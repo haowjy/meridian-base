@@ -12,6 +12,7 @@
   const railTree = document.getElementById("railTree");
   const topbarCrumbs = document.getElementById("topbarCrumbs");
   const modeToggle = document.getElementById("modeToggle");
+  const panelToggleBtn = document.getElementById("panelToggleBtn");
   const mapWorkspace = document.getElementById("mapWorkspace");
   const readStage = document.getElementById("readStage");
   const readProse = document.getElementById("readProse");
@@ -157,15 +158,6 @@
       cur = parentId;
     }
     return trail;
-  }
-
-  function findParentBox(parentId, childId) {
-    const parent = pages.get(parentId)?.page;
-    if (!parent) return null;
-    const section = parent.sections.find((s) =>
-      s.items.some((it) => it.key === "Opens" && it.value.trim() === childId),
-    );
-    return section?.id ?? null;
   }
 
   // ---- Build cross-map + doc search index ----
@@ -358,7 +350,7 @@
         btn.type = "button";
         btn.textContent = label;
         btn.addEventListener("click", () => {
-          const box = findParentBox(trail[index], trail[index + 1]);
+          const box = mapController?.findParentBox(trail[index], trail[index + 1]) ?? null;
           openTrail(trail.slice(0, index + 1), { direction: "up", box });
         });
         frag.append(btn);
@@ -367,12 +359,30 @@
     topbarCrumbs.replaceChildren(frag);
   }
 
-  // ---- Read | Map mode state ----
+  // ---- Read | Map mode & details-panel state ----
 
   let viewMode = readSaved("canvas-atlas-mode") === "read" ? "read" : "map";
+  let panelHidden = readSaved("canvas-atlas-panel") === "hidden";
   let activeTrail = [];
-  let currentMap = null;
-  let isFullscreen = false;
+
+  function syncPanelButton(entry) {
+    if (!panelToggleBtn) return;
+    const hasPanel = entry?.kind === "map" && viewMode === "map";
+    panelToggleBtn.hidden = !hasPanel;
+    const label = panelHidden ? "Show details" : "Hide details";
+    panelToggleBtn.setAttribute("aria-label", label);
+    panelToggleBtn.title = label;
+    panelToggleBtn.setAttribute("aria-expanded", String(!panelHidden));
+  }
+
+  function setPanelHidden(next) {
+    panelHidden = Boolean(next);
+    saveSetting("canvas-atlas-panel", panelHidden ? "hidden" : "open");
+    mapController?.setPanelOpen(!panelHidden);
+    syncPanelButton(pages.get(activeTrail.at(-1)));
+  }
+
+  panelToggleBtn?.addEventListener("click", () => setPanelHidden(!panelHidden));
 
   function syncModeToggle(entry) {
     if (!modeToggle) return;
@@ -381,13 +391,14 @@
     for (const btn of modeToggle.querySelectorAll("button[data-mode]")) {
       btn.setAttribute("aria-pressed", String(btn.dataset.mode === viewMode));
     }
+    syncPanelButton(entry);
   }
 
   function setViewMode(nextMode, selectBoxId = null) {
     if (nextMode !== "read" && nextMode !== "map") return;
     viewMode = nextMode;
     saveSetting("canvas-atlas-mode", viewMode);
-    if (viewMode === "read" && isFullscreen) setFullscreen(false);
+    if (viewMode === "read") mapController?.setFullscreen(false);
     if (activeTrail.length) {
       openTrail(activeTrail, undefined, selectBoxId);
     }
@@ -564,18 +575,30 @@
     }
   }
 
-  function ensureInspectorVisible() {
-    if (!mapWorkspace.classList.contains("is-panel-hidden")) return;
-    const toggle = mapWorkspace.querySelector('.diagram-tools button[aria-label="Show inspector"]');
-    if (toggle) toggle.click();
-  }
-
-  function setFullscreen(next) {
-    if (isFullscreen === next) return;
-    isFullscreen = next;
-    appShell.classList.toggle("is-fullscreen", next);
-    currentMap?.setFullscreen(next);
-  }
+  const firstMapId = pageOrder.find((id) => pages.get(id)?.kind === "map") ?? null;
+  const mapController = firstMapId
+    ? globalThis.AtlasMap.mountMaps(mapWorkspace, pages, firstMapId, {
+        lazy: true,
+        crumbs: false,
+        fullscreenTarget: appShell,
+        fullscreenBodyClass: null,
+        replace: (hash) => {
+          if (hash) setHash(hash);
+        },
+        env: () => ({
+          panelToggle: false,
+          panelOpen: !panelHidden,
+          showPanel: () => setPanelHidden(false),
+        }),
+        onOpen(target, opts) {
+          if (!pages.has(target)) return true;
+          const idx = activeTrail.indexOf(target);
+          const next = idx >= 0 ? activeTrail.slice(0, idx + 1) : [...activeTrail, target];
+          openTrail(next, opts?.transition);
+          return true;
+        },
+      })
+    : null;
 
   function openTrail(nextTrail, transition, selectBoxId = null) {
     const targetId = nextTrail.at(-1);
@@ -591,9 +614,8 @@
     const showRead = entry.kind === "doc" || viewMode === "read";
 
     if (showRead) {
-      if (isFullscreen) setFullscreen(false);
-      currentMap?.dispose();
-      currentMap = null;
+      mapController?.setFullscreen(false);
+      mapController?.unmountMap();
       mapWorkspace.hidden = true;
       readStage.hidden = false;
       renderReadView(entry, selectBoxId);
@@ -603,40 +625,8 @@
 
     readStage.hidden = true;
     mapWorkspace.hidden = false;
-    currentMap?.dispose();
-    mapWorkspace.classList.remove("is-panel-hidden");
-
-    currentMap = globalThis.AtlasMap.createMap(mapWorkspace, {
-      page: entry.page,
-      path: targetId,
-      transition,
-      fullscreen: {
-        active: isFullscreen,
-        toggle: () => setFullscreen(!isFullscreen),
-      },
-      nav: {
-        go: (target, opts) => {
-          if (!pages.has(target)) return;
-          const idx = activeTrail.indexOf(target);
-          const next = idx >= 0 ? activeTrail.slice(0, idx + 1) : [...activeTrail, target];
-          openTrail(next, opts?.transition);
-        },
-        replace: (hash) => {
-          if (hash) setHash(hash);
-        },
-      },
-      env: {
-        openLabel: (id) => pages.get(id)?.title ?? id,
-        showPanel: ensureInspectorVisible,
-      },
-    });
-
-    if (selectBoxId) {
-      currentMap.select(selectBoxId);
-      setHash(`#${targetId}/${encodeURIComponent(selectBoxId)}`);
-    } else {
-      setHash(`#${targetId}`);
-    }
+    mapController?.openTrail(activeTrail, transition, selectBoxId);
+    setHash(selectBoxId ? `#${targetId}/${encodeURIComponent(selectBoxId)}` : `#${targetId}`);
   }
 
   // ---- Command palette / search (⌘K or /) ----
@@ -748,9 +738,9 @@
       viewMode = "map";
       saveSetting("canvas-atlas-mode", "map");
     }
-    if (activeTrail.at(-1) === item.pageId && currentMap) {
-      ensureInspectorVisible();
-      currentMap.select(item.boxId);
+    if (activeTrail.at(-1) === item.pageId && mapController?.currentId === item.pageId) {
+      setPanelHidden(false);
+      mapController.select(item.boxId);
       setHash(`#${item.pageId}/${encodeURIComponent(item.boxId)}`);
     } else {
       openTrail(trailTo(item.pageId), undefined, item.boxId);
@@ -818,9 +808,6 @@
       } else if (mobileRailOpen) {
         e.preventDefault();
         setMobileRailOpen(false);
-      } else if (isFullscreen) {
-        e.preventDefault();
-        setFullscreen(false);
       }
     }
   });

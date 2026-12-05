@@ -65,9 +65,17 @@ ${entries}
     fn(exports, __require);
     return exports;
   }
-  const { createMap } = __require("./map.js");
+  const { createMap, createFullscreen, mountMaps, parseMapScripts } = __require("./map.js");
   const { parsePage, positionLines, NODE_KINDS } = __require("./pages.js");
-  globalThis.AtlasMap = { createMap, parsePage, positionLines, NODE_KINDS };
+  globalThis.AtlasMap = {
+    createMap,
+    createFullscreen,
+    mountMaps,
+    parseMapScripts,
+    parsePage,
+    positionLines,
+    NODE_KINDS,
+  };
 })();
 `;
 }

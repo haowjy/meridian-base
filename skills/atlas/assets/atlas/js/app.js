@@ -20,7 +20,7 @@ import {
 } from "./config.js";
 import { paintEntry } from "./files.js";
 import { createJourneys } from "./journeys.js";
-import { createMap } from "./map.js";
+import { createFullscreen, createMap } from "./map.js";
 import {
   docHash,
   isDocPath,
@@ -87,8 +87,12 @@ try {
   // No storage: expanded for this visit.
 }
 let mobileRailOpen = false;
-let isFullscreen = false;
 let activeMap = null;
+const fullscreen = createFullscreen({
+  target: root,
+  esc: false,
+  onChange: (next) => activeMap?.setFullscreen(next),
+});
 
 // ---- Routes and history ----
 
@@ -143,12 +147,7 @@ const close = () => {
   else go(home(), { replace: true });
 };
 
-function setFullscreen(next) {
-  if (isFullscreen === next) return;
-  isFullscreen = next;
-  root.classList.toggle("is-fullscreen", next);
-  activeMap?.setFullscreen(next);
-}
+const setFullscreen = (next) => fullscreen.set(next);
 
 document.addEventListener("click", (event) => {
   const link = event.target.closest?.("a[href^='#']");
@@ -203,7 +202,7 @@ addEventListener("keydown", (event) => {
     setMobileRailOpen(false);
     return;
   }
-  if (isFullscreen) {
+  if (fullscreen.active) {
     event.preventDefault();
     setFullscreen(false);
     return;
@@ -251,7 +250,7 @@ async function render() {
     return;
   }
   hideDoc();
-  if (isFullscreen && !(r.kind === "level" && mode === "map")) setFullscreen(false);
+  if (fullscreen.active && !(r.kind === "level" && mode === "map")) setFullscreen(false);
   syncChrome(r);
   const key =
     r.kind === "level" ? `level:${r.id}:${mode}` : r.kind === "read" ? `read:${r.key}` : "journeys";
@@ -300,8 +299,8 @@ async function mount(r, routeTransition) {
         transition: routeTransition,
         crumbs: null,
         fullscreen: {
-          active: isFullscreen,
-          toggle: () => setFullscreen(!isFullscreen),
+          active: fullscreen.active,
+          toggle: () => fullscreen.toggle(),
         },
         env: {
           storageKey,
