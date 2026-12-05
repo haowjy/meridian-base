@@ -32,9 +32,11 @@ A `<script type="text/atlas-map" data-id="...">` block defines one React Flow
 map. Use the [Markdown Atlas format](../assets/atlas/README.md#the-pages):
 one fenced Mermaid flowchart, a `:::kind` on each box, quoted arrow labels, and
 `## <box-id>` sections for what the details panel shows. In an explainer, `- Opens:` names
-another block's `data-id`, not a Markdown file. Keep the starter's map mount
-and its map ID in sync. A child map only needs a script block, not a second
-mount.
+another block's `data-id`, not a Markdown file. A child map needs only its
+script block. Where a map shows depends on the starter: in **editorial**,
+**tabbed**, **doc** and **multidoc**, a `<div class="map-frame" data-map="id">`
+shows the block whose `data-id` matches; **canvas** opens the first map block on
+the page, and **scrolly** the block with `data-id="system"`, else the first.
 
 ````html
 <script type="text/atlas-map" data-id="overview" data-title="Request path">
