@@ -27,7 +27,7 @@ function temporaryDirectory(t) {
 
 test("each starter copies its author files and offline runtime", (t) => {
   const root = temporaryDirectory(t);
-  const names = ["editorial", "tabbed", "canvas", "scrolly"];
+  const names = ["editorial", "tabbed", "canvas", "scrolly", "doc", "multidoc"];
   assert.deepEqual(Object.keys(TEMPLATES), names);
   const listed = spawnSync(process.execPath, [script, "--list"], { encoding: "utf8" });
   assert.equal(listed.status, 0, listed.stderr);
@@ -38,7 +38,9 @@ test("each starter copies its author files and offline runtime", (t) => {
     initExplainer(dir, { template });
     const source = new URL(`../assets/templates/${template}/`, import.meta.url);
     for (const name of starterFiles) {
-      assert.deepEqual(readFileSync(join(dir, name)), readFileSync(new URL(name, source)));
+      const templateFile = new URL(name, source);
+      if (name === "data.js" && !existsSync(templateFile)) continue;
+      assert.deepEqual(readFileSync(join(dir, name)), readFileSync(templateFile));
     }
     for (const [from, to] of runtime) {
       assert.deepEqual(readFileSync(join(dir, "assets", to)), readFileSync(new URL(from, vendor)));

@@ -9,6 +9,8 @@ Copy a starter and make it your own. The finished explainer opens from
 - **tabbed**: separate views for a map, walkthrough, and evidence.
 - **canvas**: a map-first guide with a **Read | Map** toggle.
 - **scrolly**: a scrolling narrative with a map beside the story.
+- **doc**: a single-document Markdown reader with sticky **On this page** ToC and optional embedded maps.
+- **multidoc**: a multi-document handbook with grouped sidebar, `⌘K` search, ToC, and optional embedded maps.
 
 ```sh
 node <skill-dir>/scripts/init-explainer.mjs --list
@@ -60,8 +62,12 @@ flowchart LR
 
 In **canvas**, put the reading view's Markdown in a
 `<script type="text/atlas-doc">` block. The **Read | Map** toggle switches
-between that text and the graph. Markdown rendering uses the local
-`assets/marked.min.js`.
+between that text and the graph. In **doc**, write one
+`<script type="text/markdown" id="doc-source">` block; in **multidoc**, write
+multiple `<script type="text/atlas-doc" data-group="..." data-id="..." data-title="...">`
+blocks. Both **doc** and **multidoc** render Markdown with local
+`assets/marked.min.js` and mount any `<div class="map-frame" data-map="id"></div>`
+matching a `<script type="text/atlas-map" data-id="id">` block.
 
 ## Add Screenshots, Steps, and Evidence
 

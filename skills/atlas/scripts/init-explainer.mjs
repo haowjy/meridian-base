@@ -11,6 +11,8 @@ export const TEMPLATES = Object.freeze({
   tabbed: "Separate views for a map, walkthrough, and evidence.",
   canvas: "A map-first guide with a Read | Map toggle.",
   scrolly: "A scrolling narrative with a map beside the story.",
+  doc: "A single-document Markdown reader with ToC and embedded maps.",
+  multidoc: "A multi-document handbook with sidebar, search, and ToC.",
 });
 
 const runtime = {
