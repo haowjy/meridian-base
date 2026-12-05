@@ -278,26 +278,32 @@ async function elkLayout(level, sizes, labelSize) {
       })),
   ];
   const elk = await getElk();
-  const graph = await elk.layout({
-    id: "root",
-    layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": ELK_DIRECTION[level.direction] ?? "DOWN",
-      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
-      "elk.edgeRouting": "ORTHOGONAL",
-      "elk.spacing.nodeNode": "40",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "70",
-      "elk.spacing.edgeLabel": "6",
-      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-      "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
-      // Wraps a long chain onto more rows instead of drawing a strip the reader must pan along.
-      // A fixed shape, not the drawing area's, so the layout doesn't move when the window resizes.
-      "elk.layered.wrapping.strategy": "MULTI_EDGE",
-      "elk.aspectRatio": "1.6",
-    },
-    children,
-    edges,
-  });
+  const direction = ELK_DIRECTION[level.direction] ?? "DOWN";
+  const run = (wrap) =>
+    elk.layout({
+      id: "root",
+      layoutOptions: {
+        "elk.algorithm": "layered",
+        "elk.direction": direction,
+        "elk.hierarchyHandling": "INCLUDE_CHILDREN",
+        "elk.edgeRouting": "ORTHOGONAL",
+        "elk.spacing.nodeNode": "40",
+        "elk.layered.spacing.nodeNodeBetweenLayers": "70",
+        "elk.spacing.edgeLabel": "6",
+        "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+        "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
+        ...(wrap && { "elk.layered.wrapping.strategy": "MULTI_EDGE", "elk.aspectRatio": "1.6" }),
+      },
+      children: structuredClone(children),
+      edges: structuredClone(edges),
+    });
+  let graph = await run(false);
+  // A long, thin page is a strip the reader would pan along: wrap it onto more rows. The bounds are
+  // fixed, not the drawing area's, so a resize never moves anything.
+  const across = direction === "RIGHT" || direction === "LEFT";
+  const length = across ? graph.width : graph.height;
+  const breadth = across ? graph.height : graph.width;
+  if (length > STRIP.length && length > STRIP.ratio * breadth) graph = await run(true);
   const positions = new Map();
   const walk = (node, ox, oy) => {
     for (const child of node.children ?? []) {
@@ -310,6 +316,9 @@ async function elkLayout(level, sizes, labelSize) {
   walk(graph, 0, 0);
   return positions;
 }
+
+/** An automatic layout longer than `length` along its flow and `ratio` times its breadth wraps. */
+const STRIP = { length: 1600, ratio: 4 };
 
 /**
  * Lays out a level with ELK layered in the page's flowchart direction, keeping frames as compound
