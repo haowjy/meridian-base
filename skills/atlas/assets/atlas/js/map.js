@@ -848,8 +848,8 @@ function Flow({
               className: "icon-button",
               onClick: panelToggle.toggle,
               "aria-pressed": String(Boolean(panelToggle.open)),
-              "aria-label": panelToggle.open ? "Hide inspector" : "Show inspector",
-              title: panelToggle.open ? "Hide inspector" : "Show inspector",
+              "aria-label": panelToggle.open ? "Hide details" : "Show details",
+              title: panelToggle.open ? "Hide details" : "Show details",
             },
             icon(
               "M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18",
@@ -910,15 +910,26 @@ export function createMap(
     host.classList.toggle("is-panel-hidden", !panelOpen);
     drawn();
   };
+  // A host with its own panel (the viewer) hands in its toggle; a starter's panel is the map's own.
   const panelToggle =
     env.panelToggle === false
       ? null
-      : {
-          get open() {
-            return panelOpen;
-          },
-          toggle: () => setPanelOpen(!panelOpen),
-        };
+      : env.panelToggle
+        ? {
+            get open() {
+              return env.panelToggle.open;
+            },
+            toggle: () => {
+              env.panelToggle.toggle();
+              drawn();
+            },
+          }
+        : {
+            get open() {
+              return panelOpen;
+            },
+            toggle: () => setPanelOpen(!panelOpen),
+          };
   const drawn = () => {
     root.render(
       h(
