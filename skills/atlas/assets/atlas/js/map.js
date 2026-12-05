@@ -5,14 +5,10 @@
  * is remembered for this page on this computer.
  */
 
-import { storageKey } from "./config.js";
 import { frameShapes } from "./frames.js";
 import { fitZoom, layoutLevel } from "./layout.js";
-import { paintInline, pathLink, route } from "./markdown.js";
 import { item, linksOf, NODE_KINDS, pathsOf, positionLines } from "./pages.js";
 import { routeLevel } from "./routes.js";
-import { shotCrop, shotView } from "./screens.js";
-import { adjustablePanel, el, showPanel } from "./shell.js";
 
 const React = globalThis.React;
 const h = React.createElement;
@@ -25,7 +21,108 @@ const MAX_FIT_ZOOM = 1.1;
 const FIT_PAD = 10;
 /** Text width at which an arrow's label wraps. */
 const LABEL_WRAP = 124;
-const LAYOUT_KEY = `${storageKey("layout-v2")}:`;
+
+let nextMapId = 0;
+const memoryLayouts = new Map();
+
+function defaultEl(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (value == null || value === false) continue;
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat().filter((c) => c != null && c !== false));
+  return node;
+}
+
+/** Lightweight inline markdown renderer for standalone maps (no marked/server needed). */
+function defaultPaintInline(node, markdown) {
+  if (!markdown) return;
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(markdown))) {
+    if (m.index > last) node.append(document.createTextNode(markdown.slice(last, m.index)));
+    if (m[1] !== undefined) node.append(defaultEl("code", null, m[1]));
+    else if (m[2] !== undefined) node.append(defaultEl("strong", null, m[2]));
+    else if (m[3] !== undefined) node.append(defaultEl("em", null, m[3]));
+    else if (m[4] !== undefined) {
+      const external = /^https?:\/\//i.test(m[5]);
+      node.append(
+        defaultEl(
+          "a",
+          {
+            href: m[5],
+            target: external ? "_blank" : null,
+            rel: external ? "noreferrer" : null,
+          },
+          m[4],
+        ),
+      );
+    }
+    last = re.lastIndex;
+  }
+  if (last < markdown.length) node.append(document.createTextNode(markdown.slice(last)));
+}
+
+function defaultAdjustablePanel(host, panel) {
+  const wide = matchMedia("(min-width: 720px)");
+  let width = 340;
+  const grip = defaultEl("div", {
+    class: "panel-grip",
+    role: "separator",
+    tabindex: "0",
+    "aria-orientation": "vertical",
+    "aria-label": "Resize the details panel",
+    title: "Drag to resize; double-click to reset",
+  });
+  host.append(grip);
+  const fit = (w) => Math.round(Math.max(240, Math.min(w, 720, host.clientWidth - 320)));
+  function lay() {
+    const on = wide.matches && host.clientWidth >= 720;
+    const shown = fit(width);
+    host.style.gridTemplateColumns = on ? `minmax(0, 1fr) ${shown}px` : "";
+    grip.hidden = !on;
+    grip.style.right = `${shown - 4}px`;
+    grip.setAttribute("aria-valuenow", String(shown));
+  }
+  grip.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    host.classList.add("resizing");
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (!grip.hasPointerCapture(event.pointerId)) return;
+    width = fit(host.getBoundingClientRect().right - event.clientX);
+    lay();
+  });
+  const drop = () => host.classList.remove("resizing");
+  grip.addEventListener("pointerup", drop);
+  grip.addEventListener("pointercancel", drop);
+  grip.addEventListener("dblclick", () => {
+    width = 340;
+    lay();
+  });
+  grip.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: 16, ArrowRight: -16 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    width = fit(fit(width) + step);
+    lay();
+  });
+  const follow = () => lay();
+  wide.addEventListener("change", follow);
+  addEventListener("resize", follow);
+  const observer = typeof ResizeObserver === "function" ? new ResizeObserver(follow) : null;
+  observer?.observe(host);
+  lay();
+  return () => {
+    wide.removeEventListener("change", follow);
+    removeEventListener("resize", follow);
+    observer?.disconnect();
+  };
+}
 
 const parts = (label) => {
   const [name, ...role] = label.split(/<br\s*\/?>/);
@@ -35,21 +132,24 @@ const parts = (label) => {
 const plain = (label) => parts(label).name;
 
 /** Where the reader dragged this page's boxes: { id: { x, y } }, or {} (no storage, or nothing saved). */
-function savedLayout(path) {
+function savedLayout(key) {
+  if (memoryLayouts.has(key)) return memoryLayouts.get(key);
   try {
-    const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY + path));
+    const saved = JSON.parse(localStorage.getItem(key));
     return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
   } catch {
     return {};
   }
 }
 
-function saveLayout(path, positions) {
+function saveLayout(key, positions) {
+  if (positions) memoryLayouts.set(key, positions);
+  else memoryLayouts.delete(key);
   try {
-    if (positions) localStorage.setItem(LAYOUT_KEY + path, JSON.stringify(positions));
-    else localStorage.removeItem(LAYOUT_KEY + path);
+    if (positions) localStorage.setItem(key, JSON.stringify(positions));
+    else localStorage.removeItem(key);
   } catch {
-    // Not remembered; the boxes stay where they are for this visit.
+    // Not remembered across reloads; memoryLayouts still keeps it for this visit.
   }
 }
 
@@ -57,7 +157,7 @@ function saveLayout(path, positions) {
  * The drawn size of an arrow's label, { width, height }, before it is drawn: layout and routing
  * need it to keep labels clear. The font and padding come from the label's own CSS.
  */
-function labelMeasurer() {
+function labelMeasurer(el) {
   const context = document.createElement("canvas").getContext("2d");
   const styleOf = (className) => {
     const probe = el(
@@ -103,7 +203,7 @@ function labelMeasurer() {
 }
 
 /** The drawn width of a frame's label, which `.group-frame-label` sets in capitals and spaced letters. */
-function titleMeasurer() {
+function titleMeasurer(el) {
   const context = document.createElement("canvas").getContext("2d");
   const probe = el("div", { class: "group-frame-label", style: "visibility:hidden" }, "x");
   const frame = el("div", { class: "group-frame", style: "position:absolute;visibility:hidden" }, probe);
@@ -219,13 +319,13 @@ function Arrow({ data, markerEnd, markerStart }) {
 const edgeTypes = { arrow: Arrow };
 
 /** The arrowheads every edge refers to by id, coloured from tokens by CSS. */
-function Markers() {
-  const arrow = (id) =>
+function Markers({ prefix }) {
+  const arrow = (className) =>
     h(
       "marker",
       {
-        key: id,
-        id,
+        key: className,
+        id: `${prefix}-${className}`,
         viewBox: "0 0 10 10",
         refX: 9,
         refY: 5,
@@ -234,7 +334,7 @@ function Markers() {
         orient: "auto-start-reverse",
         markerUnits: "strokeWidth",
       },
-      h("path", { d: "M0,0 L10,5 L0,10 Z", className: id }),
+      h("path", { d: "M0,0 L10,5 L0,10 Z", className }),
     );
   return h(
     "svg",
@@ -251,7 +351,7 @@ function Markers() {
 function freeArea(diagram) {
   const outer = diagram.getBoundingClientRect();
   const cover = { top: 0, bottom: 0 };
-  for (const overlay of diagram.querySelectorAll(".diagram-tools, .react-flow__controls, .legend, .crumbs")) {
+  for (const overlay of diagram.querySelectorAll(".diagram-tools, .diagram-zoom, .react-flow__controls, .legend, .crumbs")) {
     if (!overlay.checkVisibility()) continue;
     const r = overlay.getBoundingClientRect();
     if (r.top + r.height / 2 < outer.top + outer.height / 2) cover.top = Math.max(cover.top, r.bottom - outer.top);
@@ -285,7 +385,25 @@ function zoomToRect(flow, rect, area, zoom = 1.35, options = {}) {
   );
 }
 
-function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram, transition, arrangement }) {
+function icon(d) {
+  return h(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      width: 15,
+      height: 15,
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.85,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      "aria-hidden": "true",
+    },
+    h("path", { d }),
+  );
+}
+
+function Flow({ page, layoutKey, markerPrefix, selectedId, onChoose, labelSize, titleWidth, diagram, transition, arrangement, fullscreen, panelToggle }) {
   const { nodes: sourceNodes, frames = [], edges: sourceEdges, noteLinks } = page.mermaid;
   const flow = RF.useReactFlow();
   const authored = useMemo(
@@ -341,7 +459,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
       { nodes: sourceNodes, frames, edges: sourceEdges, noteLinks, sizes, labelSize, authored },
       area,
     );
-    const saved = savedLayout(path);
+    const saved = savedLayout(layoutKey);
     const useSaved = sourceNodes.every(
       (n) => Number.isFinite(saved[n.id]?.x) && Number.isFinite(saved[n.id]?.y),
     );
@@ -374,7 +492,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
     sourceEdges,
     noteLinks,
     authored,
-    path,
+    layoutKey,
     setNodes,
     labelSize,
   ]);
@@ -472,19 +590,19 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
 
   useEffect(() => {
     const cleanFrames = () =>
-      document.querySelectorAll(".react-flow__node-frame").forEach((node) => {
+      diagram.querySelectorAll(".react-flow__node-frame").forEach((node) => {
         node.tabIndex = -1;
         node.setAttribute("aria-hidden", "true");
       });
     const frame = requestAnimationFrame(cleanFrames);
     return () => cancelAnimationFrame(frame);
-  }, [renderedNodes]);
+  }, [renderedNodes, diagram]);
 
   const edges = useMemo(
     () => [
       ...sourceEdges.map((edge, i) => {
         const step = edge.step !== null;
-        const marker = step ? "arch-arrow-step" : "arch-arrow";
+        const marker = `${markerPrefix}-${step ? "arch-arrow-step" : "arch-arrow"}`;
         return {
           id: `e${i}`,
           type: "arrow",
@@ -526,7 +644,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
   );
 
   const reset = () => {
-    saveLayout(path, null);
+    saveLayout(layoutKey, null);
     setPlacement((p) => ({ ...p, key: null, reset: p.reset + 1 }));
   };
 
@@ -544,7 +662,7 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
         onNodeClick: (_, node) => node.type === "box" && onChoose(node.id),
         onNodeDragStop: () =>
           saveLayout(
-            path,
+            layoutKey,
             Object.fromEntries(flow.getNodes().filter((n) => n.type !== "frame").map((n) => [n.id, n.position])),
           ),
         onPaneClick: () => onChoose(null),
@@ -557,7 +675,32 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
         "aria-label": `${page.title} diagram`,
       },
       h(RF.Background, { variant: RF.BackgroundVariant.Dots, gap: 20, size: 1 }),
-      h(RF.Controls, { showInteractive: false, showFitView: false, position: "bottom-right" }),
+      h(
+        RF.Panel,
+        { position: "bottom-right", className: "diagram-zoom" },
+        h(
+          "button",
+          {
+            type: "button",
+            className: "icon-button",
+            onClick: () => flow.zoomIn({ duration: 180 }),
+            "aria-label": "Zoom in",
+            title: "Zoom in",
+          },
+          icon("M12 5v14M5 12h14"),
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "icon-button",
+            onClick: () => flow.zoomOut({ duration: 180 }),
+            "aria-label": "Zoom out",
+            title: "Zoom out",
+          },
+          icon("M5 12h14"),
+        ),
+      ),
       h(
         RF.Panel,
         { position: "top-right", className: "diagram-tools" },
@@ -565,21 +708,52 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
           "button",
           {
             type: "button",
-            className: "text-button",
+            className: "icon-button",
             onClick: () => fitLevel(flow, bounds.current, diagram),
+            "aria-label": "Fit to view",
+            title: "Fit to view",
           },
-          "Fit",
+          icon("M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"),
         ),
         h(
           "button",
           {
             type: "button",
-            className: "text-button",
+            className: "icon-button",
             onClick: reset,
-            title: "Put the boxes back where the page or the layout places them",
+            "aria-label": "Reset layout",
+            title: "Reset box positions",
           },
-          "Reset layout",
+          icon("M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"),
         ),
+        fullscreen &&
+          h(
+            "button",
+            {
+              type: "button",
+              className: "icon-button",
+              onClick: fullscreen.toggle,
+              "aria-pressed": String(Boolean(fullscreen.active)),
+              "aria-label": fullscreen.active ? "Exit full screen" : "Full screen",
+              title: fullscreen.active ? "Exit full screen (Esc)" : "Full screen",
+            },
+            fullscreen.active
+              ? icon("M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7")
+              : icon("M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"),
+          ),
+        panelToggle &&
+          h(
+            "button",
+            {
+              type: "button",
+              className: "icon-button",
+              onClick: panelToggle.toggle,
+              "aria-pressed": String(Boolean(panelToggle.open)),
+              "aria-label": panelToggle.open ? "Hide inspector" : "Show inspector",
+              title: panelToggle.open ? "Hide inspector" : "Show inspector",
+            },
+            icon("M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3ZM15 3v18"),
+          ),
       ),
     ),
   );
@@ -589,10 +763,23 @@ function Flow({ page, path, selectedId, onChoose, labelSize, titleWidth, diagram
  * Mounts the map of `page` (parsed, at repo `path`) into `host`. `nav.go(hash)` opens another
  * route; `nav.replace(hash)` changes the address without a history entry. Returns { select(id), dispose() }.
  */
-export function createMap(host, { page, path, nav, screens, transition, crumbs }) {
+export function createMap(host, { page, path = "", nav, screens, transition, crumbs, fullscreen, env = {} }) {
+  const el = env.el ?? defaultEl;
+  const paintInline = env.paintInline ?? defaultPaintInline;
+  const pathLink = env.pathLink ?? ((p) => el("code", { class: "path" }, p));
+  const resolveRoute = env.route ?? ((_from, href) => ({ href, external: /^https?:\/\//i.test(href) }));
+  const storageKey = env.storageKey ?? ((name) => `atlas-map:${location.pathname}:${name}`);
+  const adjustablePanel = env.adjustablePanel ?? defaultAdjustablePanel;
+  const showPanel = env.showPanel ?? (() => {});
+  const shotCrop = env.shotCrop ?? null;
+  const shotView = env.shotView ?? null;
+  const openLabel = env.openLabel ?? null;
+
+  const markerPrefix = `atlas-m${++nextMapId}`;
+  const layoutKey = `${storageKey("layout-v2")}:${path || page.title || markerPrefix}`;
   let selected = null;
   const canvas = el("div", { class: "canvas" });
-  const diagram = el("div", { class: "diagram", id: "map-diagram" });
+  const diagram = el("div", { class: "diagram" });
   const panel = el("aside", { class: "panel", "aria-label": "Selected box" });
   canvas.append(diagram);
   host.replaceChildren(canvas, panel);
@@ -602,25 +789,58 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
   diagram.append(...[flowHost, crumbs, legend()].filter(Boolean));
   const root = globalThis.ReactDOM.createRoot(flowHost);
   const arrangement = { current: null };
-  const labelSize = labelMeasurer();
-  const titleWidth = titleMeasurer();
+  const labelSize = labelMeasurer(el);
+  const titleWidth = titleMeasurer(el);
+  let fsState = fullscreen
+    ? { active: Boolean(fullscreen.active), toggle: fullscreen.toggle }
+    : null;
+  let panelOpen = true;
+  const panelToggle =
+    env.panelToggle === false
+      ? null
+      : {
+          get open() {
+            return panelOpen;
+          },
+          toggle() {
+            panelOpen = !panelOpen;
+            host.classList.toggle("is-panel-hidden", !panelOpen);
+            drawn();
+          },
+        };
   const drawn = () => {
     root.render(
       h(
         RF.ReactFlowProvider,
         null,
-        h(Markers),
-        h(Flow, { page, path, selectedId: selected, onChoose: choose, labelSize, titleWidth, diagram, transition, arrangement }),
+        h(Markers, { prefix: markerPrefix }),
+        h(Flow, {
+          page,
+          layoutKey,
+          markerPrefix,
+          selectedId: selected,
+          onChoose: choose,
+          labelSize,
+          titleWidth,
+          diagram,
+          transition,
+          arrangement,
+          fullscreen: fsState,
+          panelToggle,
+        }),
       ),
     );
   };
 
   function legend() {
     const kinds = NODE_KINDS.filter((kind) => page.mermaid?.nodes.some((n) => n.kind === kind));
+    const summary = el("summary", { "aria-label": "Legend", title: "Legend & box positions" });
+    summary.innerHTML =
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>';
     return el(
       "details",
       { class: "legend" },
-      el("summary", null, "Legend"),
+      summary,
       el(
         "p",
         { class: "legend-how" },
@@ -669,8 +889,8 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
   /** A click on a box: a box with Opens goes to that page, any other box is selected (and put in the address). */
   function choose(id) {
     const opens = id && opensOf(id);
-    if (opens) return nav.go(opens, { transition: { direction: "down", box: id } });
-    nav.replace(
+    if (opens && nav?.go) return nav.go(opens, { transition: { direction: "down", box: id } });
+    nav?.replace?.(
       id ? `${location.hash.split("/")[0]}/${encodeURIComponent(id)}` : location.hash.split("/")[0],
     );
     if (id) showPanel();
@@ -679,8 +899,11 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
 
   function opensOf(id) {
     const section = page.sections.find((s) => s.id === id);
-    const link = linksOf(item(section, "Opens")?.value ?? "")[0];
-    return link && route(path, link.href)?.href;
+    const raw = item(section, "Opens")?.value ?? "";
+    if (!raw) return null;
+    const link = linksOf(raw)[0];
+    if (link) return resolveRoute(path, link.href)?.href ?? link.href;
+    return raw.trim() || null;
   }
 
   // ---- The panel ----
@@ -763,7 +986,7 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
       ),
       sub && paragraph(sub, "sub"),
       ...about.map((text) => paragraph(text)),
-      value("Shot") && shotCrop(screens, value("Shot")),
+      value("Shot") && shotCrop && shotCrop(screens, value("Shot")),
       ...section.items
         .filter((it) => it.key === "Breaks" || it.key === "Drift")
         .map((it) =>
@@ -795,10 +1018,33 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
       links("Machines", value("Machines")),
       links("Docs", value("Docs")),
       connections(id),
-      value("Shot") && shotView(screens, value("Shot")),
+      value("Shot") && shotView && shotView(screens, value("Shot")),
       links("See", value("See")),
-      links("Opens", value("Opens")),
+      opensSection(id, value("Opens")),
     ]);
+  }
+
+  function opensSection(id, value) {
+    if (!value) return null;
+    const list = linksOf(value);
+    if (list.length) return links("Opens", value);
+    const target = value.trim();
+    if (!target || !nav?.go) return null;
+    const label = openLabel?.(target) ?? target;
+    return el(
+      "section",
+      null,
+      el("h3", null, "Opens"),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "link-button",
+          onclick: () => nav.go(target, { transition: { direction: "down", box: id } }),
+        },
+        `Open ${label} →`,
+      ),
+    );
   }
 
   function inline(markdown) {
@@ -818,7 +1064,7 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
         "ul",
         null,
         list.map((l) => {
-          const to = route(path, l.href);
+          const to = resolveRoute(path, l.href);
           return el(
             "li",
             null,
@@ -878,6 +1124,11 @@ export function createMap(host, { page, path, nav, screens, transition, crumbs }
   return {
     select(id) {
       if (id !== selected) select(id);
+    },
+    setFullscreen(active) {
+      if (!fsState) return;
+      fsState = { ...fsState, active: Boolean(active) };
+      drawn();
     },
     dispose() {
       disposePanel();
