@@ -26,6 +26,7 @@ provider = "cursor"
 
 [models.deepseek]
 description = "Cheap coder for concrete repo changes, tool loops and bulk drafting."
+note = "Watch for verbose overthinking and reasoning or tool-call loops in long sessions."
 prompting = "Give the desired outcome, relevant source/design context, constraints, acceptance criteria, and concrete verification evidence. Define a coherent objective rather than prescribing each edit."
 default_effort = "high"
 match = ["deepseek*flash*"]
@@ -48,7 +49,7 @@ exclude = [
 
 [models.opus]
 harness = "claude"
-description = "Orchestration, conversation, writing, and judging code quality and direction."
+description = "Most work: orchestration, implementation, review, writing and long sessions. Tends to put its own judgment ahead of the user's stated decisions, ask for confirmation it doesn't need, and add guardrails nobody asked for."
 default_effort = "high"
 match = ["claude*opus*"]
 exclude = ["*:*"]
@@ -56,6 +57,7 @@ exclude = ["*:*"]
 [models.sonnet]
 harness = "claude"
 description = "Daily implementation, frontend polish, documents and bounded review."
+note = "Stay at medium or high effort: xhigh and max scope-creep with self-started reviews."
 default_effort = "high"
 match = ["claude*sonnet*"]
 exclude = ["*:*"]
@@ -68,7 +70,7 @@ exclude = ["*:*"]
 
 [models.fable]
 harness = "claude"
-description = "Escalation only: a second opinion when a strong model runs out of depth. Slowest and priciest."
+description = "Rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use."
 default_effort = "high"
 match = ["claude*fable*"]
 exclude = ["*:*"]
@@ -125,6 +127,7 @@ exclude = [
 
 [models.hydrogen]
 description = "Fast, cheap worker for agentic coding, UI builds and tool loops."
+note = "Keep effort low or medium: more thinking loses its speed and risks timeouts."
 match = ["*gemini*hydrogen*"]
 exclude = [
     "*image*",
@@ -134,7 +137,7 @@ exclude = [
 ]
 
 [models.neon]
-description = "Google's Gemini 4 Neon: judging user-facing behavior and how an interaction feels, and frontend and UX work. Runs only in an `agy` session the user starts; Meridian never launches it."
+description = "Google's Gemini 4 Neon: follows instructions closely. Fixes, refinements, and cleanup that simplifies code (deleting duplication and dead code); frontend and UX; judging user-facing behavior and how an interaction feels; fine at architecture; less robotic, user-facing writing when asked. Can make mistakes without saying so: review its work."
 note = "Default effort high; avoid low; xhigh is slow and verbose."
 match = ["*gemini*neon*"]
 exclude = [
@@ -153,8 +156,8 @@ provider = "opencode-go"
 
 [models.sol]
 harness = "codex"
-description = "Hard technical analysis, complex coding and long implementation. Slow."
-prompting = "Outcome-first executor. Include the north-star goal, success criteria, relevant high-level context, constraints, expected output shape, and concrete verification: how to prove the goal is met and what evidence to report."
+description = "Hard technical analysis and long implementation that needs brute strength; clean server work. Slow. Can stop early or drift from rules it was given."
+prompting = "Outcome-first executor. Include the north-star goal, success criteria, relevant high-level context, constraints, expected output shape, and concrete verification: how to prove the goal is met and what evidence to report. Give it a finish line it can check, and verify its claims."
 match = ["gpt-*-sol"]
 
 [models.terra]
@@ -171,6 +174,6 @@ match = ["gpt-*-luna"]
 
 [models.astra]
 harness = "codex"
-description = "The hardest cross-system decisions, and finding bugs, security issues and regressions. Slow."
+description = "Long brute-force agentic work: hard debugging, exhaustive edge cases, security and terminal tasks. Expensive and slow; targeted fixes tend to sprawl, so scope it tightly."
 default_effort = "high"
 match = ["gpt-*-astra"]
