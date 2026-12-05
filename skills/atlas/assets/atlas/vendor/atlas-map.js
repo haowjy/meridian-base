@@ -935,7 +935,8 @@ async function elkLayout(level, sizes, labelSize) {
       layoutOptions: {
         "elk.algorithm": "layered",
         "elk.direction": direction,
-        "elk.hierarchyHandling": "INCLUDE_CHILDREN",
+        // Laying frames out with their contents turns off ELK's packing of unconnected boxes.
+        ...(frameDefs.length && { "elk.hierarchyHandling": "INCLUDE_CHILDREN" }),
         "elk.edgeRouting": "ORTHOGONAL",
         "elk.spacing.nodeNode": "40",
         "elk.layered.spacing.nodeNodeBetweenLayers": "70",
