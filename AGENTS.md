@@ -101,7 +101,10 @@ regenerate the README model table; `--check` fails when it is stale.
   passage comes as the human's verbatim words with a cursor that opens it
   in one step, and the caller still opens the passages it relies on. On a
   run without Meridian: it finds the harness's transcript files and gives
-  file and line.
+  file and line. On the next run on Pi or with an incomplete search: it
+  loads `sessions__meridian` through `meridian skills`, its cursors carry
+  no stray `--tools`, and it lists unsearched sessions instead of "not
+  found".
 - **kb-lead deletes what a change made stale (`resources/capture.md`).** On
   the next captures: it searches for old names too, deletes or rewrites
   pages the code now contradicts, keeps a chosen direction that isn't built

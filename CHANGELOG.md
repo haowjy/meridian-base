@@ -4,6 +4,10 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+- `session-miner` tries sonnet first when terra can't run. deepseek no longer runs as an automatic backup; in a live test it took 12 minutes on a task sonnet finished in 38 seconds. It still runs with `-m deepseek`.
+- `session-miner`: names `meridian skills sessions__meridian` as the guidance to read first; quotes only what the human typed, never summaries or briefs, with the agent's question beside a short reply; cursors are `meridian session log` commands that run as written, without `--tools` unless the quote is tool output; an incomplete search's sessions are listed as unsearched, never "not found". Its description says it is read-only and writes no files.
+
 ## [0.25.8] - 2026-12-05
 
 ### Changed
