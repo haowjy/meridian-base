@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.10] - 2026-12-06
+
+### Changed
+- `/atlas` engine tests run with `node --test` instead of `bun test`. They use only `node:test` and `node:assert`, and the engine has no dependencies, so they need no install and no package manager.
+
 ## [0.25.9] - 2026-12-06
 
 ### Changed
