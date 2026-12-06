@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.11] - 2026-12-06
+
+### Changed
+- `/atlas` engine: the import reader remembers which paths are files, so `check.mjs` stops repeating the same `stat` calls for every extension it tries. On a 12,593-import map the check went from 3.6 s to 0.75 s.
+
 ## [0.25.10] - 2026-12-06
 
 ### Changed
