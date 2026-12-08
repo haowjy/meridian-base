@@ -9,19 +9,20 @@ context without repeating yourself in every prompt.
 | File | What it does | Who reads it |
 |---|---|---|
 | `AGENTS.md` | Directory-level intent. The root file loads every session; nested ones load when an agent works in that directory. | Every harness, Claude Code included |
-| `.context/CONTEXT.md` | Detailed reference docs colocated with code. Read on demand. | Agents that need depth |
+| `.context/CONTEXT.md` | Detailed reference docs colocated with what they describe. Read on demand. | Agents that need depth |
 
 ## What goes in root AGENTS.md
 
 This is the project's "instruction manual for agents." Include:
 
 - **What this project is** — one paragraph orientation
-- **Dev workflow** — how to run, test, lint, build
-- **Key conventions** — naming, file organization, commit style
+- **How the work runs** — the commands or steps that produce and check it
+  (in a code project: run, test, lint, build)
+- **Key conventions** — naming, file organization, style
 - **What NOT to do** — common mistakes, forbidden patterns
 - **Architecture pointers** — where things live, how pieces connect
 
-This file is loaded into every agent session in this repo. Keep it
+This file is loaded into every agent session in this project. Keep it
 focused on what agents need to work correctly. It's not documentation
 for humans — it's instructions for agents.
 
@@ -47,7 +48,7 @@ Don't repeat parent content in children.
 ## What goes in .context/
 
 `.context/CONTEXT.md` provides reference depth — contracts, architecture
-diagrams, rationale for design decisions. It lives next to the code it
+diagrams, rationale for design decisions. It lives next to what it
 documents so it stays in sync.
 
 Agents read `.context/` when they need to understand *why* something is
@@ -69,7 +70,8 @@ If this project does not have a root `AGENTS.md` yet,
 create one now. Start with:
 
 1. What this project is (1-2 sentences)
-2. How to run the dev loop (install, test, lint, build commands)
+2. How the work runs and is checked (in a code project: install, test,
+   lint, build commands)
 3. Key conventions and constraints
 4. Common mistakes to avoid
 
@@ -77,4 +79,4 @@ Ask the user what they want agents to know about this project. Their
 answers become the initial AGENTS.md content.
 
 If the project already has these files, verify they are up to date with
-the current codebase and conventions.
+the project as it is now and its conventions.
