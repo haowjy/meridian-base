@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.25.12] - 2026-12-08
+
 ### Changed
 - Core text no longer assumes a git repo or a code project, so it holds for research, writing or other work in a folder without git. `explorer`, `/work-artifacts`, `/qi-layer`, `/correct`, `/knowledge-layers` (and its capture steps) and the project-knowledge bootstrap say "task directory", "project" and "files" where they said "source checkout", "repo" and "code"; the bootstrap's AGENTS.md checklist asks how the work runs and is checked, with run/test/lint/build as the code-project case. Text about code projects (`/knowledge-layers` `resources/code.md`, the git context and workspace bootstraps) is unchanged.
 
