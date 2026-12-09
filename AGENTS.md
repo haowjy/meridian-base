@@ -12,8 +12,11 @@ doesn't resolve for them (meridian-dev-workflow's `AGENTS.md`).
 `skills/atlas` is code as well as prose: lint and format it with
 `bunx @biomejs/biome@2.6.9 check --write skills/atlas` (`biome.json`; `vendor/` is generated or
 third-party and excluded) and test it with `bun test skills/atlas`. After changing the engine's
-`js/`, rebuild `vendor/atlas-map.js` with
-`node skills/atlas/scripts/bundle-map.mjs skills/atlas/assets/atlas/vendor/atlas-map.js`.
+`js/`, rebuild the starters' bundle `assets/explainer/atlas-map.js` with
+`node skills/atlas/scripts/bundle-map.mjs` (no argument: that path is the default).
+When you replace a library in `assets/atlas/vendor/`, update its pinned CDN URL in the `cdn` table
+of `scripts/init-explainer.mjs`: `publish-artifact.mjs` hashes the vendored file for the published
+page's `integrity`, so a stale URL fails to load there.
 
 ## Model Aliases
 
@@ -110,3 +113,14 @@ regenerate the README model table; `--check` fails when it is stale.
   pages the code now contradicts, keeps a chosen direction that isn't built
   yet, marked so, reorganizes the pages it touched, and its report leads
   with deletions. One `cold-reader` reads all the new prose.
+- **Atlas form choice and catch-up (`skills/atlas/SKILL.md`,
+  `resources/catch-up.md`).** On the next `/atlas` runs: the agent picks a form
+  that fits what it is showing instead of defaulting to `editorial`. On the
+  first catch-up pages: each open question shows its recommendation with the
+  background in a labelled fold, and carries a `data-id` and `data-options`;
+  "What changed" is rewritten rather than appended; "Where things stand"
+  shows real state and stalls instead of `% complete`; the agent reads
+  `answers.json` on each update, acts on new answers and resolves those
+  items. On the first real use of **Save** in Chrome or Edge: the
+  folder prompt, the one-click permission on a later visit, and the file
+  landing beside `index.html` (only a stand-in folder has been tested).
