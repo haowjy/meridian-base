@@ -114,13 +114,11 @@ regenerate the README model table; `--check` fails when it is stale.
   yet, marked so, reorganizes the pages it touched, and its report leads
   with deletions. One `cold-reader` reads all the new prose.
 - **Atlas form choice and catch-up (`skills/atlas/SKILL.md`,
-  `resources/catch-up.md`).** On the next `/atlas` runs: the agent picks a form
+  `skills/atlas/assets/templates/catch-up/index.html`).** On the next `/atlas` runs: the agent picks a form
   that fits what it is showing instead of defaulting to `editorial`. On the
-  first catch-up pages: each open question shows its recommendation with the
-  background in a labelled fold, and carries a `data-id` and `data-options`;
-  "What changed" is rewritten rather than appended; "Where things stand"
-  shows real state and stalls instead of `% complete`; the agent reads
-  `answers.json` on each update, acts on new answers and resolves those
-  items. On the first real use of **Save** in Chrome or Edge: the
+  first catch-up pages: open questions carry a `data-id`, and `data-options`
+  where choices apply; the starter's authoring comment is enough to use those
+  hooks without other guidance; the agent reads `answers.json` on each update,
+  acts on new answers and resolves those items. On the first real use of **Save** in Chrome or Edge: the
   folder prompt, the one-click permission on a later visit, and the file
   landing beside `index.html` (only a stand-in folder has been tested).
