@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-09
+
 ### Changed
 - `/atlas` catch-up: removed `resources/catch-up.md` and `resources/catch-up-patterns.md` so the starter template stays the example with fewer layout prescriptions; folded the script and answer-saving mechanics into `assets/templates/catch-up/index.html`'s authoring comment, and reframed the starter's activity section as what the agent did.
 
