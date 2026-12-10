@@ -4,6 +4,12 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Added
+- `hy4-flash` model alias in `mars.toml` for fast, cheap low-context prose and cold reads.
+
+### Changed
+- `cold-reader`: defaults to `hy4-flash`, with `terra` as its first backup.
+
 ## [0.26.1] - 2026-12-09
 
 ### Changed

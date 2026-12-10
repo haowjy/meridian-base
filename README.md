@@ -26,7 +26,7 @@ Each agent's `description` says when to spawn it, what to pass, and what comes b
 | `explorer` | luna | Read-only facts from a project's files and git history |
 | `session-miner` | luna | Where past conversations discuss a question, for the caller to read |
 | `kb-lead` | opus | Writes durable knowledge to `.context/`, the KB, and `docs/` from the work; deletes stale and misplaced docs; commits each repo it touches without pushing |
-| `cold-reader` | luna | Reads text meant to outlive the work as a reader who wasn't there; reports where that reader stalls, edits nothing |
+| `cold-reader` | hy4-flash | Reads text meant to outlive the work as a reader who wasn't there; reports where that reader stalls, edits nothing |
 | `kb-maintainer` | luna | Restructures documentation trees and repairs cross-references; flags content questions instead of deciding them |
 
 These are profile defaults. Ordered alternatives and effort settings live in
@@ -52,6 +52,7 @@ generated from them with `uv run scripts/models_table.py`.
 | `glm` | Open-weight coder for backend, repo-scale work and 3D builds; mid-pack on frontend UI and design taste. |
 | `grok` | Long-horizon coding and knowledge work. Slow. |
 | `haiku` | Summaries, classification, notes and light parallel subagents. |
+| `hy4-flash` | Fast, cheap prose and communication at low context: cold reads, writing and drafting. |
 | `hydrogen` | Fast, cheap worker for agentic coding, UI builds and tool loops. |
 | `kimi` | Long coding and research over large inputs; good at frontend. Slow. |
 | `luna` | Cheap general worker for bounded implementation, exploration and summaries. |

@@ -102,6 +102,11 @@ description = "`muse` on a free endpoint that may train on your prompts; use onl
 model = "opencode-go/muse-spark-1.3-contributor"
 provider = "opencode-go"
 
+[models.hy4-flash]
+description = "Fast, cheap prose and communication at low context: cold reads, writing and drafting."
+prompting = "Keep tasks bounded and check its claims on ambiguous or high-stakes work."
+model = "hy4-flash"
+
 [models.grok]
 harness = "opencode"
 description = "Long-horizon coding and knowledge work. Slow."
