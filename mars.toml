@@ -18,12 +18,6 @@ url = "https://github.com/meridian-flow/meridian-prompter"
 [settings]
 models_cache_ttl_hours = 24
 
-[models.composer]
-harness = "cursor"
-description = "Cheap coder for bounded edits, tests and implementing a settled plan."
-model = "composer-2.5"
-provider = "cursor"
-
 [models.deepseek]
 description = "Cheap coder for bounded repo changes, tool loops and bulk drafting."
 prompting = "Keep the task bounded, and give the outcome, context, constraints and verification evidence rather than prescribing each edit: long sessions drift into overthinking and tool-call loops."

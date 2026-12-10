@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Removed
+- `composer` model alias from `mars.toml` (Cursor is retired in Mars).
+
 ## [0.26.2] - 2026-12-10
 
 ### Added

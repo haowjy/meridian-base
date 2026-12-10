@@ -45,7 +45,6 @@ generated from them with `uv run scripts/models_table.py`.
 | `argon` | Creative writing and editing long manuscripts. |
 | `argon-contributor` | `argon` on a free endpoint that may train on your prompts; never for manuscripts the author hasn't cleared. |
 | `astra` | Pick for problems that need proof or unusual persistence: deep debugging, regressions, exhaustive edge cases, security, and tricky shell and environment work. Expensive and slow. |
-| `composer` | Cheap coder for bounded edits, tests and implementing a settled plan. |
 | `deepseek` | Cheap coder for bounded repo changes, tool loops and bulk drafting. |
 | `deepseekpro` | Legacy alias for `deepseek`. |
 | `fable` | Pick only for rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use. |
