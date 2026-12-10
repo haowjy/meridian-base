@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-10
+
 ### Added
 - `hy4-flash` model alias in `mars.toml` for fast, cheap low-context prose and cold reads.
 
