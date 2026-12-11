@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/work-artifacts`: running agents don't reread work-directory files; message them any change they need, such as added scope.
+
 ## [0.26.3] - 2026-12-10
 
 ### Removed

@@ -35,6 +35,7 @@ regenerate the README model table; `--check` fails when it is stale.
 
 ## Watching
 
+- **Running spawns (`/work-artifacts`).** On the next lead runs that delegate: scope added while a spawn runs reaches it as a message, not only in the work directory.
 - **Reports without `/information-hierarchy`.** On the next long reports
   and HTML pages: the first view still says what the piece is and gives its
   point, and a decision write-up carries the background the human needs to
