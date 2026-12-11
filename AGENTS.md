@@ -36,6 +36,8 @@ regenerate the README model table; `--check` fails when it is stale.
 ## Watching
 
 - **Running spawns (`/work-artifacts`).** On the next lead runs that delegate: scope added while a spawn runs reaches it as a message, not only in the work directory.
+- **Briefs written through the shell (meridian-cli spawn guidance, "Delegate with" bullet).** On the next lead runs that write briefs from a shell: they use a file tool or `<<'EOF'`, and no backticked command runs while a brief is written. The rule lives in meridian-cli's `spawn_guidance.py`, not this package.
+- **Model corrections mid-run (machine `~/AGENTS.md`, "Running spawns").** On the next run where Jimmy names a model while spawns run: the lead applies it from the next spawn and lets running ones finish, and reruns only when he says to. Watch for a lead asking every time instead of rerunning on an explicit "run it on X".
 - **Reports without `/information-hierarchy`.** On the next long reports
   and HTML pages: the first view still says what the piece is and gives its
   point, and a decision write-up carries the background the human needs to
@@ -67,25 +69,12 @@ regenerate the README model table; `--check` fails when it is stale.
   before waiting.
 - **`/grill` zooms out first.** On the next grilling: it zooms out to what
   the plan is for first, and stops when no decision is open.
-- **`/handoff` starts a lead beside the sender.** On the next handoffs: the
-  sender keeps to what stays with it and leaves handed-over work to the new
-  lead; a lead on separate work starts its own work item before writing; a
-  session moving its own work stops once the user starts the new one.
-- **The KB records why (`/knowledge-layers` The KB Records Why).** On the
-  next kb-lead captures: pages state the behavior with its reason, carry no
-  decision IDs or bare rejected-option lists, and options the human floated
-  stay in the work directory; kb-lead opens the passages session-miner
-  points to rather than working from its notes. On the next run where the
-  human asks against a recorded choice: the agent says once what the record
-  says, then does what was asked (`/intent-modeling`), without demanding
-  evidence first.
-- **Leads read for themselves; explorers find (`/zoom-out`,
-  `/explore-and-engage`, `explorer`).** On the next runs that orient or
-  plan: the agent reads the docs along the path itself, and in a large
-  area spawns explorers to find what's related, each in its own area, then
-  reads what they point to. Watch for explorers spawned on a small area,
-  and for agents that work from an explorer's summary without opening the
-  files.
+- **The KB records why (`/knowledge-layers` The KB Records Why).** The
+  agent asked against a recorded choice showed; on the next kb-lead
+  captures: pages state the behavior with its reason, carry no decision IDs
+  or bare rejected-option lists, and options the human floated stay in the
+  work directory; kb-lead opens the passages session-miner points to rather
+  than working from its notes.
 - **The work directory stays current (`/work-artifacts`).** On the next
   long lead runs: the state says where things stand now, finished and
   answered items leave it, and each decision carries its reason. Watch for
@@ -97,18 +86,14 @@ regenerate the README model table; `--check` fails when it is stale.
   choice whose reason no longer holds change it and report, instead of
   asking. Watch for the opposite failure: a choice the human made dropped
   on an agent's own judgment.
-- **`/handoff` ends with a launch command.** On the next handoffs, muse's
-  included: the agent reads Meridian's handoff launch guidance and prints
-  the full command (`-C`, `-a`, `--prompt-file`, `--from`, and `--work` or
-  `--task-dir` where they apply), not only the brief's path.
-- **session-miner quotes (`session-miner`).** On the next mining: each
-  passage comes as the human's verbatim words with a cursor that opens it
-  in one step, and the caller still opens the passages it relies on. On a
-  run without Meridian: it finds the harness's transcript files and gives
-  file and line. On the next run on Pi or with an incomplete search: it
-  loads `sessions__meridian` through `meridian skills`, its cursors carry
-  no stray `--tools`, and it lists unsearched sessions instead of "not
-  found".
+- **`/handoff` ends with a launch command, muse's too.** Leads showed it;
+  on the next muse handoff: muse reads Meridian's handoff launch guidance
+  and prints the full command, not only the brief's path.
+- **session-miner off the usual path (`session-miner`).** Verbatim quotes,
+  cursors and listing unsearched sessions showed; on a run without
+  Meridian: it finds the harness's transcript files and gives file and
+  line. On the next run on Pi: it loads `sessions__meridian` through
+  `meridian skills` and its cursors carry no stray `--tools`.
 - **kb-lead deletes what a change made stale (`resources/capture.md`).** On
   the next captures: it searches for old names too, deletes or rewrites
   pages the code now contradicts, keeps a chosen direction that isn't built
