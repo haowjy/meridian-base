@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-15
+
 - Model aliases: `argon` and `argon-contributor` removed; `deepseekpro` commented out; new `glm-flash` (GLM 5.3 Flash), the cheapest open-weight worker, and `glm` pinned to GLM 5.3 (it matched nothing runnable before): the open-weight pick for fiction, since fiction writers report the newer GLM 5.4 writes worse prose.
 - `session-miner`: `glm-flash` (GLM 5.3 Flash, the new cheapest open-weight alias) as its last automatic backup, so its list covers Claude, GPT, Google and an open-weight model; `deepseek` stays on request only (too slow here).
 
