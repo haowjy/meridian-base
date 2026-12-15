@@ -30,15 +30,16 @@ exclude = [
     "*exp*",
 ]
 
-[models.deepseekpro]
-description = "Legacy alias for `deepseek`."
-default_effort = "high"
-match = ["deepseek*pro*"]
-exclude = [
-    "*/*",
-    "*:*",
-    "*flash*",
-]
+# Disabled: DeepSeek V4 Pro is not wanted as a backup for now.
+# [models.deepseekpro]
+# description = "Legacy alias for `deepseek`."
+# default_effort = "high"
+# match = ["deepseek*pro*"]
+# exclude = [
+#     "*/*",
+#     "*:*",
+#     "*flash*",
+# ]
 
 [models.opus]
 harness = "claude"
@@ -70,14 +71,10 @@ match = ["claude*fable*"]
 exclude = ["*:*"]
 
 [models.glm]
-description = "Open-weight coder for backend, repo-scale work and 3D builds; mid-pack on frontend UI and design taste."
+description = "Open-weight model for fiction and roleplay (long sessions that keep a story world moving) and for backend, repo-scale coding; mid-pack on frontend UI and design taste."
+prompting = "Give voice and character notes explicitly and ask for varied emotional beats: left alone it holds one register."
 default_effort = "high"
-match = ["glm-*"]
-exclude = [
-    "*/*",
-    "*:*",
-    "*flash*",
-]
+model = "glm-5.3"
 
 [models.kimi]
 harness = "opencode"
@@ -101,6 +98,11 @@ description = "Fast, cheap prose and communication at low context: cold reads, w
 prompting = "Keep tasks bounded and check its claims on ambiguous or high-stakes work."
 model = "hy4-flash"
 
+[models.glm-flash]
+description = "Cheapest open-weight worker: bounded searches, summaries and tool loops."
+prompting = "Keep tasks bounded and check its claims on ambiguous or high-stakes work."
+model = "glm-5.3-flash"
+
 [models.grok]
 harness = "opencode"
 description = "Long-horizon coding and knowledge work. Slow."
@@ -112,17 +114,6 @@ exclude = [
     "*-image*",
     "*-video*",
     "grok-build-*",
-]
-
-[models.argon]
-description = "Creative writing and editing long manuscripts."
-prompting = "Send the text inline and take text back: its tool calling is unreliable."
-match = ["*gemini*argon*"]
-exclude = [
-    "*image*",
-    "*tts*",
-    "*live*",
-    "*contributor*",
 ]
 
 [models.hydrogen]
@@ -149,12 +140,6 @@ exclude = [
     "*contributor*",
     "*orchestrator*",
 ]
-
-[models.argon-contributor]
-harness = "opencode"
-description = "`argon` on a free endpoint that may train on your prompts; never for manuscripts the author hasn't cleared."
-model = "opencode-go/gemini-4-argon-contributor"
-provider = "opencode-go"
 
 [models.sol]
 harness = "codex"

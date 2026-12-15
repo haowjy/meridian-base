@@ -42,13 +42,11 @@ generated from them with `uv run scripts/models_table.py`.
 <!-- models-table:start -->
 | Alias | Description |
 |---|---|
-| `argon` | Creative writing and editing long manuscripts. |
-| `argon-contributor` | `argon` on a free endpoint that may train on your prompts; never for manuscripts the author hasn't cleared. |
 | `astra` | Pick for problems that need proof or unusual persistence: deep debugging, regressions, exhaustive edge cases, security, and tricky shell and environment work. Expensive and slow. |
 | `deepseek` | Cheap coder for bounded repo changes, tool loops and bulk drafting. |
-| `deepseekpro` | Legacy alias for `deepseek`. |
 | `fable` | Pick only for rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use. |
-| `glm` | Open-weight coder for backend, repo-scale work and 3D builds; mid-pack on frontend UI and design taste. |
+| `glm` | Open-weight model for fiction and roleplay (long sessions that keep a story world moving) and for backend, repo-scale coding; mid-pack on frontend UI and design taste. |
+| `glm-flash` | Cheapest open-weight worker: bounded searches, summaries and tool loops. |
 | `grok` | Long-horizon coding and knowledge work. Slow. |
 | `haiku` | Summaries, classification, notes and light parallel subagents. |
 | `hy4-flash` | Fast, cheap prose and communication at low context: cold reads, writing and drafting. |

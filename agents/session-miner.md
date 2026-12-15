@@ -9,6 +9,7 @@ models:
   - hydrogen
   - {model: deepseek, effort: high, no-fallback: true}
   - {model: grok, no-fallback: true}
+  - glm-flash
 effort: medium
 tools:
   bash: allow
