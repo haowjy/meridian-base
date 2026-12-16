@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.27.4] - 2026-12-16
+
 - `/kb-capture`: each fact goes on one page and the others link to it. A blind audit of five real captures found the same finding and numbers copied across up to four pages, with contradictions between the copies.
 
 ## [0.27.3] - 2026-12-16
