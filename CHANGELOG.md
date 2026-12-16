@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-12-16
+
 - Recurring-mistakes log: a fix prefers a check that runs every time (a script, a reviewer's checklist line, a template field, a permission, or a test, lint or hook in code) over a rule an agent has to remember.
 - Dropped "settled" as a gate for what reaches the KB (`kb-lead`, `/kb-capture`, `/knowledge-layers` and `resources/code.md`, `/work-artifacts`, `/qi-maintenance`, `/llm-writing` `resources/cold-read.md`): the KB records what holds now (current choices, reasons, and what finished work established) and updates or deletes pages when choices change; what is still being tried stays in the work directory.
 - Removed overly prescriptive workflow rules, caps, and redundant permission grants in `cold-reader`, `explorer`, `kb-lead`, `/correct`, `/llm-writing`, `/llm-writing` `resources/cold-read.md`, and `/work-artifacts` (item-by-item check order, fixed 1-2-3 doc-reading sequence, blanket ban/soft directive on delegating in `kb-lead`, forbidding bundled code fixes in `/correct`, mandatory scratch files for messages, single-spawn / one-line-per-rejection caps in cold reads, and redundant tidying permission in `/work-artifacts`).
