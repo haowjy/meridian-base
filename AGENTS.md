@@ -34,8 +34,9 @@ After changing a `[models.*]` entry, run `uv run scripts/models_table.py` to
 regenerate the README model table; `--check` fails when it is stale.
 
 ## Watching
-- **kb-lead organizing a work item (`agents/kb-lead.md`).** On the next kb-lead run given a work item: it mines the item's sessions, leaves the work directory saying where the work stands in words a cold reader follows, and deletes or archives what is stale, without overwriting what a still-running owner wrote.
-
+- **Project conventions and deferred work (`/knowledge-layers`, `/qi-maintenance`, `/qi-layer`, `kb-maintainer`).** On the next runs in repos with their own layout (such as GitHub issues for deferred work, `CLAUDE.md`, or a KB decision register): agents put deferred work where the project keeps it instead of creating `.context/TODO` or `FUTURE`, edit existing `CLAUDE.md` / colocated docs, and follow the tree's own conventions.
+- **Recurring-mistakes KB log (`kb-lead`, `/correct`, `/knowledge-layers` `resources/recurring-mistakes.md`).** On the next `kb-lead` captures where work or sessions show recurring rework or corrections (in any area): it writes each mistake generally with session IDs and models, offers a fix once it keeps recurring rather than applying one unasked, and deletes the entry once the fix lands. On the next `/correct` sweep, it checks the log if present.
+- **kb-lead captures (`/kb-capture`, `agents/kb-lead.md`, `/work-artifacts`).** On the next `kb-lead` captures: it records what holds now rather than waiting for work to be final, deletes or rewrites pages the project now contradicts, reorganizes what it touches and writes in plain words, fixes the work and the docs beside it when sure and reports when not (in code, only in the checkout its brief names), tidies the work item for a cold reader and lists those changes, and a `cold-reader` reads every page it added to or rewrote.
 - **Running spawns (`/work-artifacts`).** On the next lead runs that delegate: scope added while a spawn runs reaches it as a message, not only in the work directory.
 - **Briefs written through the shell (meridian-cli spawn guidance, "Delegate with" bullet).** On the next lead runs that write briefs from a shell: they use a file tool or `<<'EOF'`, and no backticked command runs while a brief is written. The rule lives in meridian-cli's `spawn_guidance.py`, not this package.
 - **Model corrections mid-run (machine `~/AGENTS.md`, "Running spawns").** On the next run where Jimmy names a model while spawns run: the lead applies it from the next spawn and lets running ones finish, and reruns only when he says to. Watch for a lead asking every time instead of rerunning on an explicit "run it on X".
@@ -95,11 +96,6 @@ regenerate the README model table; `--check` fails when it is stale.
   Meridian: it finds the harness's transcript files and gives file and
   line. On the next run on Pi: it loads `sessions__meridian` through
   `meridian skills` and its cursors carry no stray `--tools`.
-- **kb-lead deletes what a change made stale (`resources/capture.md`).** On
-  the next captures: it searches for old names too, deletes or rewrites
-  pages the code now contradicts, keeps a chosen direction that isn't built
-  yet, marked so, reorganizes the pages it touched, and its report leads
-  with deletions. One `cold-reader` reads all the new prose.
 - **Atlas form choice and catch-up (`skills/atlas/SKILL.md`,
   `skills/atlas/assets/templates/catch-up/index.html`).** On the next `/atlas` runs: the agent picks a form
   that fits what it is showing instead of defaulting to `editorial`. On the
