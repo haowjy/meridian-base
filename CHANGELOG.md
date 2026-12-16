@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `kb-lead`: given a work item, it now mines the item's session history and related sessions with `session-miner` and organizes the item's artifacts, following the project's own layout first: it updates what changed, deletes or archives what is stale, and writes for a reader who was in none of the sessions. It still moves only what settled into the KB.
+
 ## [0.27.0] - 2026-12-15
 
 - Model aliases: `argon` and `argon-contributor` removed; `deepseekpro` commented out; new `glm-flash` (GLM 5.3 Flash), the cheapest open-weight worker, and `glm` pinned to GLM 5.3 (it matched nothing runnable before): the open-weight pick for fiction, since fiction writers report the newer GLM 5.4 writes worse prose.

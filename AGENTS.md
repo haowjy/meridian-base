@@ -34,6 +34,7 @@ After changing a `[models.*]` entry, run `uv run scripts/models_table.py` to
 regenerate the README model table; `--check` fails when it is stale.
 
 ## Watching
+- **kb-lead organizing a work item (`agents/kb-lead.md`).** On the next kb-lead run given a work item: it mines the item's sessions, leaves the work directory saying where the work stands in words a cold reader follows, and deletes or archives what is stale, without overwriting what a still-running owner wrote.
 
 - **Running spawns (`/work-artifacts`).** On the next lead runs that delegate: scope added while a spawn runs reaches it as a message, not only in the work directory.
 - **Briefs written through the shell (meridian-cli spawn guidance, "Delegate with" bullet).** On the next lead runs that write briefs from a shell: they use a file tool or `<<'EOF'`, and no backticked command runs while a brief is written. The rule lives in meridian-cli's `spawn_guidance.py`, not this package.
