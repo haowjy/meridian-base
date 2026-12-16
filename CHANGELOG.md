@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-16
+
 - `kb-lead`: given a work item, it now mines the item's session history and related sessions with `session-miner` and organizes the item's artifacts, following the project's own layout first: it updates what changed, deletes or archives what is stale, and writes for a reader who was in none of the sessions. It still moves only what settled into the KB.
 
 ## [0.27.0] - 2026-12-15
