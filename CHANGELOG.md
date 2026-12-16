@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/research-web` names the `websearch` and `webfetch` skills without a slash, so packages that ship `research-web` without them (creative-writing-skills) pass their reference check.
+
 ## [0.28.1] - 2026-12-16
 
 - `/research-web`: moved here from meridian-dev-workflow so every package's researchers share it, and now model-invocable. Adds reading-depth labels (`snippet`, `abstract`, `full`, `blocked`), a stop rule, backing off a host that rate-limits, and following what a site publishes for agents (`llms.txt`, Markdown pages, API, `robots.txt`). New advice resources: `literature-review.md` (scholarly catalogs, citation walks, full text before a claim, API keys) and `social.md` (forum and social platform APIs, weighing and citing posts).
