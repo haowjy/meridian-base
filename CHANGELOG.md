@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-16
+
 - Removed the `muse-contributor` model alias; its free endpoint is going away.
 - `/zoom-out`: the description no longer says "step back", so it doesn't compete with meridian-dev-workflow's `/step-back-review`; `/zoom-out` is for getting your bearings in an area.
 - Model notes (`mars.toml`, README table): each model's `description` now says only what the model is like (opus careful with strong design judgment, neon fast and literal, astra persistent toward a checkable result, sol brute strength on hard technical work), with no task list, quirks or advice on handling it; which model fits a job goes in that agent's per-model `when` notes. Removed every model's `prompting` guide. The `prompting` field still works in a user's or project's config.
