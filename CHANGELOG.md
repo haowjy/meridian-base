@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.27.3] - 2026-12-16
+
 - `/knowledge-layers` `resources/recurring-mistakes.md`: no longer points to `/correct`, so packages that bundle it without `/correct` have no dangling reference.
 
 ## [0.27.2] - 2026-12-16
