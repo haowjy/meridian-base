@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `session-miner`: names no tool. It mines the history and returns, for each passage, the command (or transcript file and line) that opens it; how to read sessions comes from whatever session skill the harness lists, so the agent no longer goes stale when `session log` flags change.
+
 ## [0.27.4] - 2026-12-16
 
 - `/kb-capture`: each fact goes on one page and the others link to it. A blind audit of five real captures found the same finding and numbers copied across up to four pages, with contradictions between the copies.
