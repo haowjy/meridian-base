@@ -19,8 +19,7 @@ url = "https://github.com/meridian-flow/meridian-prompter"
 models_cache_ttl_hours = 24
 
 [models.deepseek]
-description = "Cheap coder for bounded repo changes, tool loops and bulk drafting."
-prompting = "Keep the task bounded, and give the outcome, context, constraints and verification evidence rather than prescribing each edit: long sessions drift into overthinking and tool-call loops."
+description = "Cheap; good at bounded repo changes and bulk drafting."
 default_effort = "high"
 match = ["deepseek*flash*"]
 exclude = [
@@ -43,8 +42,7 @@ exclude = [
 
 [models.opus]
 harness = "claude"
-description = "Pick for most work: orchestration, implementation, review, writing and long sessions."
-prompting = "Mark what is decided as settled, name what it may do without asking, and say which guardrails are unwanted: otherwise it reopens decisions, asks for confirmation it doesn't need, and adds guardrails nobody asked for."
+description = "Careful, with strong taste and design judgment; fits new work into what is already there. Slow and token-heavy on open-ended work."
 default_effort = "high"
 match = ["claude*opus*"]
 exclude = ["*:*"]
@@ -65,14 +63,13 @@ exclude = ["*:*"]
 
 [models.fable]
 harness = "claude"
-description = "Pick only for rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use."
+description = "The deepest judgment on whether a design is right at all. Slowest, and heavy on tokens."
 default_effort = "high"
 match = ["claude*fable*"]
 exclude = ["*:*"]
 
 [models.glm]
-description = "Open-weight model for fiction and roleplay (long sessions that keep a story world moving) and for backend, repo-scale coding; mid-pack on frontend UI and design taste."
-prompting = "Give voice and character notes explicitly and ask for varied emotional beats: left alone it holds one register."
+description = "Open-weight; strong at fiction and roleplay over long sessions and at backend, repo-scale coding, middling at frontend UI and design taste."
 default_effort = "high"
 model = "glm-5.3"
 
@@ -87,20 +84,12 @@ harness = "opencode"
 description = "Coding and computer use on simpler and UI tasks."
 model = "muse-spark-1.3"
 
-[models.muse-contributor]
-harness = "opencode"
-description = "`muse` on a free endpoint that may train on your prompts; use only when that's acceptable."
-model = "opencode-go/muse-spark-1.3-contributor"
-provider = "opencode-go"
-
 [models.hy4-flash]
-description = "Fast, cheap prose and communication at low context: cold reads, writing and drafting."
-prompting = "Keep tasks bounded and check its claims on ambiguous or high-stakes work."
+description = "Fast and cheap at short-context prose: cold reads and drafting."
 model = "hy4-flash"
 
 [models.glm-flash]
 description = "Cheapest open-weight worker: bounded searches, summaries and tool loops."
-prompting = "Keep tasks bounded and check its claims on ambiguous or high-stakes work."
 model = "glm-5.3-flash"
 
 [models.grok]
@@ -128,8 +117,7 @@ exclude = [
 ]
 
 [models.neon]
-description = "Pick to carry out instructions exactly; for fixes, refinements, and cleanup that simplifies code (deleting duplication and dead code); for frontend and UX work and judging how an interaction feels; for user-facing writing. Fine at architecture."
-prompting = "Ask it to report what it changed and what it did not verify, and have its work reviewed: it can make mistakes without saying so. Ask for plain, user-facing wording when the output is read by people."
+description = "Fast and literal, with structural judgment on par with opus."
 note = "Avoid low effort; xhigh is slow and verbose."
 default_effort = "high"
 match = ["*gemini*neon*"]
@@ -143,25 +131,21 @@ exclude = [
 
 [models.sol]
 harness = "codex"
-description = "Pick for long implementation that needs brute strength and for hard technical analysis; reliable on server work. Slow."
-prompting = "State the goal, relevant context, expected output shape, a finish line it can check, and the rules that bind it, then verify its claims: it works best from outcomes, not step-by-step edits, and can stop early or drift from rules it was given."
+description = "Brute strength on long, hard technical work and math."
 match = ["gpt-*-sol"]
 
 [models.terra]
 harness = "codex"
 description = "Fast computer use and clear technical writing."
-prompting = "Give it all the context the task needs: it runs as a subagent without yours."
 match = ["gpt-*-terra"]
 
 [models.luna]
 harness = "codex"
 description = "Cheap general worker for bounded implementation, exploration and summaries."
-prompting = "State the goal, constraints, expected output shape and verification evidence, then check its claims: it can overstate what it verified."
 match = ["gpt-*-luna"]
 
 [models.astra]
 harness = "codex"
-description = "Pick for problems that need proof or unusual persistence: deep debugging, regressions, exhaustive edge cases, security, and tricky shell and environment work. Expensive and slow."
-prompting = "Scope the brief tightly and name what it must not touch: targeted fixes tend to sprawl."
+description = "Persistent and fast toward a result it can check, with a strong visual and spatial sense."
 default_effort = "high"
 match = ["gpt-*-astra"]

@@ -42,22 +42,21 @@ generated from them with `uv run scripts/models_table.py`.
 <!-- models-table:start -->
 | Alias | Description |
 |---|---|
-| `astra` | Pick for problems that need proof or unusual persistence: deep debugging, regressions, exhaustive edge cases, security, and tricky shell and environment work. Expensive and slow. |
-| `deepseek` | Cheap coder for bounded repo changes, tool loops and bulk drafting. |
-| `fable` | Pick only for rare, high-stakes step-back work: a second opinion on whether the design is right at all. Slowest, with heavy token use. |
-| `glm` | Open-weight model for fiction and roleplay (long sessions that keep a story world moving) and for backend, repo-scale coding; mid-pack on frontend UI and design taste. |
+| `astra` | Persistent and fast toward a result it can check, with a strong visual and spatial sense. |
+| `deepseek` | Cheap; good at bounded repo changes and bulk drafting. |
+| `fable` | The deepest judgment on whether a design is right at all. Slowest, and heavy on tokens. |
+| `glm` | Open-weight; strong at fiction and roleplay over long sessions and at backend, repo-scale coding, middling at frontend UI and design taste. |
 | `glm-flash` | Cheapest open-weight worker: bounded searches, summaries and tool loops. |
 | `grok` | Long-horizon coding and knowledge work. Slow. |
 | `haiku` | Summaries, classification, notes and light parallel subagents. |
-| `hy4-flash` | Fast, cheap prose and communication at low context: cold reads, writing and drafting. |
+| `hy4-flash` | Fast and cheap at short-context prose: cold reads and drafting. |
 | `hydrogen` | Fast, cheap worker for agentic coding, UI builds and tool loops. |
 | `kimi` | Long coding and research over large inputs; good at frontend. Slow. |
 | `luna` | Cheap general worker for bounded implementation, exploration and summaries. |
 | `muse` | Coding and computer use on simpler and UI tasks. |
-| `muse-contributor` | `muse` on a free endpoint that may train on your prompts; use only when that's acceptable. |
-| `neon` | Pick to carry out instructions exactly; for fixes, refinements, and cleanup that simplifies code (deleting duplication and dead code); for frontend and UX work and judging how an interaction feels; for user-facing writing. Fine at architecture. |
-| `opus` | Pick for most work: orchestration, implementation, review, writing and long sessions. |
-| `sol` | Pick for long implementation that needs brute strength and for hard technical analysis; reliable on server work. Slow. |
+| `neon` | Fast and literal, with structural judgment on par with opus. |
+| `opus` | Careful, with strong taste and design judgment; fits new work into what is already there. Slow and token-heavy on open-ended work. |
+| `sol` | Brute strength on long, hard technical work and math. |
 | `sonnet` | Daily implementation, frontend polish, documents and bounded review. |
 | `terra` | Fast computer use and clear technical writing. |
 <!-- models-table:end -->
