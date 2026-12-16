@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/knowledge-layers` `resources/recurring-mistakes.md`: no longer points to `/correct`, so packages that bundle it without `/correct` have no dangling reference.
+
 ## [0.27.2] - 2026-12-16
 
 - Recurring-mistakes log: a fix prefers a check that runs every time (a script, a reviewer's checklist line, a template field, a permission, or a test, lint or hook in code) over a rule an agent has to remember.
