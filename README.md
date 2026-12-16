@@ -92,6 +92,14 @@ generated from them with `uv run scripts/models_table.py`.
 | `qi-maintenance` | Keeping colocated docs true after source changes |
 | `md-validation` | Checking markdown links and Mermaid diagrams |
 
+**Research**
+
+| Skill | What it covers |
+|---|---|
+| `research-web` | Gathering external facts that may postdate training data, with advice for papers and for forums and social platforms |
+| `websearch` | Shell web search (`wsearch`) through a SearXNG server, with optional keyed engines and hosted search APIs |
+| `webfetch` | Shell page fetch (`wfetch`) that renders JavaScript and escalates past blocks, with optional browser, FlareSolverr, Jina and hosted backups |
+
 ## Install Into a Project
 
 ```bash

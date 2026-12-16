@@ -4,6 +4,14 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/research-web`: moved here from meridian-dev-workflow so every package's researchers share it, and now model-invocable. Adds reading-depth labels (`snippet`, `abstract`, `full`, `blocked`), a stop rule, backing off a host that rate-limits, and following what a site publishes for agents (`llms.txt`, Markdown pages, API, `robots.txt`). New advice resources: `literature-review.md` (scholarly catalogs, citation walks, full text before a claim, API keys) and `social.md` (forum and social platform APIs, weighing and citing posts).
+- `/research-web`: new advice resources `software.md` (version skew, versioned docs, `llms.txt`, changelogs, package registries) and `archives.md` (digitized newspapers, books and records: each archive's API, limits and terms, and how to weigh a primary source); judge an unfamiliar source by searching its author and outlet; cite where a claim started, not the page that repeated it; write findings to a file (where the brief says, else where the agent's instructions keep research notes, else the task's working directory) and report its path. New `deep-research.md` for deep or exhaustive requests: several unlike angles, following the sources a page cites, staying on a thread while it pays off, and a running list of open threads in the work directory.
+- New `/websearch` and `/webfetch`: shell search and fetch for harnesses without built-in web tools, or when those are blocked. Each installer sets up the helper command, reports which backends answer, and has an optional flag for each one (a local SearXNG or FlareSolverr container, Playwright's Chromium, Exa, Brave and Jina keys); `resources/setup.md` in each skill lists every backend with what it adds and costs. `wfetch` never tries its stealth method on arXiv, PubMed Central or Europe PMC, whose terms forbid it.
+
+- `/explore-and-engage`: evidence now includes the world outside the project, and a design for a problem other tools face too looks at how they handle it. What an agent remembers about outside tools, models, papers or how others build something is a lead to check: it searches or reads the source before a recommendation, design or decision rests on it. A read shared while evidence comes in marks what is still unchecked.
+
+- Model notes no longer give effort advice (sonnet, hydrogen, neon): agent profiles set effort, and the advice invited spawners to override it. It stays as a comment above each alias for profile authors.
+
 ## [0.28.0] - 2026-12-16
 
 - Removed the `muse-contributor` model alias; its free endpoint is going away.

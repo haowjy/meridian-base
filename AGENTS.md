@@ -30,6 +30,11 @@ harness = "opencode"
 model = "kimi-k3"
 ```
 
+Every agent choosing a model reads its `description` and `note` (`meridian spawn subagents`),
+so they say what the model is like, never how to set its effort: profiles set effort, and
+advice there invites spawners to override it. Keep effort advice for profile authors in a
+comment above the alias.
+
 After changing a `[models.*]` entry, run `uv run scripts/models_table.py` to
 regenerate the README model table; `--check` fails when it is stale.
 
@@ -105,3 +110,10 @@ regenerate the README model table; `--check` fails when it is stale.
   acts on new answers and resolves those items. On the first real use of **Save** in Chrome or Edge: the
   folder prompt, the one-click permission on a later visit, and the file
   landing beside `index.html` (only a stand-in folder has been tested).
+- **Shared research method (`/research-web`, moved here from meridian-dev-workflow on 16 Dec 2026).** `web-researcher`, `browser`, `web-prompt-researcher` and `creative-researcher` all load it, and `creative-research` builds on it. On the next literature reviews and forum searches: the researcher opens the matching resource before its first search, labels each source `snippet`/`abstract`/`full`/`blocked`, walks citations when a key allows, and reports a missing key or a wall instead of silently dropping that part. Watch for weaker models skipping the resources, and for the resources being opened on simple factual lookups.
+- **Searching before answering (`/explore-and-engage`).** Leads recommended designs and
+  stated outside facts from memory, then searched only once Jimmy asked whether they had
+  looked (other tools, current model strengths, papers, the project's own rules). On the
+  next design or recommendation from a lead: it looks at how others solve the problem and
+  checks outside facts before recommending, and doesn't web-search for questions the
+  project's own code or docs answer.

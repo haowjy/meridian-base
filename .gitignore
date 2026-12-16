@@ -6,3 +6,4 @@ mars.lock
 meridian.toml
 .claude/
 .codex/
+__pycache__/

@@ -47,10 +47,10 @@ default_effort = "high"
 match = ["claude*opus*"]
 exclude = ["*:*"]
 
+# Effort for profiles: medium or high; at xhigh and max it scope-creeps with self-started reviews.
 [models.sonnet]
 harness = "claude"
 description = "Daily implementation, frontend polish, documents and bounded review."
-note = "Stay at medium or high effort: xhigh and max scope-creep with self-started reviews."
 default_effort = "high"
 match = ["claude*sonnet*"]
 exclude = ["*:*"]
@@ -105,9 +105,9 @@ exclude = [
     "grok-build-*",
 ]
 
+# Effort for profiles: low or medium; more thinking loses its speed and risks timeouts.
 [models.hydrogen]
 description = "Fast, cheap worker for agentic coding, UI builds and tool loops."
-note = "Keep effort low or medium: more thinking loses its speed and risks timeouts."
 match = ["*gemini*hydrogen*"]
 exclude = [
     "*image*",
@@ -116,9 +116,9 @@ exclude = [
     "*contributor*",
 ]
 
+# Effort for profiles: not low; xhigh is slow and verbose.
 [models.neon]
 description = "Fast and literal, with structural judgment on par with opus."
-note = "Avoid low effort; xhigh is slow and verbose."
 default_effort = "high"
 match = ["*gemini*neon*"]
 exclude = [
