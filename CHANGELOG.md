@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/research-web`, `/websearch`, `/webfetch` and their resources cut by about half: what a strong model does unprompted is gone. `wfetch` no longer prints urllib3's SOCKS warning on every run.
+
 ## [0.28.2] - 2026-12-16
 
 - `/research-web` names the `websearch` and `webfetch` skills without a slash, so packages that ship `research-web` without them (creative-writing-skills) pass their reference check.
