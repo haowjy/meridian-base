@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.28.3] - 2026-12-16
+
 - `/research-web`, `/websearch`, `/webfetch` and their resources cut by about half: what a strong model does unprompted is gone. `wfetch` no longer prints urllib3's SOCKS warning on every run.
 
 ## [0.28.2] - 2026-12-16
