@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.28.2] - 2026-12-16
+
 - `/research-web` names the `websearch` and `webfetch` skills without a slash, so packages that ship `research-web` without them (creative-writing-skills) pass their reference check.
 
 ## [0.28.1] - 2026-12-16
