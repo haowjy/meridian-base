@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- New `/first-principles` mode-shift skill: sweeps primary sources, history, and outside references to separate verified facts from inherited constraints and copied analogies, exposes the solution-free goal and ground-up minimum, and works through the load-bearing issues with the user before designing or committing.
+
 ## [0.30.0] - 2026-12-20
 
 - Model aliases: replace `hydrogen` with `helium` (Gemini Helium, `default_effort = "high"`); `hydrogen` is removed, so update any `mars.toml` or `~/.mars/config.toml` that names `hydrogen` to `helium`. Remove speed/cost warnings from `opus`, `grok`, and `kimi` descriptions so leads don't override configured defaults (`fable` keeps its warning since no profile defaults to it).

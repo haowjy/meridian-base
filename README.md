@@ -78,6 +78,7 @@ generated from them with `uv run scripts/models_table.py`.
 |---|---|
 | `intent-modeling` | Separating what the human said from what they meant |
 | `explore-and-engage` | Sharing your read while investigating instead of going silent |
+| `first-principles` | Sweeping all sources and references to separate verified facts from inherited assumptions and copied analogies, finding the real goal and ground-up minimum, and working through the foundational issues with the user |
 | `shared-dao` | One name per concept, settled early, recorded in vocab files |
 | `correct` | A user-invoked fix for a mistake agents keep making: finds what led the agent there and fixes the project's docs or code; a cause in an installed prompt becomes a note for its owner. Adapted from [pstack](https://github.com/backnotprop/pstack)'s `/correct` (MIT) |
 
