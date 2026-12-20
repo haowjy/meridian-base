@@ -8,8 +8,8 @@
   "files": {
     "includes": [
       "skills/atlas/**",
-      "!skills/atlas/assets/atlas/vendor",
-      "!skills/atlas/assets/explainer/atlas-map.js"
+      "runtime/atlas/**",
+      "!skills/atlas/assets/atlas/vendor"
     ]
   },
   "formatter": {

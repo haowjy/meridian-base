@@ -9,14 +9,11 @@ doesn't resolve for them (meridian-dev-workflow's `AGENTS.md`).
 
 ## Atlas code
 
-`skills/atlas` is code as well as prose: lint and format it with
-`bunx @biomejs/biome@2.6.9 check --write skills/atlas` (`biome.json`; `vendor/` is generated or
-third-party and excluded) and test it with `bun test skills/atlas`. After changing the engine's
-`js/`, rebuild the starters' bundle `assets/explainer/atlas-map.js` with
-`node skills/atlas/scripts/bundle-map.mjs` (no argument: that path is the default).
-When you replace a library in `assets/atlas/vendor/`, update its pinned CDN URL in the `cdn` table
-of `scripts/init-explainer.mjs`: `publish-artifact.mjs` hashes the vendored file for the published
-page's `integrity`, so a stale URL fails to load there.
+`skills/atlas` and `runtime/atlas` are code as well as prose: lint and format them with
+`bunx @biomejs/biome@2.6.9 check --write skills/atlas runtime/atlas` (`biome.json`; `assets/atlas/vendor/` is
+third-party and excluded) and test with `node --test skills/atlas/test/*.test.mjs`.
+`skills/atlas/scripts/parser.js` is shared between the browser runtime (`runtime/atlas/atlas.js`) and the
+fail-closed validator (`skills/atlas/scripts/atlas-check.mjs`).
 
 ## Model Aliases
 
@@ -101,15 +98,7 @@ regenerate the README model table; `--check` fails when it is stale.
   Meridian: it finds the harness's transcript files and gives file and
   line. On the next run on Pi: it loads `sessions__meridian` through
   `meridian skills` and its cursors carry no stray `--tools`.
-- **Atlas form choice and catch-up (`skills/atlas/SKILL.md`,
-  `skills/atlas/assets/templates/catch-up/index.html`).** On the next `/atlas` runs: the agent picks a form
-  that fits what it is showing instead of defaulting to `editorial`. On the
-  first catch-up pages: open questions carry a `data-id`, and `data-options`
-  where choices apply; the starter's authoring comment is enough to use those
-  hooks without other guidance; the agent reads `answers.json` on each update,
-  acts on new answers and resolves those items. On the first real use of **Save** in Chrome or Edge: the
-  folder prompt, the one-click permission on a later visit, and the file
-  landing beside `index.html` (only a stand-in folder has been tested).
+- **Atlas unified CDN runtime (`skills/atlas/SKILL.md`, `runtime/atlas/atlas.js`, `skills/atlas/scripts/atlas-check.mjs`).** On the next `/atlas` runs: agents write a single Markdown-in-HTML file using the CDN boilerplate and compact directives (`::: graph`, `::: chart`, `::: mindmap`, `::: compare`, `::: shot`), validate it with `atlas-check.mjs`, and never copy JS/CSS boilerplate into output folders.
 - **Shared research method (`/research-web`, moved here from meridian-dev-workflow on 16 Dec 2026).** `web-researcher`, `browser`, `web-prompt-researcher` and `creative-researcher` all load it, and `creative-research` builds on it. On the next literature reviews and forum searches: the researcher opens the matching resource before its first search, labels each source `snippet`/`abstract`/`full`/`blocked`, walks citations when a key allows, and reports a missing key or a wall instead of silently dropping that part. Watch for weaker models skipping the resources, and for the resources being opened on simple factual lookups.
 - **Searching before answering (`/explore-and-engage`).** Leads recommended designs and
   stated outside facts from memory, then searched only once Jimmy asked whether they had

@@ -1,0 +1,557 @@
+/* React Flow Custom Nodes & Groups */
+.atlas-node {
+  width: 236px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-top: 3px solid var(--node-accent, var(--kind-neutral));
+  border-radius: 10px;
+  padding: 9px 11px;
+  color: var(--ink);
+  font-size: 12.5px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    opacity 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.atlas-node.is-selected {
+  border-color: var(--node-accent, var(--accent));
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    var(--shadow-md);
+}
+
+.atlas-node.is-dimmed {
+  opacity: 0.26;
+}
+
+.atlas-node[data-kind="primary"] {
+  --node-accent: var(--kind-primary);
+}
+.atlas-node[data-kind="accent"] {
+  --node-accent: var(--kind-accent);
+}
+.atlas-node[data-kind="teal"] {
+  --node-accent: var(--kind-teal);
+}
+.atlas-node[data-kind="amber"] {
+  --node-accent: var(--kind-amber);
+}
+.atlas-node[data-kind="rose"] {
+  --node-accent: var(--kind-rose);
+}
+.atlas-node[data-kind="violet"] {
+  --node-accent: var(--kind-violet);
+}
+.atlas-node[data-kind="slate"] {
+  --node-accent: var(--kind-slate);
+}
+.atlas-node[data-kind="neutral"] {
+  --node-accent: var(--kind-neutral);
+}
+
+.atlas-node-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.atlas-node-titles {
+  min-width: 0;
+}
+
+.atlas-node-title {
+  font-weight: 650;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.atlas-node-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.atlas-node-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+}
+
+.atlas-node-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.atlas-node-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.atlas-node-media {
+  margin-top: 7px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.atlas-node-media img,
+.atlas-node-media video {
+  display: block;
+  width: 100%;
+  height: 124px;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+.atlas-node-code {
+  margin: 7px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.atlas-node-card-body {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.atlas-node-preview-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.atlas-node-preview-toggle:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.atlas-node-preview-caret {
+  flex: none;
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.atlas-node-preview-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-node-preview-count {
+  flex: none;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-faint);
+}
+
+.atlas-node-bullets {
+  margin: 5px 0 0;
+  padding-left: 1rem;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.atlas-node-bullets li {
+  margin: 3px 0;
+}
+
+.atlas-node-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.atlas-node-link {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  text-decoration: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-node-drill {
+  margin-top: 8px;
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.atlas-node-drill:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.atlas-app .react-flow__handle.atlas-handle {
+  width: 7px;
+  height: 7px;
+  background: var(--border-strong);
+  border: 1.5px solid var(--surface);
+}
+
+/* Group Backdrop (ViewportPortal) */
+.atlas-group-backdrop {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--group-bg);
+  border: 1.5px dashed var(--group-border);
+  border-radius: 14px;
+}
+
+.atlas-group-header {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 6px 10px;
+  cursor: grab;
+  user-select: none;
+}
+
+.atlas-group-header:active {
+  cursor: grabbing;
+}
+
+.atlas-group-title {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+}
+
+.atlas-group-toggle {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.atlas-group-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.atlas-group-pill {
+  background: var(--surface);
+  border: 1.5px dashed var(--accent);
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.atlas-group-pill-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atlas-group-pill-title {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.atlas-group-pill-count {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* React Flow theme polish */
+.atlas-app .react-flow__controls {
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.atlas-app .react-flow__controls-button {
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom-color: var(--border);
+  fill: currentColor;
+}
+
+.atlas-app .react-flow__controls-button:hover {
+  background: var(--surface-hover);
+}
+
+.atlas-app .react-flow__minimap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Details inspector content */
+.atlas-sidebar-content {
+  padding: 1rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.atlas-sidebar-title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.atlas-sidebar-sub {
+  margin: -0.35rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.atlas-sidebar-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.atlas-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.14rem 0.5rem;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.atlas-pill-muted {
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.atlas-sidebar-drill {
+  width: 100%;
+  justify-content: center;
+}
+
+.atlas-sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.atlas-meta-chip {
+  display: block;
+  font-size: 0.78rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.atlas-sidebar-shot {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: zoom-in;
+}
+
+.atlas-sidebar-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.atlas-sidebar-shot-cap {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(12, 16, 23, 0.82);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.atlas-sidebar-video {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.atlas-sidebar-md {
+  font-size: 0.88rem;
+}
+
+.atlas-empty-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+/* Lightbox */
+.atlas-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(7, 10, 15, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.atlas-lb-toolbar {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 205;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.atlas-lb-caption {
+  color: #f1f5f9;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.8);
+  padding: 0.3rem 0.7rem;
+  border-radius: 7px;
+  pointer-events: auto;
+}
+
+.atlas-lb-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+.atlas-lb-zoom {
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.atlas-lb-img {
+  max-width: 90vw;
+  max-height: 86vh;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-drag: none;
+  border-radius: 6px;
+}
+
+.atlas-pill[data-kind="accent"] {
+  background: color-mix(in srgb, var(--kind-accent) 14%, transparent);
+  color: var(--kind-accent);
+}
+.atlas-pill[data-kind="amber"] {
+  background: color-mix(in srgb, var(--kind-amber) 14%, transparent);
+  color: var(--kind-amber);
+}
+.atlas-pill[data-kind="rose"] {
+  background: color-mix(in srgb, var(--kind-rose) 14%, transparent);
+  color: var(--kind-rose);
+}
+.atlas-pill[data-kind="violet"] {
+  background: color-mix(in srgb, var(--kind-violet) 14%, transparent);
+  color: var(--kind-violet);
+}
+.atlas-pill[data-kind="slate"] {
+  background: color-mix(in srgb, var(--kind-slate) 14%, transparent);
+  color: var(--kind-slate);
+}
+
+/* A selected relation stands out from the edges it dims. */
+.atlas-app .react-flow__edge.is-selected-edge .react-flow__edge-path {
+  filter: drop-shadow(0 0 3px var(--accent-soft));
+}
+
+.atlas-app .react-flow__edge {
+  cursor: pointer;
+}
+
+.atlas-node-links .atlas-file {
+  max-width: 100%;
+}

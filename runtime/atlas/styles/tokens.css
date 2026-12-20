@@ -1,0 +1,185 @@
+:root {
+  --header-h: 52px;
+}
+
+:root,
+[data-atlas-theme="light"] {
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-subtle: #f4f4f5;
+  --surface-hover: #ececef;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --ink: #18181b;
+  --ink-muted: #52525b;
+  --ink-faint: #71717a;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.08);
+  --code-bg: #f4f4f5;
+  --group-bg: rgba(244, 244, 245, 0.6);
+  --group-border: #a1a1aa;
+  --kind-primary: #0f766e;
+  --kind-accent: #2563eb;
+  --kind-teal: #0d9488;
+  --kind-amber: #b45309;
+  --kind-rose: #be123c;
+  --kind-violet: #6d28d9;
+  --kind-slate: #475569;
+  --kind-neutral: #71717a;
+}
+
+[data-atlas-theme="dark"] {
+  --bg: #0c1017;
+  --surface: #131924;
+  --surface-subtle: #1a2230;
+  --surface-hover: #212b3c;
+  --border: #243042;
+  --border-strong: #334155;
+  --ink: #e6edf5;
+  --ink-muted: #94a3b8;
+  --ink-faint: #64748b;
+  --accent: #2dd4bf;
+  --accent-ink: #072622;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --code-bg: #0f141d;
+  --group-bg: rgba(26, 34, 48, 0.48);
+  --group-border: #475569;
+  --kind-primary: #2dd4bf;
+  --kind-accent: #60a5fa;
+  --kind-teal: #2dd4bf;
+  --kind-amber: #fbbf24;
+  --kind-rose: #fb7185;
+  --kind-violet: #a78bfa;
+  --kind-slate: #94a3b8;
+  --kind-neutral: #64748b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px / 1.6 -apple-system,
+    BlinkMacSystemFont,
+    "Inter",
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.atlas-segmented {
+  display: inline-flex;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.atlas-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.atlas-seg-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Buttons */
+.atlas-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0.32rem 0.7rem;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.atlas-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.atlas-btn-sm {
+  font-size: 0.76rem;
+  padding: 0.22rem 0.55rem;
+}
+
+.atlas-btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.atlas-btn-primary:hover {
+  filter: brightness(1.06);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.atlas-icon-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.atlas-icon-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.atlas-icon-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--border);
+  color: var(--accent);
+}
+
+.atlas-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}

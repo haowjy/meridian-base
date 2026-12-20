@@ -4,6 +4,12 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-20
+
+- `/atlas`: rebuilt as a single CDN ESM runtime (`runtime/atlas/atlas.js` + modular `styles/{tokens,layout,graph,blocks}.css`, powered by React Flow v12, Dagre, and lazy-loaded ECharts, Markmap, and Mermaid) with flat-coordinate `<ViewportPortal>` auto-expanding/shrinking groups, typed interactive node cards, scroll-to-zoom image lightbox, and fail-closed `skills/atlas/scripts/atlas-check.mjs` validator sharing `skills/atlas/scripts/parser.js`. Added `::: timeline`, `::: cards`, and `::: stats` directives, `resources/blocks.md`, and deleted the 7 legacy HTML templates, `assets/explainer/`, `init-explainer.mjs`, `publish-artifact.mjs`, `bundle-map.mjs`, `annotate-image.mjs`, `prep-video.mjs`, and `catch-up-artifact.md`.
+- `/atlas` IDs, references, and multi-page support: define an item once (`{#id .kind}` on a card heading, timeline milestone, or shot region) and reuse it from any graph edge or `group <id> "Label" : a b c` line, a timeline `- @id` row, or a `[text](#id)` link; `- Opens/File/Link:` mean the same in cards, graph details, and timelines; frontmatter `focus:`, `source:`, and `parent:` (hub back-crumb validated on disk). `parseAtlas()` returns page-wide `items`, `edges`, `views`/`viewsById`, `outline`, and `links`, and `atlas-check.mjs` fails on duplicate IDs and unresolved references with closest-ID suggestions. Fixed heading-ID drift on headings containing `&` or `'`.
+- `/atlas` unified shell: one shell replaces the `Read | Map` switch. Every visual block has a `⤢` Focus button; the left panel is the page outline when reading and a views switcher plus Figma-style layers tree when focused; the right panel inspects any selected item (body, facts, clickable `file=` link via `source:` or copy pill, relations, views it appears in, and `⤢` to open any item as its own full-page view at `#page/item`) or relation. Clicking a card (3-line preview + direct `Open ↘` button), milestone, shot hotspot, node, or edge selects it; a selected edge dims everything but its two ends. A focused `::: cards` block toggles Grid | Canvas, drawing page relations between its cards. Hardened URL schemes (`safeHref`), Mermaid `securityLevel: "strict"`, and mobile drawers.
+
 ## [0.28.3] - 2026-12-16
 
 - `/research-web`, `/websearch`, `/webfetch` and their resources cut by about half: what a strong model does unprompted is gone. `wfetch` no longer prints urllib3's SOCKS warning on every run.
