@@ -42,7 +42,7 @@ exclude = [
 
 [models.opus]
 harness = "claude"
-description = "Careful, with strong taste and design judgment; fits new work into what is already there. Slow and token-heavy on open-ended work."
+description = "Careful, with strong taste and design judgment; fits new work into what is already there."
 default_effort = "high"
 match = ["claude*opus*"]
 exclude = ["*:*"]
@@ -75,7 +75,7 @@ model = "glm-5.3"
 
 [models.kimi]
 harness = "opencode"
-description = "Long coding and research over large inputs; good at frontend. Slow."
+description = "Long coding and research over large inputs; good at frontend."
 default_effort = "high"
 model = "kimi-k3"
 
@@ -94,7 +94,7 @@ model = "glm-5.3-flash"
 
 [models.grok]
 harness = "opencode"
-description = "Long-horizon coding and knowledge work. Slow."
+description = "Long-horizon coding and knowledge work."
 default_effort = "high"
 provider = "xai"
 match = ["grok-*"]
@@ -105,15 +105,17 @@ exclude = [
     "grok-build-*",
 ]
 
-# Effort for profiles: low or medium; more thinking loses its speed and risks timeouts.
-[models.hydrogen]
+# Effort for profiles: medium for scoped edits and tool turns, high default for agentic coding; xhigh multiplies tool calls and reasoning tokens for small gains.
+[models.helium]
 description = "Fast, cheap worker for agentic coding, UI builds and tool loops."
-match = ["*gemini*hydrogen*"]
+default_effort = "high"
+match = ["*gemini*helium*"]
 exclude = [
     "*image*",
     "*tts*",
     "*live*",
     "*contributor*",
+    "*orchestrator*",
 ]
 
 # Effort for profiles: not low; xhigh is slow and verbose.

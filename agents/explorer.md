@@ -5,7 +5,7 @@ mode: subagent
 models:
   - luna
   - {model: deepseek, effort: low}
-  - hydrogen
+  - helium
   - haiku
 effort: medium
 skills: []

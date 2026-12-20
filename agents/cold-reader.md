@@ -6,7 +6,7 @@ models:
   - hy4-flash
   - terra
   - deepseek
-  - hydrogen
+  - helium
   - haiku
   - grok
 effort: medium

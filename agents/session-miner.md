@@ -6,7 +6,7 @@ models:
   - terra
   - sonnet
   - {model: luna, effort: high}
-  - hydrogen
+  - helium
   - {model: deepseek, effort: high, no-fallback: true}
   - {model: grok, no-fallback: true}
   - glm-flash

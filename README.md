@@ -47,15 +47,15 @@ generated from them with `uv run scripts/models_table.py`.
 | `fable` | The deepest judgment on whether a design is right at all. Slowest, and heavy on tokens. |
 | `glm` | Open-weight; strong at fiction and roleplay over long sessions and at backend, repo-scale coding, middling at frontend UI and design taste. |
 | `glm-flash` | Cheapest open-weight worker: bounded searches, summaries and tool loops. |
-| `grok` | Long-horizon coding and knowledge work. Slow. |
+| `grok` | Long-horizon coding and knowledge work. |
 | `haiku` | Summaries, classification, notes and light parallel subagents. |
+| `helium` | Fast, cheap worker for agentic coding, UI builds and tool loops. |
 | `hy4-flash` | Fast and cheap at short-context prose: cold reads and drafting. |
-| `hydrogen` | Fast, cheap worker for agentic coding, UI builds and tool loops. |
-| `kimi` | Long coding and research over large inputs; good at frontend. Slow. |
+| `kimi` | Long coding and research over large inputs; good at frontend. |
 | `luna` | Cheap general worker for bounded implementation, exploration and summaries. |
 | `muse` | Coding and computer use on simpler and UI tasks. |
 | `neon` | Fast and literal, with structural judgment on par with opus. |
-| `opus` | Careful, with strong taste and design judgment; fits new work into what is already there. Slow and token-heavy on open-ended work. |
+| `opus` | Careful, with strong taste and design judgment; fits new work into what is already there. |
 | `sol` | Brute strength on long, hard technical work and math. |
 | `sonnet` | Daily implementation, frontend polish, documents and bounded review. |
 | `terra` | Fast computer use and clear technical writing. |

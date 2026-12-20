@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- Model aliases: replace `hydrogen` with `helium` (Gemini Helium, `default_effort = "high"`); `hydrogen` is removed, so update any `mars.toml` or `~/.mars/config.toml` that names `hydrogen` to `helium`. Remove speed/cost warnings from `opus`, `grok`, and `kimi` descriptions so leads don't override configured defaults (`fable` keeps its warning since no profile defaults to it).
+- `cold-reader`, `explorer`, `kb-maintainer`, `session-miner`, `subagent`: replace `hydrogen` with `helium`.
+
 ## [0.29.1] - 2026-12-20
 
 - `/atlas`: added "Upgrading or Improving an Existing Page" steps to `SKILL.md` (converting legacy copied-asset explainers, bumping the pinned `@v...` runtime tag, deduplicating entities into `{#id .kind}`, and splitting oversized graphs/pages into subpages) and updated the pinned CDN boilerplate tag to `v0.29.1`.

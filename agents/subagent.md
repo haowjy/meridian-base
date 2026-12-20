@@ -6,7 +6,7 @@ models:
   - luna
   - deepseek
   - sol
-  - {model: hydrogen, effort: medium}
+  - {model: helium, effort: medium}
   - {model: sonnet, effort: medium}
 effort: high
 sandbox: danger-full-access
