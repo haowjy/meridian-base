@@ -19,7 +19,7 @@ Write a single `.html` file — no JS/CSS copied beside it:
 
 ```html
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script type="module" src="https://cdn.jsdelivr.net/gh/haowjy/meridian-base@v0.29.0/runtime/atlas/atlas.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/haowjy/meridian-base@v0.29.1/runtime/atlas/atlas.js"></script>
 <script type="text/markdown">
 ---
 title: Page Title
@@ -126,6 +126,13 @@ node <skill-dir>/scripts/atlas-check.mjs page.html [more.html ...]
 It validates `<script type="text/markdown">`, directive syntax, duplicate/undeclared graph nodes and groups, duplicate item and view IDs, `#id` links, `@id` references, `Opens:`, `focus`, and `parent` targets, relative image/video/manifest paths on disk, `::: chart` JSON, and `::: shot` manifests. Fix every reported `path:line: message` before handing the page to the reader.
 
 Serve finished pages over HTTP (e.g. `python3 -m http.server`), not `file://`, so ES modules and `::: shot` manifests load cleanly. `atlas-check.mjs` does not validate Mermaid syntax or rendered layout — validate ```` ```mermaid ```` blocks with `/md-validation` (see `resources/diagrams.md`).
+
+## Upgrading or Improving an Existing Page
+
+- **Legacy template or older HTML explainer:** rewrite into the `<script type="text/markdown">` boilerplate above, delete copied JS/CSS asset folders beside it, and keep only real media (`media/*.png`, `.mp4`, `screens.json`).
+- **Older Atlas v2 page:** bump the `@v...` tag in `<script type="module" src="...">` to the version pinned in `Authoring Boilerplate` above.
+- **Tighten structure:** collapse duplicated entity bios into define-once `{#id .kind}` items reused across `cards`, `graph`, and `timeline`; split dense graphs (> ~12 nodes) or overgrown single pages into child views (`opens="child-id"`) or linked subpages (`- Opens: subpage.html` + relative `parent:`).
+- **Re-validate:** run `atlas-check.mjs` across every modified and linked `.html` page before delivering.
 
 ## Additional Guides
 

@@ -4,6 +4,10 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-20
+
+- `/atlas`: added "Upgrading or Improving an Existing Page" steps to `SKILL.md` (converting legacy copied-asset explainers, bumping the pinned `@v...` runtime tag, deduplicating entities into `{#id .kind}`, and splitting oversized graphs/pages into subpages) and updated the pinned CDN boilerplate tag to `v0.29.1`.
+
 ## [0.29.0] - 2026-12-20
 
 - `/atlas`: rebuilt as a single CDN ESM runtime (`runtime/atlas/atlas.js` + modular `styles/{tokens,layout,graph,blocks}.css`, powered by React Flow v12, Dagre, and lazy-loaded ECharts, Markmap, and Mermaid) with flat-coordinate `<ViewportPortal>` auto-expanding/shrinking groups, typed interactive node cards, scroll-to-zoom image lightbox, and fail-closed `skills/atlas/scripts/atlas-check.mjs` validator sharing `skills/atlas/scripts/parser.js`. Added `::: timeline`, `::: cards`, and `::: stats` directives, `resources/blocks.md`, and deleted the 7 legacy HTML templates, `assets/explainer/`, `init-explainer.mjs`, `publish-artifact.mjs`, `bundle-map.mjs`, `annotate-image.mjs`, `prep-video.mjs`, and `catch-up-artifact.md`.
