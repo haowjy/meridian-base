@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/atlas`: Mermaid blocks now accept optional `[id] ["Title"] [height=N]` (and `{#id}`) on fenced ```` ```mermaid ```` / `~~~mermaid` headers, fall back to Mermaid YAML frontmatter `title:` for the outline, validate non-empty bodies, use Atlas-native light/dark `theme: "base"` styling with `useMaxWidth: false` and scoped SVG `<defs>` IDs, and render in a pan/zoom viewport with drag-to-pan, cursor-centered wheel/pinch zoom, double-click Fit/100% toggle, and `−` / `100%` / `+` / `Fit` frame controls.
+
 ## [0.32.0] - 2026-12-21
 
 - Removed `kb-maintainer`; `kb-lead` now sweeps and restructures documentation trees directly. Update any `mars.toml` or config naming `kb-maintainer` to `kb-lead`.

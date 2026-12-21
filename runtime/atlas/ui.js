@@ -123,6 +123,11 @@ const ICONS = {
     ["path", { d: "M4 4l8 8" }],
     ["polyline", { points: "12 6.5 12 12 6.5 12" }],
   ],
+  minus: [["line", { x1: 3.5, y1: 8, x2: 12.5, y2: 8 }]],
+  plus: [
+    ["line", { x1: 8, y1: 3.5, x2: 8, y2: 12.5 }],
+    ["line", { x1: 3.5, y1: 8, x2: 12.5, y2: 8 }],
+  ],
 };
 
 export function Icon({ name, size = 15 }) {

@@ -106,14 +106,88 @@
 }
 
 .atlas-mermaid-wrap {
-  overflow-x: auto;
-  display: flex;
-  justify-content: center;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.atlas-mermaid-wrap .atlas-block-error {
+  margin: 0.9rem 1rem;
+}
+
+.atlas-mermaid-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-x pan-y pinch-zoom;
+  cursor: grab;
+}
+
+.atlas-frame.is-focused .atlas-mermaid-viewport {
+  touch-action: none;
+}
+
+.atlas-mermaid-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.atlas-mermaid-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
 }
 
 .atlas-mermaid-svg svg {
-  max-width: 100%;
-  height: auto;
+  display: block;
+  max-width: none;
+}
+
+.atlas-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.atlas-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.atlas-zoom-btn + .atlas-zoom-btn {
+  border-left: 1px solid var(--border);
+}
+
+.atlas-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.atlas-zoom-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.atlas-zoom-pct {
+  min-width: 3.1rem;
+  padding: 0 0.45rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Compare Slider */
@@ -870,10 +944,6 @@
   max-width: min(100%, 1200px);
 }
 
-.atlas-frame.is-focused .atlas-mermaid-wrap {
-  align-items: flex-start;
-}
-
 .atlas-graph-stage {
   height: 440px;
   padding: 0;
@@ -882,6 +952,7 @@
 
 .atlas-frame.is-focused > .atlas-graph-stage,
 .atlas-frame.is-focused > .atlas-mindmap-wrap,
+.atlas-frame.is-focused > .atlas-mermaid-wrap,
 .atlas-frame.is-focused > .atlas-frame-body:has(> .atlas-chart-canvas) {
   height: auto;
   overflow: hidden;

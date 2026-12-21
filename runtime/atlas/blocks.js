@@ -1,4 +1,11 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from "https://esm.sh/react@18.3.1";
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "https://esm.sh/react@18.3.1";
 import { GraphBlock, GraphView } from "./graph.js";
 import {
   attachCodeCopyButtons,
@@ -6,7 +13,7 @@ import {
   renderMarkdownHtml,
   useProseEnhancements,
 } from "./sidebar.js";
-import { BlockFrame, cardTagGroups, itemMatches, opensLabel, useAtlas } from "./ui.js";
+import { BlockFrame, cardTagGroups, Icon, itemMatches, opensLabel, useAtlas } from "./ui.js";
 
 const h = React.createElement;
 
@@ -202,25 +209,328 @@ export function MindmapBlock({ block, focused }) {
   );
 }
 
+const MERMAID_MIN_ZOOM = 0.15;
+const MERMAID_MAX_ZOOM = 4.0;
+const MERMAID_ZOOM_STEP = 1.25;
+const MERMAID_FIT_PADDING = 24;
+const MERMAID_FONT = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif';
+
+// Explicit categorical palettes so Mermaid's base theme doesn't hue-shift neutral grey surfaces
+// into grey git branches, near-white pie slices, or flat journey/timeline scales.
+const MERMAID_LIGHT_SERIES = [
+  "#0f766e",
+  "#2563eb",
+  "#d97706",
+  "#be123c",
+  "#6d28d9",
+  "#0891b2",
+  "#475569",
+  "#15803d",
+];
+const MERMAID_DARK_SERIES = [
+  "#2dd4bf",
+  "#60a5fa",
+  "#fbbf24",
+  "#fb7185",
+  "#a78bfa",
+  "#22d3ee",
+  "#94a3b8",
+  "#4ade80",
+];
+
+function categoricalThemeVars(dark) {
+  const colors = dark ? MERMAID_DARK_SERIES : MERMAID_LIGHT_SERIES;
+  const labelInk = dark ? "#072622" : "#ffffff";
+  const vars = {};
+  for (let i = 0; i < 8; i++) {
+    vars[`git${i}`] = colors[i];
+    vars[`gitBranchLabel${i}`] = labelInk;
+    vars[`fillType${i}`] = colors[i];
+  }
+  for (let i = 0; i < 12; i++) {
+    vars[`pie${i + 1}`] = colors[i % colors.length];
+    vars[`cScale${i}`] = colors[i % colors.length];
+    vars[`cScaleLabel${i}`] = labelInk;
+  }
+  return vars;
+}
+
+let mermaidQueue = Promise.resolve();
+
+function mermaidConfig(theme) {
+  const dark = theme === "dark";
+  return {
+    startOnLoad: false,
+    securityLevel: "strict",
+    suppressErrorRendering: true,
+    theme: "base",
+    fontFamily: MERMAID_FONT,
+    themeVariables: dark
+      ? {
+          ...categoricalThemeVars(true),
+          darkMode: true,
+          background: "#131924",
+          fontFamily: MERMAID_FONT,
+          fontSize: "14px",
+          primaryColor: "#1a2230",
+          primaryTextColor: "#e6edf5",
+          primaryBorderColor: "#334155",
+          secondaryColor: "#112a2b",
+          secondaryTextColor: "#e6edf5",
+          secondaryBorderColor: "#2dd4bf",
+          tertiaryColor: "#0f141d",
+          tertiaryTextColor: "#e6edf5",
+          tertiaryBorderColor: "#334155",
+          lineColor: "#94a3b8",
+          textColor: "#e6edf5",
+          mainBkg: "#1a2230",
+          nodeBorder: "#334155",
+          clusterBkg: "#0f141d",
+          clusterBorder: "#334155",
+          edgeLabelBackground: "#131924",
+          actorBkg: "#1a2230",
+          actorBorder: "#2dd4bf",
+          actorTextColor: "#e6edf5",
+          actorLineColor: "#334155",
+          signalColor: "#cbd5e1",
+          signalTextColor: "#e6edf5",
+          labelBoxBkgColor: "#1a2230",
+          labelBoxBorderColor: "#334155",
+          labelTextColor: "#e6edf5",
+          loopTextColor: "#94a3b8",
+          noteBkgColor: "#292214",
+          noteBorderColor: "#b45309",
+          noteTextColor: "#fde68a",
+          activationBkgColor: "#134e4a",
+          activationBorderColor: "#2dd4bf",
+          sequenceNumberColor: "#072622",
+        }
+      : {
+          ...categoricalThemeVars(false),
+          darkMode: false,
+          background: "#ffffff",
+          fontFamily: MERMAID_FONT,
+          fontSize: "14px",
+          primaryColor: "#f4f4f5",
+          primaryTextColor: "#18181b",
+          primaryBorderColor: "#d4d4d8",
+          secondaryColor: "#e6f4f1",
+          secondaryTextColor: "#18181b",
+          secondaryBorderColor: "#0f766e",
+          tertiaryColor: "#fafaf9",
+          tertiaryTextColor: "#18181b",
+          tertiaryBorderColor: "#d4d4d8",
+          lineColor: "#52525b",
+          textColor: "#18181b",
+          mainBkg: "#f4f4f5",
+          nodeBorder: "#d4d4d8",
+          clusterBkg: "#fafaf9",
+          clusterBorder: "#d4d4d8",
+          edgeLabelBackground: "#ffffff",
+          actorBkg: "#f4f4f5",
+          actorBorder: "#0f766e",
+          actorTextColor: "#18181b",
+          actorLineColor: "#d4d4d8",
+          signalColor: "#18181b",
+          signalTextColor: "#18181b",
+          labelBoxBkgColor: "#f4f4f5",
+          labelBoxBorderColor: "#d4d4d8",
+          labelTextColor: "#18181b",
+          loopTextColor: "#52525b",
+          noteBkgColor: "#fef3c7",
+          noteBorderColor: "#d97706",
+          noteTextColor: "#18181b",
+          activationBkgColor: "#ccfbf1",
+          activationBorderColor: "#0f766e",
+          sequenceNumberColor: "#ffffff",
+        },
+    sequence: {
+      useMaxWidth: false,
+      actorMargin: 56,
+      boxMargin: 12,
+      messageMargin: 38,
+      noteMargin: 12,
+      mirrorActors: true,
+      actorFontFamily: MERMAID_FONT,
+      messageFontFamily: MERMAID_FONT,
+      noteFontFamily: MERMAID_FONT,
+      actorFontSize: 13,
+      messageFontSize: 13,
+      noteFontSize: 12,
+    },
+    state: { useMaxWidth: false },
+    flowchart: { useMaxWidth: false },
+    er: { useMaxWidth: false },
+    gantt: { useMaxWidth: false },
+    class: { useMaxWidth: false },
+  };
+}
+
+// Mermaid sequence diagrams emit unscoped <defs> marker IDs like #arrowhead; when the inline
+// document stays mounted (hidden) under focus mode or two diagrams share a page, url(#arrowhead)
+// resolves to the hidden copy and arrowheads disappear. Prefix any unscoped <defs> IDs.
+function scopeMermaidSvgIds(svg, prefix) {
+  const defsIds = new Set();
+  for (const m of svg.matchAll(/<defs\b[^>]*>([\s\S]*?)<\/defs>/gi)) {
+    for (const idm of m[1].matchAll(/\bid="([^"]+)"/g)) {
+      if (!idm[1].startsWith(prefix)) defsIds.add(idm[1]);
+    }
+  }
+  if (defsIds.size === 0) return svg;
+  let out = svg;
+  for (const id of defsIds) {
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const scoped = `${prefix}-${id}`;
+    out = out
+      .replace(new RegExp(`\\bid="${escaped}"`, "g"), `id="${scoped}"`)
+      .replace(new RegExp(`url\\((['"]?)#${escaped}\\1\\)`, "g"), `url($1#${scoped}$1)`)
+      .replace(new RegExp(`\\b(xlink:)?href="#${escaped}"`, "g"), `$1href="#${scoped}"`);
+  }
+  return out;
+}
+
+function renderMermaidQueued(id, code, theme) {
+  const run = async () => {
+    const mermaid = await loadMermaid();
+    mermaid.initialize(mermaidConfig(theme));
+    const result = await mermaid.render(id, code);
+    return { ...result, svg: scopeMermaidSvgIds(result.svg, id) };
+  };
+  const next = mermaidQueue.then(run, run);
+  mermaidQueue = next.catch(() => {});
+  return next;
+}
+
+function clampZoom(scale) {
+  return Math.min(MERMAID_MAX_ZOOM, Math.max(MERMAID_MIN_ZOOM, scale));
+}
+
+function measureSvgSize(svgEl) {
+  if (!svgEl) return null;
+  const vb = svgEl.viewBox?.baseVal;
+  if (vb && vb.width > 0 && vb.height > 0) {
+    return { width: vb.width, height: vb.height };
+  }
+  const vbAttr = svgEl.getAttribute("viewBox");
+  if (vbAttr) {
+    const parts = vbAttr
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      return { width: parts[2], height: parts[3] };
+    }
+  }
+  try {
+    const bbox = svgEl.getBBox();
+    if (bbox && bbox.width > 0 && bbox.height > 0) {
+      return { width: bbox.width, height: bbox.height };
+    }
+  } catch {
+    // getBBox can throw when an SVG is not rendered yet.
+  }
+  const wAttr = svgEl.getAttribute("width") || "";
+  const hAttr = svgEl.getAttribute("height") || "";
+  if (!wAttr.includes("%") && !hAttr.includes("%")) {
+    const w = parseFloat(wAttr);
+    const h = parseFloat(hAttr);
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+      return { width: w, height: h };
+    }
+  }
+  return null;
+}
+
+function computeMermaidFit(vw, vh, nw, nh, focused) {
+  if (vw <= 0 || vh <= 0 || nw <= 0 || nh <= 0) return { x: 0, y: 0, scale: 1 };
+  const availW = Math.max(1, vw - MERMAID_FIT_PADDING * 2);
+  const availH = Math.max(1, vh - MERMAID_FIT_PADDING * 2);
+  const maxScale = focused ? 1.5 : 1.0;
+  const scale = clampZoom(Math.min(availW / nw, availH / nh, maxScale));
+  return {
+    x: (vw - nw * scale) / 2,
+    y: (vh - nh * scale) / 2,
+    scale,
+  };
+}
+
+function computeMermaidReset(vw, vh, nw, nh) {
+  if (vw <= 0 || vh <= 0 || nw <= 0 || nh <= 0) return { x: 0, y: 0, scale: 1 };
+  const x = (vw - nw) / 2;
+  const y = nh + MERMAID_FIT_PADDING * 2 <= vh ? (vh - nh) / 2 : MERMAID_FIT_PADDING;
+  return { x, y, scale: 1 };
+}
+
+function zoomMermaidAt(prev, nextScale, cx, cy) {
+  const scale = clampZoom(nextScale);
+  const ratio = scale / prev.scale;
+  return {
+    x: cx - (cx - prev.x) * ratio,
+    y: cy - (cy - prev.y) * ratio,
+    scale,
+  };
+}
+
 export function MermaidBlock({ block, focused }) {
   const { theme } = useAtlas();
   const rawId = useId();
   const safeId = `atlas-mm-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const viewportRef = useRef(null);
+  const svgHostRef = useRef(null);
+  const naturalRef = useRef({ width: 0, height: 0 });
+  const transformRef = useRef({ x: 0, y: 0, scale: 1 });
+  const userMovedRef = useRef(false);
+  const dragRef = useRef(null);
+  const prevCodeRef = useRef(block.code);
+  const focusedRef = useRef(focused);
+  focusedRef.current = focused;
+
   const [svg, setSvg] = useState("");
   const [error, setError] = useState("");
+  const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
+  const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
+  const [dragging, setDragging] = useState(false);
+
+  const setView = useCallback((next) => {
+    transformRef.current = next;
+    setTransform(next);
+  }, []);
+
+  const fitView = useCallback(
+    (resetMoved = true) => {
+      const vp = viewportRef.current;
+      const { width: nw, height: nh } = naturalRef.current;
+      if (!vp || nw <= 0 || nh <= 0) return;
+      if (resetMoved) userMovedRef.current = false;
+      setView(computeMermaidFit(vp.clientWidth, vp.clientHeight, nw, nh, focusedRef.current));
+    },
+    [setView],
+  );
+
+  const resetView = useCallback(() => {
+    const vp = viewportRef.current;
+    const { width: nw, height: nh } = naturalRef.current;
+    if (!vp || nw <= 0 || nh <= 0) return;
+    userMovedRef.current = true;
+    setView(computeMermaidReset(vp.clientWidth, vp.clientHeight, nw, nh));
+  }, [setView]);
+
+  const stepZoom = useCallback(
+    (factor) => {
+      const vp = viewportRef.current;
+      if (!vp) return;
+      userMovedRef.current = true;
+      const prev = transformRef.current;
+      setView(zoomMermaidAt(prev, prev.scale * factor, vp.clientWidth / 2, vp.clientHeight / 2));
+    },
+    [setView],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    loadMermaid()
-      .then(async (mermaid) => {
-        if (cancelled) return;
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: "strict",
-          theme: theme === "dark" ? "dark" : "default",
-        });
-        const unique = `${safeId}-${Date.now()}`;
-        const result = await mermaid.render(unique, block.code || "");
+    const unique = `${safeId}-${Date.now()}`;
+    renderMermaidQueued(unique, block.code || "", theme)
+      .then((result) => {
         if (!cancelled) {
           setSvg(result.svg);
           setError("");
@@ -234,13 +544,211 @@ export function MermaidBlock({ block, focused }) {
     };
   }, [block.code, theme, safeId]);
 
+  useEffect(() => {
+    const host = svgHostRef.current;
+    if (!svg || error || !host) return;
+    host.innerHTML = svg;
+    const svgEl = host.querySelector("svg");
+    const size = measureSvgSize(svgEl);
+    if (size && svgEl) {
+      svgEl.setAttribute("width", String(size.width));
+      svgEl.setAttribute("height", String(size.height));
+      svgEl.style.maxWidth = "none";
+      svgEl.style.width = `${size.width}px`;
+      svgEl.style.height = `${size.height}px`;
+      naturalRef.current = size;
+      setNaturalSize(size);
+    }
+    const codeChanged = prevCodeRef.current !== block.code;
+    prevCodeRef.current = block.code;
+    if (codeChanged) userMovedRef.current = false;
+    if (!userMovedRef.current) fitView(false);
+    const raf = requestAnimationFrame(() => {
+      if (!userMovedRef.current) fitView(false);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [svg, error, block.code, fitView]);
+
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!svg || error || !vp) return;
+    const observer = new ResizeObserver(() => {
+      if (!userMovedRef.current) fitView(false);
+    });
+    observer.observe(vp);
+
+    const onWheel = (e) => {
+      if (!focusedRef.current && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const rect = vp.getBoundingClientRect();
+      const cx = e.clientX - rect.left;
+      const cy = e.clientY - rect.top;
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= 100;
+      const factor = Math.min(2, Math.max(0.5, Math.exp(-dy * (e.ctrlKey ? 0.008 : 0.002))));
+      userMovedRef.current = true;
+      const prev = transformRef.current;
+      setView(zoomMermaidAt(prev, prev.scale * factor, cx, cy));
+    };
+
+    vp.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      vp.removeEventListener("wheel", onWheel);
+    };
+  }, [svg, error, fitView, setView]);
+
+  const inlineHeight = block.height
+    ? block.height
+    : naturalSize.height > 0
+      ? Math.min(Math.max(Math.ceil(naturalSize.height) + 40, 220), 460)
+      : 340;
+
+  const pct = Math.round(transform.scale * 100);
+  const zoomHint = focused
+    ? "Reset to 100% (scroll to zoom, double-click to toggle Fit/100%)"
+    : "Reset to 100% (Ctrl/Cmd + scroll to zoom, double-click to toggle Fit/100%)";
+
+  const actions =
+    svg && !error
+      ? h(
+          React.Fragment,
+          null,
+          h(
+            "div",
+            { className: "atlas-zoom-group", role: "group", "aria-label": "Diagram zoom" },
+            h(
+              "button",
+              {
+                type: "button",
+                className: "atlas-zoom-btn",
+                onClick: () => stepZoom(1 / MERMAID_ZOOM_STEP),
+                disabled: transform.scale <= MERMAID_MIN_ZOOM + 0.001,
+                title: "Zoom out",
+                "aria-label": "Zoom out",
+              },
+              h(Icon, { name: "minus", size: 12 }),
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                className: "atlas-zoom-btn atlas-zoom-pct",
+                onClick: resetView,
+                title: zoomHint,
+                "aria-label": `Zoom ${pct}%, reset to 100%`,
+              },
+              `${pct}%`,
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                className: "atlas-zoom-btn",
+                onClick: () => stepZoom(MERMAID_ZOOM_STEP),
+                disabled: transform.scale >= MERMAID_MAX_ZOOM - 0.001,
+                title: "Zoom in",
+                "aria-label": "Zoom in",
+              },
+              h(Icon, { name: "plus", size: 12 }),
+            ),
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "atlas-btn atlas-btn-sm",
+              onClick: () => fitView(true),
+              title: "Fit diagram to view",
+            },
+            "Fit",
+          ),
+        )
+      : null;
+
+  const onPointerDown = (e) => {
+    if (e.button !== 0 || (!focusedRef.current && e.pointerType !== "mouse")) return;
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: transformRef.current.x,
+      origY: transformRef.current.y,
+      pointerId: e.pointerId,
+    };
+    setDragging(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const onPointerMove = (e) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) userMovedRef.current = true;
+    setView({ ...transformRef.current, x: drag.origX + dx, y: drag.origY + dy });
+  };
+
+  const endDrag = (e) => {
+    if (!dragRef.current) return;
+    const { pointerId } = dragRef.current;
+    dragRef.current = null;
+    setDragging(false);
+    if (e.currentTarget.hasPointerCapture?.(pointerId)) {
+      e.currentTarget.releasePointerCapture(pointerId);
+    }
+  };
+
+  const onDoubleClick = (e) => {
+    const vp = viewportRef.current;
+    const { width: nw, height: nh } = naturalRef.current;
+    if (!vp || nw <= 0 || nh <= 0) return;
+    const fit = computeMermaidFit(vp.clientWidth, vp.clientHeight, nw, nh, focusedRef.current);
+    const cur = transformRef.current;
+    const atFit =
+      Math.abs(cur.scale - fit.scale) < 0.02 &&
+      Math.abs(cur.x - fit.x) < 4 &&
+      Math.abs(cur.y - fit.y) < 4;
+    if (atFit && Math.abs(fit.scale - 1) >= 0.02) {
+      const rect = vp.getBoundingClientRect();
+      userMovedRef.current = true;
+      setView(zoomMermaidAt(cur, 1, e.clientX - rect.left, e.clientY - rect.top));
+    } else {
+      userMovedRef.current = false;
+      setView(fit);
+    }
+  };
+
   return h(
     BlockFrame,
-    { block, title: block.title, focused, bodyClassName: "atlas-mermaid-wrap" },
+    { block, title: block.title, focused, bodyClassName: "atlas-mermaid-wrap", actions },
     error
       ? h("div", { className: "atlas-block-error" }, error)
       : svg
-        ? h("div", { className: "atlas-mermaid-svg", dangerouslySetInnerHTML: { __html: svg } })
+        ? h(
+            "div",
+            {
+              ref: viewportRef,
+              className: `atlas-mermaid-viewport${dragging ? " is-dragging" : ""}`,
+              style: { height: focused ? "100%" : `${inlineHeight}px` },
+              onPointerDown,
+              onPointerMove,
+              onPointerUp: endDrag,
+              onPointerCancel: endDrag,
+              onLostPointerCapture: endDrag,
+              onDoubleClick,
+            },
+            h(
+              "div",
+              {
+                className: "atlas-mermaid-canvas",
+                style: {
+                  transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
+                },
+              },
+              h("div", { ref: svgHostRef, className: "atlas-mermaid-svg" }),
+            ),
+          )
         : h("div", { className: "atlas-block-loading" }, "Rendering diagram…"),
   );
 }
