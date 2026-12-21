@@ -342,10 +342,13 @@ function AtlasApp({ doc }) {
     if (current === next || (!next && !current)) return;
     // A heading anchor is the reader's own place in the page; nothing selected keeps it.
     if (!next && model.headingIds.has(current.slice(1))) return;
-    if (window.location.protocol === "about:" || window.origin === "null") return;
     const url = `${window.location.pathname}${window.location.search}${next}`;
-    if (focusChanged) window.history.pushState(null, "", url);
-    else window.history.replaceState(null, "", url);
+    try {
+      if (focusChanged) window.history.pushState(null, "", url);
+      else window.history.replaceState(null, "", url);
+    } catch {
+      // A sandboxed srcdoc frame has an opaque origin and refuses history writes; the view still works, just without a URL.
+    }
   }, [focus, selection, model]);
 
   useEffect(() => {

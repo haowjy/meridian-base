@@ -4,7 +4,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
-- `/atlas`: render item/card/graph `Opens:` controls as real `<a href>` links and replace `window.location.assign` in `resolve()` with a temporary attached anchor click so host capture-phase click listeners in sandboxed `srcdoc` iframes intercept navigation cleanly; skip `history.pushState`/`replaceState` when running under `about:` or an opaque (`"null"`) origin.
+- `/atlas`: render item/card/graph `Opens:` controls as real `<a href>` links and replace `window.location.assign` in `resolve()` with a temporary attached anchor click so host capture-phase click listeners in sandboxed `srcdoc` iframes intercept navigation cleanly; tolerate `history.pushState`/`replaceState` throwing in opaque-origin `srcdoc` frames (hash routing keeps working on `file://`).
 
 ## [0.33.0] - 2026-12-21
 
