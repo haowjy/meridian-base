@@ -295,7 +295,15 @@ function AtlasApp({ doc }) {
       if (!raw.startsWith("#") && /[/.:]/.test(raw)) {
         const target = safeHref(raw);
         if (!target) return false;
-        window.location.assign(target);
+        const a = document.createElement("a");
+        a.href = target;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        try {
+          a.click();
+        } finally {
+          a.remove();
+        }
         return true;
       }
       return false;
@@ -334,6 +342,7 @@ function AtlasApp({ doc }) {
     if (current === next || (!next && !current)) return;
     // A heading anchor is the reader's own place in the page; nothing selected keeps it.
     if (!next && model.headingIds.has(current.slice(1))) return;
+    if (window.location.protocol === "about:" || window.origin === "null") return;
     const url = `${window.location.pathname}${window.location.search}${next}`;
     if (focusChanged) window.history.pushState(null, "", url);
     else window.history.replaceState(null, "", url);

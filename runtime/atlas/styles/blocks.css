@@ -764,6 +764,7 @@
 }
 
 .atlas-grid-card-open {
+  display: block;
   margin-top: auto;
   width: 100%;
   border: 1px solid var(--border);
@@ -776,6 +777,7 @@
   border-radius: 6px;
   cursor: pointer;
   text-align: center;
+  text-decoration: none;
 }
 
 .atlas-grid-card-meta + .atlas-grid-card-open {

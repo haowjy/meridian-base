@@ -13,7 +13,15 @@ import {
   renderMarkdownHtml,
   useProseEnhancements,
 } from "./sidebar.js";
-import { BlockFrame, cardTagGroups, Icon, itemMatches, opensLabel, useAtlas } from "./ui.js";
+import {
+  BlockFrame,
+  cardTagGroups,
+  Icon,
+  itemMatches,
+  OpenLink,
+  opensLabel,
+  useAtlas,
+} from "./ui.js";
 
 const h = React.createElement;
 
@@ -1298,17 +1306,8 @@ function cardsGraph(block, model, edges) {
 }
 
 export function CardsBlock({ block, focused }) {
-  const {
-    doc,
-    model,
-    selection,
-    selectItem,
-    resolve,
-    search,
-    focusLayout,
-    setFocusLayout,
-    canvasCmdRef,
-  } = useAtlas();
+  const { doc, model, selection, selectItem, search, focusLayout, setFocusLayout, canvasCmdRef } =
+    useAtlas();
   const [activeTag, setActiveTag] = useState("all");
   const gridRef = useRef(null);
   const canvas = focused && focusLayout === "canvas";
@@ -1472,18 +1471,11 @@ export function CardsBlock({ block, focused }) {
                     )
                   : null,
                 opens
-                  ? h(
-                      "button",
-                      {
-                        type: "button",
-                        className: "atlas-grid-card-open",
-                        onClick: (e) => {
-                          e.stopPropagation();
-                          resolve(opens);
-                        },
-                      },
-                      `Open ${targetLabel} ↘`,
-                    )
+                  ? h(OpenLink, {
+                      opens,
+                      className: "atlas-grid-card-open",
+                      label: `Open ${targetLabel} ↘`,
+                    })
                   : null,
               );
             }),

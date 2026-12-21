@@ -1,7 +1,7 @@
 import { marked } from "https://esm.sh/marked@15.0.7";
 import React, { useEffect, useRef, useState } from "https://esm.sh/react@18.3.1";
 import { headingId } from "../../skills/atlas/scripts/parser.js";
-import { FileLink, Icon, opensLabel, safeHref, useAtlas, viewTitle } from "./ui.js";
+import { FileLink, Icon, OpenLink, opensLabel, safeHref, useAtlas, viewTitle } from "./ui.js";
 
 const h = React.createElement;
 
@@ -320,7 +320,7 @@ function RelationList({ title, rows }) {
 }
 
 function ItemDetails({ item, fullPage = false }) {
-  const { doc, model, resolve, openLightbox, focusItem } = useAtlas();
+  const { doc, model, openLightbox, focusItem } = useAtlas();
   const bodyRef = useRef(null);
   useProseEnhancements(bodyRef, [item.id, item.md], openLightbox);
 
@@ -407,15 +407,11 @@ function ItemDetails({ item, fullPage = false }) {
                 )
               : null,
             item.opens
-              ? h(
-                  "button",
-                  {
-                    type: "button",
-                    className: "atlas-btn atlas-btn-primary atlas-sidebar-drill",
-                    onClick: () => resolve(item.opens),
-                  },
-                  `Open ${opensLabel(item.opens, doc, model)} ↘`,
-                )
+              ? h(OpenLink, {
+                  opens: item.opens,
+                  className: "atlas-btn atlas-btn-primary atlas-sidebar-drill",
+                  label: `Open ${opensLabel(item.opens, doc, model)} ↘`,
+                })
               : null,
           )
         : null,

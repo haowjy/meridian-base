@@ -222,6 +222,7 @@
 }
 
 .atlas-node-drill {
+  display: block;
   margin-top: 8px;
   width: 100%;
   border: 1px solid var(--border);
@@ -234,6 +235,7 @@
   border-radius: 6px;
   cursor: pointer;
   text-align: center;
+  text-decoration: none;
 }
 
 .atlas-node-drill:hover {
@@ -396,6 +398,7 @@
 .atlas-sidebar-drill {
   width: 100%;
   justify-content: center;
+  text-decoration: none;
 }
 
 .atlas-sidebar-links {

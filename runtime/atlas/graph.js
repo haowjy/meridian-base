@@ -25,6 +25,7 @@ import {
   BlockFrame,
   FileLink,
   matchingItemIds,
+  OpenLink,
   opensLabel,
   safeHref,
   useAtlas,
@@ -172,7 +173,7 @@ function computeLayout(graph) {
 }
 
 function AtlasNode({ data, selected }) {
-  const { openLightbox, resolve } = useAtlas();
+  const { openLightbox } = useAtlas();
   const [copied, copy] = useCopy();
   const [bulletsOpen, setBulletsOpen] = useState(false);
   const isLR = data.layout === "LR";
@@ -321,18 +322,11 @@ function AtlasNode({ data, selected }) {
         )
       : null,
     data.opens
-      ? h(
-          "button",
-          {
-            type: "button",
-            className: "atlas-node-drill nodrag nopan",
-            onClick: (e) => {
-              e.stopPropagation();
-              resolve(data.opens);
-            },
-          },
-          `Open ${data.opensLabel || data.opens} ↘`,
-        )
+      ? h(OpenLink, {
+          opens: data.opens,
+          className: "atlas-node-drill nodrag nopan",
+          label: `Open ${data.opensLabel || data.opens} ↘`,
+        })
       : null,
     h(Handle, { type: "source", position: sourcePos, className: "atlas-handle" }),
   );
