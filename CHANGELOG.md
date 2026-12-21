@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-21
+
 - New `/swarm` mode-shift skill (`model-invocable: true`) with domain and scale resources (`research`, `megaswarm`, `competing`, `code`).
 - `/research-web`: fall back to the work directory before the working directory when neither the brief nor project instructions name an output path.
 
