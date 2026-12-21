@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-21
+
 - `mars.toml`: updated `opus` description for Opus 5.6 visual/spatial strength and refreshed `opus`/`sonnet` profile effort comments for 5.6 (keeping `default_effort = "high"` on both).
 
 ## [0.33.1] - 2026-12-21
