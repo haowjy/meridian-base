@@ -297,10 +297,14 @@ export function useCopy() {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = (text) => {
-    navigator.clipboard?.writeText(text);
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1300);
+    navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopied(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setCopied(false), 1300);
+      },
+      () => {},
+    );
   };
   return [copied, copy];
 }

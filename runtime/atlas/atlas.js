@@ -270,11 +270,10 @@ function AtlasApp({ doc }) {
     if (narrowRef.current) setRightOpen(false);
   }, []);
 
-  /** One resolver for `#ref` links, `opens=` and deep links: view, item, relation, heading. */
+  /** Resolve a `#ref` link to a view, item, relation, or heading. */
   const resolve = useCallback(
     (ref) => {
-      const raw = String(ref || "");
-      const id = raw.replace(/^#/, "");
+      const id = String(ref || "").replace(/^#/, "");
       if (!id) return false;
       if (doc.viewsById.has(id)) {
         focusView(id);
@@ -290,20 +289,6 @@ function AtlasApp({ doc }) {
       }
       if (model.headingIds.has(id)) {
         scrollToHeading(id);
-        return true;
-      }
-      if (!raw.startsWith("#") && /[/.:]/.test(raw)) {
-        const target = safeHref(raw);
-        if (!target) return false;
-        const a = document.createElement("a");
-        a.href = target;
-        a.style.display = "none";
-        document.body.appendChild(a);
-        try {
-          a.click();
-        } finally {
-          a.remove();
-        }
         return true;
       }
       return false;
@@ -428,7 +413,6 @@ function AtlasApp({ doc }) {
       selectItem,
       selectEdge,
       clearSelection,
-      resolve,
       revealGroup,
       scrollToHeading,
       scrollToView,
@@ -453,7 +437,6 @@ function AtlasApp({ doc }) {
       selectItem,
       selectEdge,
       clearSelection,
-      resolve,
       revealGroup,
       scrollToHeading,
       scrollToView,

@@ -52,11 +52,15 @@ export function attachCodeCopyButtons(container) {
     btn.textContent = "Copy";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      navigator.clipboard?.writeText(code.textContent || "");
-      btn.textContent = "Copied";
-      setTimeout(() => {
-        btn.textContent = "Copy";
-      }, 1400);
+      navigator.clipboard?.writeText(code.textContent || "").then(
+        () => {
+          btn.textContent = "Copied";
+          setTimeout(() => {
+            btn.textContent = "Copy";
+          }, 1400);
+        },
+        () => {},
+      );
     });
     pre.appendChild(btn);
   }
