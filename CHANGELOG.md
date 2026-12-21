@@ -4,7 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
-- `/atlas`: render item/card/graph `Opens:` controls as real `<a href>` links and replace `window.location.assign` in `resolve()` with a temporary attached anchor click so host capture-phase click listeners in sandboxed `srcdoc` iframes intercept navigation cleanly; tolerate `history.pushState`/`replaceState` throwing in opaque-origin `srcdoc` frames (hash routing keeps working on `file://`).
+## [0.33.1] - 2026-12-21
+
+- `/atlas`: `Opens:` controls on cards, graph nodes and the inspector are real `<a href>` links, so a host that frames the page (a sandboxed `srcdoc` iframe) can catch the click; history writes that an opaque-origin frame refuses no longer crash the page (hash routing still works in tabs and on `file://`); a refused clipboard write no longer shows "Copied". The authoring boilerplate pins this version.
 
 ## [0.33.0] - 2026-12-21
 
