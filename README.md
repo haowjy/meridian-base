@@ -54,7 +54,7 @@ generated from them with `uv run scripts/models_table.py`.
 | `luna` | Cheap general worker for bounded implementation, exploration and summaries. |
 | `muse` | Coding and computer use on simpler and UI tasks. |
 | `neon` | Fast and literal, with structural judgment on par with opus. |
-| `opus` | Careful, with strong taste and design judgment; fits new work into what is already there. |
+| `opus` | Careful, with strong taste, design judgment, and visual/spatial reading; fits new work into what is already there. |
 | `sol` | Brute strength on long, hard technical work and math. |
 | `sonnet` | Daily implementation, frontend polish, documents and bounded review. |
 | `terra` | Fast computer use and clear technical writing. |
