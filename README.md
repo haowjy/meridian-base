@@ -25,9 +25,8 @@ Each agent's `description` says when to spawn it, what to pass, and what comes b
 | `subagent` | luna | General-purpose worker for a bounded task no specialist fits |
 | `explorer` | luna | Read-only facts from a project's files and git history |
 | `session-miner` | luna | Where past conversations discuss a question, for the caller to read |
-| `kb-lead` | opus | Writes durable knowledge to `.context/`, the KB, and `docs/` from the work; deletes stale and misplaced docs; commits each repo it touches without pushing |
+| `kb-lead` | opus | Writes durable knowledge to `.context/`, the KB, and `docs/` from the work; sweeps and restructures docs trees; deletes stale and misplaced docs; commits each repo it touches without pushing |
 | `cold-reader` | hy4-flash | Reads text meant to outlive the work as a reader who wasn't there; reports where that reader stalls, edits nothing |
-| `kb-maintainer` | luna | Restructures documentation trees and repairs cross-references; flags content questions instead of deciding them |
 
 These are profile defaults. Ordered alternatives and effort settings live in
 `agents/*.md`; the model aliases they name are below.

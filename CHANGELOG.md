@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- Removed `kb-maintainer`; `kb-lead` now sweeps and restructures documentation trees directly. Update any `mars.toml` or config naming `kb-maintainer` to `kb-lead`.
+- `/knowledge-layers`: dropped the structural-role deletion caveat left over from `kb-maintainer`.
+
 ## [0.31.0] - 2026-12-20
 
 - New `/first-principles` mode-shift skill: sweeps primary sources, history, and outside references to separate verified facts from inherited constraints and copied analogies, exposes the solution-free goal and ground-up minimum, and works through the load-bearing issues with the user before designing or committing.
