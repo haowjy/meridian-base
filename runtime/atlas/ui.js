@@ -172,6 +172,39 @@ export function opensLabel(target, doc, model) {
   return model.items.get(target)?.title || target;
 }
 
+export function opensHref(ref, doc, model) {
+  const raw = String(ref || "").trim();
+  const id = raw.replace(/^#/, "");
+  if (!id) return "";
+  if (
+    doc.viewsById.has(id) ||
+    model.items.has(id) ||
+    model.edgesById.has(id) ||
+    model.headingIds.has(id)
+  ) {
+    return `#${id}`;
+  }
+  if (!raw.startsWith("#") && /[/.:]/.test(raw)) {
+    return safeHref(raw);
+  }
+  return "";
+}
+
+export function OpenLink({ opens, className, label }) {
+  const { doc, model } = useAtlas();
+  const href = opensHref(opens, doc, model);
+  if (!href) return null;
+  return h(
+    "a",
+    {
+      href,
+      className,
+      onClick: (e) => e.stopPropagation(),
+    },
+    label,
+  );
+}
+
 export function itemMatches(item, q) {
   if (!q) return true;
   if (!item) return false;
@@ -264,10 +297,14 @@ export function useCopy() {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = (text) => {
-    navigator.clipboard?.writeText(text);
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1300);
+    navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopied(true);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setCopied(false), 1300);
+      },
+      () => {},
+    );
   };
   return [copied, copy];
 }

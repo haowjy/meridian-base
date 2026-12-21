@@ -270,11 +270,10 @@ function AtlasApp({ doc }) {
     if (narrowRef.current) setRightOpen(false);
   }, []);
 
-  /** One resolver for `#ref` links, `opens=` and deep links: view, item, relation, heading. */
+  /** Resolve a `#ref` link to a view, item, relation, or heading. */
   const resolve = useCallback(
     (ref) => {
-      const raw = String(ref || "");
-      const id = raw.replace(/^#/, "");
+      const id = String(ref || "").replace(/^#/, "");
       if (!id) return false;
       if (doc.viewsById.has(id)) {
         focusView(id);
@@ -290,12 +289,6 @@ function AtlasApp({ doc }) {
       }
       if (model.headingIds.has(id)) {
         scrollToHeading(id);
-        return true;
-      }
-      if (!raw.startsWith("#") && /[/.:]/.test(raw)) {
-        const target = safeHref(raw);
-        if (!target) return false;
-        window.location.assign(target);
         return true;
       }
       return false;
@@ -335,8 +328,12 @@ function AtlasApp({ doc }) {
     // A heading anchor is the reader's own place in the page; nothing selected keeps it.
     if (!next && model.headingIds.has(current.slice(1))) return;
     const url = `${window.location.pathname}${window.location.search}${next}`;
-    if (focusChanged) window.history.pushState(null, "", url);
-    else window.history.replaceState(null, "", url);
+    try {
+      if (focusChanged) window.history.pushState(null, "", url);
+      else window.history.replaceState(null, "", url);
+    } catch {
+      // A sandboxed srcdoc frame has an opaque origin and refuses history writes; the view still works, just without a URL.
+    }
   }, [focus, selection, model]);
 
   useEffect(() => {
@@ -416,7 +413,6 @@ function AtlasApp({ doc }) {
       selectItem,
       selectEdge,
       clearSelection,
-      resolve,
       revealGroup,
       scrollToHeading,
       scrollToView,
@@ -441,7 +437,6 @@ function AtlasApp({ doc }) {
       selectItem,
       selectEdge,
       clearSelection,
-      resolve,
       revealGroup,
       scrollToHeading,
       scrollToView,
