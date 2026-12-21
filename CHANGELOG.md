@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-21
+
 - Removed `kb-maintainer`; `kb-lead` now sweeps and restructures documentation trees directly. Update any `mars.toml` or config naming `kb-maintainer` to `kb-lead`.
 - `/knowledge-layers`: dropped the structural-role deletion caveat left over from `kb-maintainer`.
 
