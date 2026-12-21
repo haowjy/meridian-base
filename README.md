@@ -70,6 +70,7 @@ generated from them with `uv run scripts/models_table.py`.
 | `shared-workspace` | Working safely in a checkout that holds other agents' changes |
 | `handoff` | Starting a new interactive lead on a piece of work, or moving your own work to a fresh session: its opening brief and pre-phase checks |
 | `zoom-out` | Orienting in an unfamiliar area with parallel explorers and one synthesized map |
+| `swarm` | Fanning independent work out to parallel workers in capped waves with explicit outputs, evidence gates, and independent verification (with resources for research, megaswarms, competing hypotheses/races, and code) |
 
 **Thinking with the human**
 

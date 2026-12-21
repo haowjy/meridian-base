@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- New `/swarm` mode-shift skill (`model-invocable: true`) with domain and scale resources (`research`, `megaswarm`, `competing`, `code`).
+- `/research-web`: fall back to the work directory before the working directory when neither the brief nor project instructions name an output path.
+
 ## [0.32.1] - 2026-12-21
 
 - `/atlas`: Mermaid blocks now accept optional `[id] ["Title"] [height=N]` (and `{#id}`) on fenced ```` ```mermaid ```` / `~~~mermaid` headers, fall back to Mermaid YAML frontmatter `title:` for the outline, validate non-empty bodies, use Atlas-native light/dark `theme: "base"` styling with `useMaxWidth: false` and scoped SVG `<defs>` IDs, and render in a pan/zoom viewport with drag-to-pan, cursor-centered wheel/pinch zoom, double-click Fit/100% toggle, and `−` / `100%` / `+` / `Fit` frame controls.
