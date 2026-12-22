@@ -4,7 +4,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
-- `web-researcher` lives here now, moved from meridian-dev-workflow, and also replaces meridian-prompter's `web-prompt-researcher`. Meridian 0.41 and 0.42 run their own built-in `web-researcher` and `explorer` instead of this package's, so update Meridian too.
+- `web-researcher` lives here now, moved from meridian-dev-workflow, and also replaces meridian-prompter's `web-prompt-researcher`. It runs on `helium` first, and `luna` is off its list: it often answered from search snippets without opening a page. Meridian 0.41 and 0.42 run their own built-in `web-researcher` and `explorer` instead of this package's, so update Meridian too.
 - `/research-web`: new `resources/model-behavior.md` for questions about how a model or prompting technique behaves, and the resources are a list to pick from before the first search. Researchers save the raw text of the pages and searches they rely on, and quote from it.
 - `explorer` opens its report with the files and folders that bear on the question.
 
