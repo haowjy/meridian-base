@@ -4,7 +4,7 @@ description: >
   Use to stress-test a plan or direction with the human: zoom out to what it
   is for, then walk down its decision tree, each question with a
   recommended answer.
-model-invocable: true
+model-invocable: false
 metadata:
   type: mode-shift
 ---

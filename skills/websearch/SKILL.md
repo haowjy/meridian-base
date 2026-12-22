@@ -1,7 +1,7 @@
 ---
 name: websearch
 description: "Load when you need web search and the harness has none, or its results are blocked or thin: `wsearch` through SearXNG."
-model-invocable: true
+model-invocable: false
 metadata:
   type: reference
 ---

@@ -1,7 +1,7 @@
 ---
 name: webfetch
 description: "Load when you need a page's content and the harness can't fetch it (no fetch tool, blocked, or nearly empty): `wfetch` renders JavaScript and escalates past blocks."
-model-invocable: true
+model-invocable: false
 metadata:
   type: reference
 ---

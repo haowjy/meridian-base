@@ -1,7 +1,7 @@
 ---
 name: shared-workspace
 description: "Use when a workspace has changes from other agents: safe orientation, preserving unfamiliar files."
-model-invocable: true
+model-invocable: false
 metadata:
   type: guardrail
 ---

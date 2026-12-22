@@ -2,7 +2,7 @@
 name = "meridian-base"
 version = "0.34.3"
 description = "Core coordination primitives for Meridian — agent profiles and skills for spawning, state tracking, and session context."
-requires-mars = ">=0.42.0"
+requires-mars = ">=0.51.0"
 requires-meridian = ">=0.30.0"
 schema = 1
 

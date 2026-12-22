@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- Set `model-invocable: false` across all 18 remaining skills so only Agents that list a skill (or users invoking `/skill`) load it, and raised `requires-mars = ">=0.51.0"` so listed skills stay loadable in harness folders and plugins.
+- `web-researcher`: added `webfetch` and `websearch` under `skills.available` so they stay loadable when `/research-web` names them.
+- `/atlas`: added a Fast Path so cheap models write a working `.html` page in one go instead of exploring skill internals (#33), switched Meridian Flow guidance to rely on Flow's automatic `page:` save check (moving local `atlas-check.mjs` and HTTP serving into `resources/local-cli.md`), documented Flow image/link support, and clarified `::: cards cols=2|3|4`.
+- `session-miner`: denied unused built-ins (`web`, `agent`, `task`, `notebook`, `workflow`, `cron`, `notifications`, `worktree`, `remote_trigger`, `schedule_wakeup`) so spawns stay read-only and lean.
+
 ## [0.34.3] - 2026-12-22
 
 - `web-researcher` runs on `deepseek` first, then `helium`.

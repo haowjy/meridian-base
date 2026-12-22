@@ -2,7 +2,7 @@
 name: zoom-out
 description: "Use when you've lost the bigger picture or start in an area you don't know: work out what the area is for, how its parts connect and why it's shaped this way."
 user-invocable: true
-model-invocable: true
+model-invocable: false
 metadata:
   type: mode-shift
 ---
