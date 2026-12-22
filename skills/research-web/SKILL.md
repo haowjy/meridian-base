@@ -25,12 +25,12 @@ Open the resource that matches the question before your first search:
 - Software docs and versions: `resources/software.md`
 - Archives and primary sources: `resources/archives.md`
 
-Write findings to a file (where the brief says, else where your instructions keep research, else the work directory, else the working directory), with every source's full URL. Save the raw text of the pages and searches you relied on beside it, by sending a command's output straight to a file:
+Write findings to a file (where the brief says, else where your instructions keep research, else the work directory, else the working directory), with every source's full URL. Save the raw text of the pages and searches you relied on in a `sources/` folder beside that file, by sending a command's output straight to disk:
 
 ```bash
-mkdir -p sources
-wfetch <url> > sources/<name>.md
-wsearch "<query>" > sources/search-<topic>.txt
+mkdir -p "<findings-dir>/sources"
+wfetch "<url>" > "<findings-dir>/sources/<name>.md"
+wsearch "<query>" > "<findings-dir>/sources/search-<topic>.txt"
 ```
 
-A built-in fetch or search tool may hand you a model's summary instead of the page, so quote from the saved text. Where neither command is installed, save what `curl` returns. Report the file's path, your sources and the gaps.
+A built-in fetch or search tool may hand you a model's summary instead of the page, so quote from the saved text. Without `wfetch`, save a page with `curl -fsSL "<url>"`; without `wsearch`, use the built-in search and save the pages you rely on. Report the file's path, your sources and the gaps.
