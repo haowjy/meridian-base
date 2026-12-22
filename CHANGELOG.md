@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `web-researcher`: `deepseek` is back on its list, between `grok` and `sonnet`.
+
 ## [0.34.1] - 2026-12-22
 
 - `web-researcher` tries `helium`, `terra` (medium effort), `grok`, `sonnet`, then `kimi`. `deepseek` and `haiku` are off its list.

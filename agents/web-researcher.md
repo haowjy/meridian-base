@@ -6,6 +6,7 @@ models:
   - helium
   - {model: terra, effort: medium}
   - grok
+  - deepseek
   - sonnet
   - kimi
 effort: high
