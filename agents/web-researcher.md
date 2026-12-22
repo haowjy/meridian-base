@@ -3,10 +3,10 @@ name: web-researcher
 description: "Spawn when a decision hinges on external facts: library docs, upstream issues, changelogs, usage patterns, papers and literature reviews, forum and social discussion, how a model or prompting technique behaves. Pass the question, any versions or dates that matter, and where to write findings. Not for live or signed-in apps that need clicking."
 mode: subagent
 models:
+  - deepseek
   - helium
   - {model: terra, effort: medium}
   - grok
-  - deepseek
   - sonnet
   - kimi
 effort: high

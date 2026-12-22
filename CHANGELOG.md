@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `web-researcher` runs on `deepseek` first, then `helium`.
+
 ## [0.34.2] - 2026-12-22
 
 - `web-researcher`: `deepseek` is back on its list, between `grok` and `sonnet`.
