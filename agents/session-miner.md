@@ -1,4 +1,8 @@
 ---
+# If you change this file, make the same change in meridian-cli's bundled copy,
+# src/meridian/mars/agents/session-miner.md. That copy leaves out `models` and `effort`.
+# Meridian Flow installs this file from this package, so name no tools or commands that
+# only one of them has.
 name: session-miner
 description: "Spawn to find where earlier sessions discuss a question. Pass the question and any session, spawn or work refs. Returns the human's words from each passage, quoted, with a cursor that opens it, so you read around them yourself. Read-only: the quotes come in its report, and it writes no files."
 mode: subagent

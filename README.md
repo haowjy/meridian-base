@@ -25,6 +25,7 @@ Each agent's `description` says when to spawn it, what to pass, and what comes b
 | `subagent` | luna | General-purpose worker for a bounded task no specialist fits |
 | `explorer` | luna | Read-only facts from a project's files and git history |
 | `session-miner` | luna | Where past conversations discuss a question, for the caller to read |
+| `web-researcher` | helium | External facts: library docs, upstream issues, changelogs, papers, forums, model behavior |
 | `kb-lead` | opus | Writes durable knowledge to `.context/`, the KB, and `docs/` from the work; sweeps and restructures docs trees; deletes stale and misplaced docs; commits each repo it touches without pushing |
 | `cold-reader` | hy4-flash | Reads text meant to outlive the work as a reader who wasn't there; reports where that reader stalls, edits nothing |
 
