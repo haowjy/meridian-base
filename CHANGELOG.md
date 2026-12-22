@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `skills/atlas/assets/atlas/check.mjs`: treat `--map-*` custom properties written via `setProperty` (such as `--map-fit-height` in `js/map.js`) as engine-owned so downstream `check:atlas` does not demand a theme token role for them.
+
 ## [0.35.0] - 2026-12-22
 
 - Set `model-invocable: false` across all 18 remaining skills so only Agents that list a skill (or users invoking `/skill`) load it, and raised `requires-mars = ">=0.51.0"` so listed skills stay loadable in harness folders and plugins.
