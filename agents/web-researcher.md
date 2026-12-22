@@ -4,11 +4,10 @@ description: "Spawn when a decision hinges on external facts: library docs, upst
 mode: subagent
 models:
   - helium
-  - terra
+  - {model: terra, effort: medium}
   - grok
-  - deepseek
   - sonnet
-  - haiku
+  - kimi
 effort: high
 skills:
   load: [research-web]

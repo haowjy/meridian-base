@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `web-researcher` tries `helium`, `terra` (medium effort), `grok`, `sonnet`, then `kimi`. `deepseek` and `haiku` are off its list.
+
 ## [0.34.0] - 2026-12-22
 
 - `web-researcher` lives here now, moved from meridian-dev-workflow, and also replaces meridian-prompter's `web-prompt-researcher`. It runs on `helium` first, and `luna` is off its list: it often answered from search snippets without opening a page. Meridian 0.41 and 0.42 run their own built-in `web-researcher` and `explorer` instead of this package's, so update Meridian too.
