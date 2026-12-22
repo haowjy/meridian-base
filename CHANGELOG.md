@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `session-miner`: removed `agent: deny`, which Mars projects to `thread_ls` and `thread_history` on Meridian Flow (breaking session mining in Flow Spaces; Meridian CLI still denies `Agent` via platform rules).
+
 ## [0.35.1] - 2026-12-22
 
 - `skills/atlas/assets/atlas/check.mjs`: treat `--map-*` custom properties written via `setProperty` (such as `--map-fit-height` in `js/map.js`) as engine-owned so downstream `check:atlas` does not demand a theme token role for them.

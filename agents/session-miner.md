@@ -20,7 +20,7 @@ tools:
   edit: deny
   write: deny
   web: deny
-  agent: deny
+  # Omit `agent: deny`: Mars maps `agent` to `thread_ls` and `thread_history` in Meridian Flow; CLI denies Agent via platform rules.
   task: deny
   notebook: deny
   workflow: deny
