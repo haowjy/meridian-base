@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `session-miner`: restored `agent: deny` (paired with `mars-agents` `0.51.1`, which narrows Meridian Flow's `agent` capability to `spawn` and `thread_message` only).
+
 ## [0.35.2] - 2026-12-22
 
 - `session-miner`: removed `agent: deny`, which Mars projects to `thread_ls` and `thread_history` on Meridian Flow (breaking session mining in Flow Spaces; Meridian CLI still denies `Agent` via platform rules).
