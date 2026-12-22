@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-12-22
+
 - `web-researcher` tries `helium`, `terra` (medium effort), `grok`, `sonnet`, then `kimi`. `deepseek` and `haiku` are off its list.
 
 ## [0.34.0] - 2026-12-22
