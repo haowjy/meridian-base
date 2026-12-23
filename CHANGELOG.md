@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.4] - 2026-12-23
+
 - Added `/brainstorm` mode-shift skill (human-first raw sparks, divergence operators past defaults, assumed-certainty reality premortem with scrap-over-patch, and two-stage selection) pairing with `/grill`.
 
 ## [0.35.3] - 2026-12-22
