@@ -38,6 +38,9 @@ regenerate the README model table; `--check` fails when it is stale.
 ## Watching
 - **`model-invocable: false` across `meridian-base` skills (`requires-mars = ">=0.51.0"`), `/atlas` Flow fast path, and lean `session-miner`.** On the next runs across Claude Code, agy, Codex, and Meridian Flow: every Agent's `load` and `available` skills resolve and open, unlisted `model-invocable: false` skills (such as `/atlas`) stay hidden unless user-invoked, a cheap model running `/atlas` in Flow writes a working page in a handful of steps without running `atlas-check.mjs` or advising `python3 -m http.server`, and Claude `session-miner` spawns load without `claude.ai` connector tools while keeping `mcp__meridian__meridian`.
 - **Opus 5.6 and Sonnet 5.6 live under `opus` and `sonnet` (`mars.toml`, keeping `default_effort = "high"` on both).** On the next runs on `opus` (5.6): watch for over-testing, overcaution or treating other agents' warnings as hard rules, silent task substitution, CB-2/cryptanalysis/`frontier_llm` classifier hits, and whether `high` effort stays worth the cost over `medium`. On the next runs on `sonnet` (5.6): watch for unasked edits/questions on docs or office work and whether `high` adds unnecessary tool cost over `medium`.
+- **Recording where people are now (`/knowledge-layers` § Write Where People Are Now).** On the next KB, `.context/` and
+  work-directory updates: a "maybe" stays a maybe, a changed mind rewrites or deletes the line, one reaction doesn't become
+  a general rule, and a `cold-reader` reads added or rewritten pages but isn't spawned for a one-line change.
 - **Conversational bleed that reads smoothly (`/llm-writing` § Conversational Bleed, `cold-reader`).** On the next
   cold reads of real pages: the second pass reports sentences that defend a setup or argue with nobody, and the lead
   rejects the flags on reasons that do change what the reader does. On three old files with known bad lines, the
