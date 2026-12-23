@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `web-researcher`: removed `kimi` from its models.
+
 ## [0.35.5] - 2026-12-23
 
 - `/brainstorm`: removed the opening `Load /intent-modeling` line so open brainstorming and headless brainstorming workers aren't pulled into weighing/deciding floated sparks.

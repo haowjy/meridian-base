@@ -8,7 +8,6 @@ models:
   - {model: terra, effort: medium}
   - grok
   - sonnet
-  - kimi
 effort: high
 skills:
   load: [research-web]
