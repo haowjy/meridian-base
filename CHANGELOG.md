@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.6] - 2026-12-23
+
 - `web-researcher`: removed `kimi` from its models.
 
 ## [0.35.5] - 2026-12-23
