@@ -4,6 +4,10 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.9] - 2026-12-23
+
+- feat(knowledge-layers): record where people are now, not what they said
+
 ## [0.35.8] - 2026-12-23
 
 - `/llm-writing`: conversational bleed has its own section, with a test for the kind that reads smoothly: what question does this sentence answer, and would this reader ask it?
