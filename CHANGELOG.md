@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.8] - 2026-12-23
+
 - `/llm-writing`: conversational bleed has its own section, with a test for the kind that reads smoothly: what question does this sentence answer, and would this reader ask it?
 - `cold-reader` makes a second pass with that test. Looking only for places a reader gets lost misses it.
 - `/llm-writing`: use American English spelling by default.
