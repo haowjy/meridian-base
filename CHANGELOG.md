@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/swarm`: no limit on how many agents or waves it uses, and it no longer asks about size before a megaswarm. It now lists its exit conditions (done, decided, dry, blocked, stuck), checks them after every wave, and names the one that ended it in the report.
+
 ## [0.35.6] - 2026-12-23
 
 - `web-researcher`: removed `kimi` from its models.
