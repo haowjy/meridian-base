@@ -223,8 +223,8 @@ const MERMAID_ZOOM_STEP = 1.25;
 const MERMAID_FIT_PADDING = 24;
 const MERMAID_FONT = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif';
 
-// Explicit categorical palettes so Mermaid's base theme doesn't hue-shift neutral grey surfaces
-// into grey git branches, near-white pie slices, or flat journey/timeline scales.
+// Explicit categorical palettes so Mermaid's base theme doesn't hue-shift neutral gray surfaces
+// into gray git branches, near-white pie slices, or flat journey/timeline scales.
 const MERMAID_LIGHT_SERIES = [
   "#0f766e",
   "#2563eb",

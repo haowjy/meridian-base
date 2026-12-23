@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/llm-writing`: conversational bleed has its own section, with a test for the kind that reads smoothly: what question does this sentence answer, and would this reader ask it?
+- `cold-reader` makes a second pass with that test. Looking only for places a reader gets lost misses it.
+- `/llm-writing`: use American English spelling by default.
+- Removed that kind of sentence from nine skills. The `/atlas` examples no longer come from one story or from Atlas's own releases.
+
 ## [0.35.7] - 2026-12-23
 
 - `/swarm`: no limit on how many agents or waves it uses, and it no longer asks about size before a megaswarm. It now lists its exit conditions (done, decided, dry, blocked, stuck), checks them after every wave, and names the one that ended it in the report.
