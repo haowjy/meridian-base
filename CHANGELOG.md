@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/brainstorm`: removed the opening `Load /intent-modeling` line so open brainstorming and headless brainstorming workers aren't pulled into weighing/deciding floated sparks.
+- `/intent-modeling`: scoped class-of-mistake sweeps to recurring/systemic mistakes (leaving local, one-off edits scoped to the named spot) and scoped weighing floated ideas to outside open brainstorming, keeping the skill universal across dev, writing, and prompt work.
+
 ## [0.35.4] - 2026-12-23
 
 - Added `/brainstorm` mode-shift skill (human-first raw sparks, divergence operators past defaults, assumed-certainty reality premortem with scrap-over-patch, and two-stage selection) pairing with `/grill`.
