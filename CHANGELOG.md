@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.11] - 2026-12-25
+
 - `/correct`: diagnoses across instruction-file failure modes (never loaded, wrong/stale, contradictory, weak wording/bloat/misplaced inline reference, missing rule), local/user config and prompts, code, and installed packages; stays report-only when asked only why; checks self-patches written during the failing session; adds `resources/installed-prompts.md` for tracing bundled items to their true source repo, choosing the lightest local customization (including Mars `append_instructions`), and drafting an upstream issue.
 - `/intent-modeling`: when the goal is ambiguous or the human has corrected the same reading more than once, acts only within cheap-to-undo local work and names held outward actions (releases, publishing, messages that redirect other leads) until they reply.
 - `/qi-layer`: notes that Antigravity and Codex do not auto-load nested `AGENTS.md` files below their start directory, asks links to say when and why to open the target, and states that prose rules get skipped rather than followed almost always.
