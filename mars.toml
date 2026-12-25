@@ -2,6 +2,7 @@
 name = "meridian-base"
 version = "0.35.10"
 description = "Core coordination primitives for Meridian — agent profiles and skills for spawning, state tracking, and session context."
+repository = "https://github.com/haowjy/meridian-base"
 requires-mars = ">=0.51.0"
 requires-meridian = ">=0.30.0"
 schema = 1
