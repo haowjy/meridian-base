@@ -30,36 +30,13 @@ Each agent's `description` says when to spawn it, what to pass, and what comes b
 | `cold-reader` | hy4-flash | Reads text meant to outlive the work as a reader who wasn't there; reports where that reader stalls, edits nothing |
 
 These are profile defaults. Ordered alternatives and effort settings live in
-`agents/*.md`; the model aliases they name are below.
+`agents/*.md`.
 
 ## Models
 
-The model aliases in `mars.toml`. Each alias resolves to the newest model in
-its family, or to the model it pins. Agents pick models from these
-descriptions, which `meridian mars models aliases` prints; this table is
-generated from them with `uv run scripts/models_table.py`.
-
-<!-- models-table:start -->
-| Alias | Description |
-|---|---|
-| `astra` | Persistent and fast toward a result it can check, with a strong visual and spatial sense. |
-| `deepseek` | Cheap; good at bounded repo changes and bulk drafting. |
-| `fable` | The deepest judgment on whether a design is right at all. Slowest, and heavy on tokens. |
-| `glm` | Open-weight; strong at fiction and roleplay over long sessions and at backend, repo-scale coding, middling at frontend UI and design taste. |
-| `glm-flash` | Cheapest open-weight worker: bounded searches, summaries and tool loops. |
-| `grok` | Long-horizon coding and knowledge work. |
-| `haiku` | Summaries, classification, notes and light parallel subagents. |
-| `helium` | Fast, cheap worker for agentic coding, UI builds and tool loops. |
-| `hy4-flash` | Fast and cheap at short-context prose: cold reads and drafting. |
-| `kimi` | Long coding and research over large inputs; good at frontend. |
-| `luna` | Cheap general worker for bounded implementation, exploration and summaries. |
-| `muse` | Coding and computer use on simpler and UI tasks. |
-| `neon` | Fast and literal, with structural judgment on par with opus. |
-| `opus` | Careful, with strong taste, design judgment, and visual/spatial reading; fits new work into what is already there. |
-| `sol` | Brute strength on long, hard technical work and math. |
-| `sonnet` | Daily implementation, frontend polish, documents and bounded review. |
-| `terra` | Fast computer use and clear technical writing. |
-<!-- models-table:end -->
+The names in the table, such as `opus` or `luna`, come from
+[meridian-base-models](https://github.com/haowjy/meridian-base-models), which installs with this package. Its README
+says what each model is good at and how to change what a name means.
 
 ## Skills
 

@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- The model aliases moved to [meridian-base-models](https://github.com/haowjy/meridian-base-models), which installs with this package. Same names, same models. A new alias now reaches you with `meridian mars upgrade`, without a release of this package.
+
 ## [0.35.9] - 2026-12-23
 
 - feat(knowledge-layers): record where people are now, not what they said

@@ -2,10 +2,9 @@
 
 The agents and skills every Meridian project gets: spawning and delegation, work
 tracking, the knowledge layers (`AGENTS.md`, `.context/`, the KB) and the agents that
-keep them, plus the model aliases in `mars.toml`. meridian-dev-workflow and
-creative-writing-skills depend on it and bundle it into their plugins. Codex and
-OpenCode plugin users get its skills but no agents, so an agent a skill names
-doesn't resolve for them (meridian-dev-workflow's `AGENTS.md`).
+keep them. meridian-dev-workflow and creative-writing-skills depend on it and bundle it
+into their plugins. Codex and OpenCode plugin users get its skills but no agents, so an
+agent a skill names doesn't resolve for them (meridian-dev-workflow's `AGENTS.md`).
 
 ## Atlas code
 
@@ -15,25 +14,11 @@ third-party and excluded) and test with `node --test skills/atlas/test/*.test.mj
 `skills/atlas/scripts/parser.js` is shared between the browser runtime (`runtime/atlas/atlas.js`) and the
 fail-closed validator (`skills/atlas/scripts/atlas-check.mjs`).
 
-## Model Aliases
+## Models
 
-Define an alias with the bare canonical model ID and no `provider`, and let Mars
-resolve the runnable provider through harness discovery. Set `provider` only when two
-providers serve the same model ID and Mars picks the wrong one.
-
-```toml
-[models.kimi]
-harness = "opencode"
-model = "kimi-k3"
-```
-
-Every agent choosing a model reads its `description` and `note` (`meridian spawn subagents`),
-so they say what the model is like, never how to set its effort: profiles set effort, and
-advice there invites spawners to override it. Keep effort advice for profile authors in a
-comment above the alias.
-
-After changing a `[models.*]` entry, run `uv run scripts/models_table.py` to
-regenerate the README model table; `--check` fails when it is stale.
+The model names agents use (`opus`, `neon`) and their descriptions come from [meridian-base-models](https://github.com/haowjy/meridian-base-models),
+a dependency here, so every package on top of this one gets them. Add a model or change its description there
+(`../meridian-base-models/AGENTS.md`); that needs no release of this package.
 
 ## Watching
 - **`model-invocable: false` across `meridian-base` skills (`requires-mars = ">=0.51.0"`), `/atlas` Flow fast path, and lean `session-miner`.** On the next runs across Claude Code, agy, Codex, and Meridian Flow: every Agent's `load` and `available` skills resolve and open, unlisted `model-invocable: false` skills (such as `/atlas`) stay hidden unless user-invoked, a cheap model running `/atlas` in Flow writes a working page in a handful of steps without running `atlas-check.mjs` or advising `python3 -m http.server`, and Claude `session-miner` spawns load without `claude.ai` connector tools while keeping `mcp__meridian__meridian`.
@@ -49,8 +34,8 @@ regenerate the README model table; `--check` fails when it is stale.
 - **`/swarm` mode-shift (`skills/swarm/SKILL.md` and `resources/{research,megaswarm,competing,code}.md`).** On the next runs where `/swarm` activates (user-invoked or on parallel coverage, races, gauntlets, or exploration): it proposes staying single-agent (or splitting out only independent pieces) when work is sequential, writes a coverage ledger with explicit output paths before spawning, dispatches each wave in one turn without redoing delegated lanes, opens the matching resource (`research.md`, `megaswarm.md`, `competing.md`, `code.md`), saves primary sources beside research lane files, sends unsupported lane claims back to the same worker once before marking a gap, writes the consolidated report to a file with links back to lanes and primary sources, sizes itself to the request without asking about spend or holding back because another skill defaults to fewer spawns (falling back to successive compressed waves where no sub-lead can spawn), and runs one independent verification pass before finishing. Watch for over-triggering on routine tasks, skipping resources on research or megaswarm runs, or another wave launched after an exit condition holds (done, decided, dry, blocked, stuck); the report names the condition that ended it.
 - **`/first-principles` mode-shift (`skills/first-principles/SKILL.md`).** On the next runs where the user invokes `/first-principles` or a lead loads it on a stuck or inherited problem: it sweeps primary sources, history (`session-miner`), and references without going silent, separates verified facts from deliberate human choices and inherited assumptions/copied analogies, contrasts against a ground-up minimum, and converges in dialogue on the reframed problem(s) and cheapest falsifying test. Watch for performative worksheet bloat (listing trivial facts/assumptions) and for over-triggering on routine decisions.
 - **`/brainstorm` mode-shift (`skills/brainstorm/SKILL.md`).** On the next runs where the user invokes `/brainstorm` or a lead loads it to open a creative or problem space: it pulls the human's raw sparks before pitching (or offers 3–5 sparks + asks for theirs in the same turn if asked outright, and starts at § 2 when spawned without a human), defaults to 1–3 targeted questions over dumping lists, keeps rough 1–2 line cards with sources separated rather than polished treatments, grounds in both existing durable docs (`explorer`) and real-world texture (`web-researcher`), uses concrete divergence operators when asked to diverge, runs an assumed-certainty reality premortem (fresh-context `cold-reader` or domain blind reader on the bare pitch where available) and proposes dropping broken assumptions instead of patching them, and shortlists for spark before screening for feasibility. Watch for rushing into polished prose, skipping human-first elicitation, or treating the operator list as a checklist to run sequentially.
-- **Gemini Helium replacing Hydrogen (`mars.toml`, agents across packages; released 2026-12-18).** On the next `routine-coder` runs on `helium`: scoped edits hold without regressions. When a research agent (`web-researcher`, `source-researcher`, `creative-researcher`) falls back to `helium`: sources aren't mixed up and searches aren't skipped.
-- **Speed/cost warnings removed from `opus`, `grok`, and `kimi` (`mars.toml`).** On the next lead runs: leads keep `opus`, `grok`, or `kimi` when configured as an agent's default instead of swapping them for speed.
+- **Gemini Helium replacing Hydrogen (meridian-base-models, agents across packages; released 2026-12-18).** On the next `routine-coder` runs on `helium`: scoped edits hold without regressions. When a research agent (`web-researcher`, `source-researcher`, `creative-researcher`) falls back to `helium`: sources aren't mixed up and searches aren't skipped.
+- **Speed/cost warnings removed from `opus`, `grok`, and `kimi` (meridian-base-models).** On the next lead runs: leads keep `opus`, `grok`, or `kimi` when configured as an agent's default instead of swapping them for speed.
 - **Project conventions and deferred work (`/knowledge-layers`, `/qi-maintenance`, `/qi-layer`).** On the next runs in repos with their own layout (such as GitHub issues for deferred work, `CLAUDE.md`, or a KB decision register): agents put deferred work where the project keeps it instead of creating `.context/TODO` or `FUTURE`, edit existing `CLAUDE.md` / colocated docs, and follow the tree's own conventions.
 - **Recurring-mistakes KB log (`kb-lead`, `/correct`, `/knowledge-layers` `resources/recurring-mistakes.md`).** On the next `kb-lead` captures where work or sessions show recurring rework or corrections (in any area): it writes each mistake generally with session IDs and models, offers a fix once it keeps recurring rather than applying one unasked, and deletes the entry once the fix lands. On the next `/correct` sweep, it checks the log if present.
 - **kb-lead captures (`/kb-capture`, `agents/kb-lead.md`, `/work-artifacts`).** On the next `kb-lead` captures: it records what holds now rather than waiting for work to be final, deletes or rewrites pages the project now contradicts, reorganizes what it touches and writes in plain words, fixes the work and the docs beside it when sure and reports when not (in code, only in the checkout its brief names), tidies the work item for a cold reader and lists those changes, and a `cold-reader` reads every page it added to or rewrote.
