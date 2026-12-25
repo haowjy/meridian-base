@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.12] - 2026-12-25
+
 - `/websearch`, `/webfetch` and `/research-web`: use the built-in web search and page fetch first. `wsearch` and `wfetch` are for when those are missing, blocked or thin, and `wfetch` also for a page's exact text. Researchers no longer run `wsearch` just to save search results.
 - `/webfetch`: the TinyFish page now says search and fetch are free on the Hobby plan up to an allowance.
 
