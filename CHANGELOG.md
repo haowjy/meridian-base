@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/research-web`: new `resources/society.md` for how people live and what they argue about, by country, age and class. It names the kinds of place to look, with a few example sites, and how to find more.
+- `/research-web` `resources/trends.md`: name the specific joke, phrase or story, one culture at a time. Adds the sites that track memes and the Japanese web-novel rankings.
+
 ## [0.35.13] - 2026-12-26
 
 - `wfetch` tries a plain request first and opens the browser only when the page is blocked, nearly empty or short enough to be a JavaScript app's shell. Royal Road and Webnovel pages take 1-3 seconds instead of 14-18. `--strategy browser` forces rendering.
