@@ -18,7 +18,6 @@ tools:
   agent: deny
   edit: deny
   write: deny
-  notebook: deny
   ask_user: deny
 sandbox: read-only
 ---

@@ -13,7 +13,6 @@ tools:
   bash: allow 
   agent: deny
   edit: deny
-  notebook: deny
   task: deny
   'bash(git checkout:*)': deny
   'bash(git switch:*)': deny

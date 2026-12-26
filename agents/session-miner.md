@@ -22,7 +22,6 @@ tools:
   web: deny
   agent: deny
   task: deny
-  notebook: deny
   workflow: deny
   cron: deny
   notifications: deny

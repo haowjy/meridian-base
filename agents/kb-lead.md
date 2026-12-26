@@ -19,7 +19,6 @@ tools:
   read: allow
   write: allow
   edit: allow
-  notebook: deny
   'bash(git revert:*)': deny
   'bash(git checkout:*)': deny
   'bash(git switch:*)': deny
