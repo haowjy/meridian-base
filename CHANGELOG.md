@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.13] - 2026-12-26
+
 - `wfetch` tries a plain request first and opens the browser only when the page is blocked, nearly empty or short enough to be a JavaScript app's shell. Royal Road and Webnovel pages take 1-3 seconds instead of 14-18. `--strategy browser` forces rendering.
 - `wfetch` returns whole lists and indexes (Webnovel chapter lists, Royal Road rankings, Hacker News, GitHub issues), where it used to keep a cookie notice or a stray link.
 - `wfetch` returns plain text and JSON as they are, and no longer accepts a security page from Jina, or a block or login page, as the content.
