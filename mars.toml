@@ -1,6 +1,6 @@
 [package]
 name = "meridian-base"
-version = "0.35.13"
+version = "0.35.14"
 description = "Core coordination primitives for Meridian — agent profiles and skills for spawning, state tracking, and session context."
 repository = "https://github.com/haowjy/meridian-base"
 requires-mars = ">=0.51.0"
