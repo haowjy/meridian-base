@@ -4,6 +4,15 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `wfetch` tries a plain request first and opens the browser only when the page is blocked, nearly empty or short enough to be a JavaScript app's shell. Royal Road and Webnovel pages take 1-3 seconds instead of 14-18. `--strategy browser` forces rendering.
+- `wfetch` returns whole lists and indexes (Webnovel chapter lists, Royal Road rankings, Hacker News, GitHub issues), where it used to keep a cookie notice or a stray link.
+- `wfetch` returns plain text and JSON as they are, and no longer accepts a security page from Jina, or a block or login page, as the content.
+- `wfetch` no longer works around blocks on Reddit and X, whose terms forbid it.
+- `/research-web`: Reddit questions go to an OpenAI model's built-in search, which opens whole threads; X questions go to Grok. The unofficial Reddit archives are gone.
+- `/research-web`: new `resources/trends.md` for what people are into now: open trend feeds, what the closed platforms allow, and how to write down the moment.
+- `wfetch` tries TinyFish last where a key is set. That sends it the page's URL, and on a paid plan each call is billed.
+- `wfetch` finds Playwright's browser when a sandbox makes it move its cache.
+
 ## [0.35.12] - 2026-12-25
 
 - `/websearch`, `/webfetch` and `/research-web`: use the built-in web search and page fetch first. `wsearch` and `wfetch` are for when those are missing, blocked or thin, and `wfetch` also for a page's exact text. Researchers no longer run `wsearch` just to save search results.
