@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.15] - 2026-12-26
+
 - Drop boilerplate `notebook: deny` from `cold-reader`, `explorer`, `kb-lead`, and `session-miner`.
 
 ## [0.35.14] - 2026-12-26
