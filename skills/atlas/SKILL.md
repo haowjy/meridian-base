@@ -44,7 +44,7 @@ Keep the pinned CDN `<script type="module" src="...">` line even in Meridian Flo
 - `focus`: optional view ID to open the page on (see "IDs and References"); fails validation if no view has that ID.
 - `parent`: optional hub back-link on subpages (`parent: index.html` or `parent: index.html | Hub Title`); renders a `← Hub Title` breadcrumb.
 - `source`: optional URL prefix for source links, such as `https://github.com/org/repo/blob/<sha>/`, so `file="path:line"` can link to the code.
-- `theme`: `auto` (default, follows system), `light`, or `dark`.
+- `theme`: `auto` (default, follows system), `light`, or `dark`. A page that hosts the Atlas can override it on `<html data-atlas-theme>` ([runtime README](https://github.com/haowjy/meridian-base/blob/main/runtime/atlas/README.md)).
 - **Single page vs. multi-page:** Small and medium topics fit in one `.html` file. For larger subjects (multi-arc stories, multi-module codebases, deep specs), split into a crisp `index.html` hub plus focused subpages (`arc-00.html`, `cast/fuji.html`) linked via `- Opens: <subpage>.html` on nodes, cards, or milestones and a relative `parent:` on each subpage (`parent: index.html | Hub Title` in `arc-00.html`, `parent: ../index.html | Hub Title` in `cast/fuji.html`).
 
 ## Directive Cheat Sheet
