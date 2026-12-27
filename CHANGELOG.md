@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.16] - 2026-12-27
+
 - `wsearch` falls back to TinyFish when SearXNG is down or finds nothing, so it also works on a machine without SearXNG. It uses `TINYFISH_API_KEY` or the key `tinyfish auth set` saved.
 - `WSEARCH_ORDER` and `WFETCH_ORDER` set which backends `wsearch` and `wfetch` try, and in what order.
 
