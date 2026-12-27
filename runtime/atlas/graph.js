@@ -571,6 +571,8 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
   const [allNodes, setAllNodes] = useState(() => buildNodes(graph, doc, model));
   const allNodesRef = useRef(allNodes);
   allNodesRef.current = allNodes;
+  // React Flow hides a node, and its arrows, until it is handed back the size it measured.
+  const [pillSizes, setPillSizes] = useState({});
   const builtForRef = useRef(graph);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
@@ -672,6 +674,8 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       if (!ch.id?.startsWith(GROUP_PILL_PREFIX)) regularChanges.push(ch);
       else if (ch.type === "position" && ch.position) {
         pillMoves.push({ gid: ch.id.slice(GROUP_PILL_PREFIX.length), position: ch.position });
+      } else if (ch.type === "dimensions" && ch.dimensions) {
+        setPillSizes((sizes) => ({ ...sizes, [ch.id]: ch.dimensions }));
       }
     }
     if (regularChanges.length === 0 && pillMoves.length === 0) return;
@@ -740,6 +744,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
         id: `${GROUP_PILL_PREFIX}${g.id}`,
         type: "collapsedGroup",
         position: origin,
+        measured: pillSizes[`${GROUP_PILL_PREFIX}${g.id}`],
         data: {
           viewId,
           groupId: g.id,
@@ -752,6 +757,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
     return out;
   }, [
     allNodes,
+    pillSizes,
     collapsedGroups,
     graph.groups,
     graph.layout,
