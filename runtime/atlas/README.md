@@ -6,6 +6,10 @@ A page loads it with one `<script type="module">` and the runtime draws the Mark
 
 ## Hosting it in your own page
 
+**Colors are CSS variables.** Set the ones listed in [`styles/tokens.css`](styles/tokens.css) on
+`:root[data-atlas-theme]`, or on `:root[data-atlas-theme="dark"]` for one theme; a plain `:root` rule
+loses to the runtime's own stylesheet, which loads later.
+
 **Light and dark live on `<html data-atlas-theme>`.**
 
 - To choose the theme, set the attribute to `light` or `dark`. Set it before the runtime loads and

@@ -137,8 +137,7 @@ function readPalette() {
     resolve(`var(--series-${i + 1})`),
   );
   probe.remove();
-  const [r, g, b] = palette.bg.match(/\d+/g).map(Number);
-  palette.dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+  palette.dark = document.documentElement.dataset.atlasTheme === "dark";
   return palette;
 }
 
