@@ -174,6 +174,8 @@ function echartsTheme(p) {
     nameTextStyle: { color: p.inkMuted },
   };
   return {
+    // Without it ECharts takes the page for a light one and outlines labels in white.
+    darkMode: p.dark,
     color: p.series,
     backgroundColor: "transparent",
     textStyle: { color: p.ink },
@@ -201,8 +203,8 @@ function echartsTheme(p) {
       dataBackground: { lineStyle: { color: p.borderStrong }, areaStyle: { color: p.border } },
     },
     gauge: { title: { color: p.inkMuted }, detail: { color: p.ink } },
-    // Without a set color ECharts outlines outside pie labels to contrast with the slice.
     pie: { label: { color: p.inkMuted } },
+    sankey: { label: { color: p.inkMuted } },
     graph: { color: p.series, lineStyle: { color: p.borderStrong }, label: { color: p.ink } },
   };
 }
