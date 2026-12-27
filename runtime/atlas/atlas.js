@@ -173,8 +173,7 @@ function AtlasApp({ doc }) {
   const theme = themeChoice.pref === "auto" ? systemTheme : themeChoice.pref;
   const themeWatchRef = useRef(null);
 
-  // `<html data-atlas-theme>` is where the theme lives: a host sets it to choose, and watches it
-  // to hear the reader's choice. The runtime also writes the resolved theme there (the stylesheets
+  // A host sets `<html data-atlas-theme>` to choose the theme. The runtime also writes the resolved theme there (the stylesheets
   // select on it), so it drops its own writes from the observer; whatever the observer still sees
   // came from the host.
   useLayoutEffect(() => {
@@ -614,7 +613,10 @@ function AtlasApp({ doc }) {
       h(IconButton, {
         icon: theme === "dark" ? "sun" : "moon",
         label: `Switch to ${nextTheme} theme`,
-        onClick: () => setThemeChoice({ pref: nextTheme }),
+        onClick: () => {
+          setThemeChoice({ pref: nextTheme });
+          window.dispatchEvent(new CustomEvent("atlas-theme", { detail: nextTheme }));
+        },
       }),
       h(IconButton, {
         icon: "panelRight",

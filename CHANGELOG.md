@@ -8,7 +8,7 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 - Atlas: the details panel no longer shows a node's kind when it only names a color (`slate`, `amber`…); any other kind word still shows as a label.
 - `/atlas`: labels on a graph's arrows no longer cover each other or a node. A label that would slides along its own arrow to the nearest clear spot where there is one, also after a drag or a collapsed group; labels that were already clear stay where they were. Labels are drawn above every arrow, so no line runs through the words.
 - Atlas: a collapsed group and its arrows no longer flicker while you drag another node.
-- Atlas: `<html data-atlas-theme>` holds the theme. A host page sets it to `light` or `dark` to open the Atlas in that theme or switch it later, and watches it to hear the reader's choice; the Atlas follows every later change, so its button matches the page after Back and Forward. See `runtime/atlas/README.md`.
+- Atlas: a host page can set the theme and hear the reader's choice. It sets `<html data-atlas-theme>` to `light` or `dark`, before the Atlas loads or later, and gets an `atlas-theme` event when the reader presses the Atlas's button, which now also matches the page after Back and Forward. See `runtime/atlas/README.md`.
 
 ## [0.35.17] - 2026-12-27
 

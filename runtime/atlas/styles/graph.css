@@ -530,12 +530,27 @@
   filter: drop-shadow(0 0 3px var(--accent-soft));
 }
 
+/* Its size is measured in edge-labels.js: keep the font size and padding the same there. */
 .atlas-edge-label {
   position: absolute;
-  overflow: visible;
-  width: 1px;
-  height: 1px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--edge-label);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
   cursor: pointer;
+  pointer-events: all;
+}
+
+.atlas-edge-label.is-selected {
+  font-weight: 700;
+}
+
+.atlas-edge-label.is-dimmed {
+  opacity: 0.25;
 }
 
 .atlas-app .react-flow__edge {

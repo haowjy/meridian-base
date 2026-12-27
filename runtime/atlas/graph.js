@@ -21,7 +21,7 @@ import React, {
   useRef,
   useState,
 } from "https://esm.sh/react@18.3.1";
-import { EdgeLabelSpots, LABEL_FONT_SIZE, LabeledEdge } from "./edge-labels.js";
+import { EdgeLabelSpots, LabeledEdge } from "./edge-labels.js";
 import {
   BlockFrame,
   FileLink,
@@ -798,7 +798,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
         id: `${e.id}-${source}-${target}`,
         source,
         target,
-        data: { edgeId: e.id },
+        data: { edgeId: e.id, dimmed },
         label: e.label || undefined,
         type: "default",
         selected: isSelected,
@@ -812,14 +812,6 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
           strokeDasharray: e.style === "dashed" ? "6 4" : undefined,
           opacity: dimmed ? 0.18 : 1,
         },
-        labelStyle: {
-          fill: "var(--edge-label)",
-          fontSize: LABEL_FONT_SIZE,
-          fontWeight: isSelected ? 700 : 500,
-          opacity: dimmed ? 0.25 : 1,
-        },
-        labelBgStyle: { fill: "var(--surface)", fillOpacity: 0.9 },
-        labelBgBorderRadius: 4,
       });
     }
     return out;

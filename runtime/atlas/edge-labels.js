@@ -5,7 +5,6 @@
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  EdgeText,
   getBezierPath,
   Position,
   useStore,
@@ -14,8 +13,9 @@ import React, { createContext, useContext, useMemo } from "https://esm.sh/react@
 
 const h = React.createElement;
 
-export const LABEL_FONT_SIZE = 11;
-export const LABEL_PADDING = [5, 3];
+// As `.atlas-edge-label` in graph.css draws it.
+const LABEL_FONT_SIZE = 11;
+const LABEL_PADDING = [5, 3];
 
 const GAP = 3;
 const STEP = 0.02;
@@ -164,17 +164,14 @@ export function LabeledEdge(props) {
           EdgeLabelRenderer,
           null,
           h(
-            "svg",
-            { className: "atlas-edge-label" },
-            h(EdgeText, {
-              x: spot?.x ?? middleX,
-              y: spot?.y ?? middleY,
-              label: props.label,
-              labelStyle: props.labelStyle,
-              labelBgStyle: props.labelBgStyle,
-              labelBgPadding: LABEL_PADDING,
-              labelBgBorderRadius: props.labelBgBorderRadius,
-            }),
+            "div",
+            {
+              className: `atlas-edge-label${props.selected ? " is-selected" : ""}${props.data.dimmed ? " is-dimmed" : ""}`,
+              style: {
+                transform: `translate(${spot?.x ?? middleX}px, ${spot?.y ?? middleY}px) translate(-50%, -50%)`,
+              },
+            },
+            props.label,
           ),
         )
       : null,
