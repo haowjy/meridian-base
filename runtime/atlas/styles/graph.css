@@ -530,6 +530,14 @@
   filter: drop-shadow(0 0 3px var(--accent-soft));
 }
 
+.atlas-edge-label {
+  position: absolute;
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+  cursor: pointer;
+}
+
 .atlas-app .react-flow__edge {
   cursor: pointer;
 }

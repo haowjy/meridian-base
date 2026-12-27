@@ -812,7 +812,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
           fontWeight: isSelected ? 700 : 500,
           opacity: dimmed ? 0.25 : 1,
         },
-        labelBgStyle: { fill: "var(--bg)", fillOpacity: 0.9 },
+        labelBgStyle: { fill: "var(--surface)", fillOpacity: 0.9 },
         labelBgBorderRadius: 4,
       });
     }

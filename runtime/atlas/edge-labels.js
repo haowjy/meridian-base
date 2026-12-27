@@ -4,6 +4,8 @@
 // every load and follows a drag.
 import {
   BaseEdge,
+  EdgeLabelRenderer,
+  EdgeText,
   getBezierPath,
   Position,
   useStore,
@@ -139,22 +141,42 @@ export function EdgeLabelSpots({ children }) {
   return h(SpotsContext.Provider, { value: spots }, children);
 }
 
-/** React Flow's default edge, with its label where `EdgeLabelSpots` put it. */
+/**
+ * React Flow's default edge, with its label where `EdgeLabelSpots` put it and above every arrow:
+ * inside the edge, an arrow drawn later would run through the words. React still passes a click on
+ * the label up to its edge.
+ */
 export function LabeledEdge(props) {
   const spot = useContext(SpotsContext).get(props.id);
   const [path, middleX, middleY] = getBezierPath(props);
-  return h(BaseEdge, {
-    id: props.id,
-    path,
-    labelX: spot?.x ?? middleX,
-    labelY: spot?.y ?? middleY,
-    label: props.label,
-    labelStyle: props.labelStyle,
-    labelBgStyle: props.labelBgStyle,
-    labelBgPadding: LABEL_PADDING,
-    labelBgBorderRadius: props.labelBgBorderRadius,
-    style: props.style,
-    markerEnd: props.markerEnd,
-    interactionWidth: props.interactionWidth,
-  });
+  return h(
+    React.Fragment,
+    null,
+    h(BaseEdge, {
+      id: props.id,
+      path,
+      style: props.style,
+      markerEnd: props.markerEnd,
+      interactionWidth: props.interactionWidth,
+    }),
+    props.label
+      ? h(
+          EdgeLabelRenderer,
+          null,
+          h(
+            "svg",
+            { className: "atlas-edge-label" },
+            h(EdgeText, {
+              x: spot?.x ?? middleX,
+              y: spot?.y ?? middleY,
+              label: props.label,
+              labelStyle: props.labelStyle,
+              labelBgStyle: props.labelBgStyle,
+              labelBgPadding: LABEL_PADDING,
+              labelBgBorderRadius: props.labelBgBorderRadius,
+            }),
+          ),
+        )
+      : null,
+  );
 }
