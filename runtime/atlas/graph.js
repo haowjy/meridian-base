@@ -21,6 +21,7 @@ import React, {
   useRef,
   useState,
 } from "https://esm.sh/react@18.3.1";
+import { EdgeLabelSpots, LABEL_FONT_SIZE, LabeledEdge } from "./edge-labels.js";
 import {
   BlockFrame,
   FileLink,
@@ -397,6 +398,8 @@ const NODE_TYPES = {
   atlas: AtlasNode,
   collapsedGroup: CollapsedGroupNode,
 };
+
+const EDGE_TYPES = { default: LabeledEdge };
 
 function GroupBackdrops({ groups, onTranslateGroup, onToggleGroup }) {
   const nodes = useNodes();
@@ -805,12 +808,11 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
         },
         labelStyle: {
           fill: "var(--edge-label)",
-          fontSize: 11,
+          fontSize: LABEL_FONT_SIZE,
           fontWeight: isSelected ? 700 : 500,
           opacity: dimmed ? 0.25 : 1,
         },
         labelBgStyle: { fill: "var(--bg)", fillOpacity: 0.9 },
-        labelBgPadding: [5, 3],
         labelBgBorderRadius: 4,
       });
     }
@@ -825,6 +827,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       nodes: visibleNodes,
       edges: visibleEdges,
       nodeTypes: NODE_TYPES,
+      edgeTypes: EDGE_TYPES,
       onNodesChange,
       onNodeClick: (_, node) => {
         if (node.type !== "collapsedGroup") selectItem(node.id);
@@ -858,7 +861,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
 }
 
 export function GraphView(props) {
-  return h(ReactFlowProvider, null, h(GraphCanvasInner, props));
+  return h(ReactFlowProvider, null, h(EdgeLabelSpots, null, h(GraphCanvasInner, props)));
 }
 
 export function GraphBlock({ block, focused = false }) {
