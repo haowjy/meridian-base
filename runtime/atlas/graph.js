@@ -553,7 +553,6 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
   const {
     doc,
     model,
-    theme,
     selection,
     selectItem,
     selectEdge,
@@ -768,9 +767,6 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
   }, [graph.nodes]);
 
   const visibleEdges = useMemo(() => {
-    const isDark = theme === "dark";
-    const defaultStroke = isDark ? "#64748b" : "#94a3b8";
-    const accentStroke = isDark ? "#2dd4bf" : "#0f766e";
     const seen = new Set();
     const out = [];
 
@@ -788,7 +784,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       const isSelected = selectedEdge?.id === e.id;
       const isFocused = Boolean(focusSet?.edges.has(e.id));
       const dimmed = (focusSet && !isFocused) || (matchSet && !matchSet.edges.has(e.id));
-      const stroke = isFocused || e.style === "thick" ? accentStroke : defaultStroke;
+      const stroke = isFocused || e.style === "thick" ? "var(--accent)" : "var(--edge)";
       out.push({
         id: `${e.id}-${source}-${target}`,
         source,
@@ -808,20 +804,19 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
           opacity: dimmed ? 0.18 : 1,
         },
         labelStyle: {
-          fill: isDark ? "#cbd5e1" : "#334155",
+          fill: "var(--edge-label)",
           fontSize: 11,
           fontWeight: isSelected ? 700 : 500,
           opacity: dimmed ? 0.25 : 1,
         },
-        labelBgStyle: { fill: isDark ? "#0c1017" : "#fafaf9", fillOpacity: 0.9 },
+        labelBgStyle: { fill: "var(--bg)", fillOpacity: 0.9 },
         labelBgPadding: [5, 3],
         labelBgBorderRadius: 4,
       });
     }
     return out;
-  }, [graph.edges, nodeGroupMap, collapsedGroups, theme, selectedEdge, focusSet, matchSet]);
+  }, [graph.edges, nodeGroupMap, collapsedGroups, selectedEdge, focusSet, matchSet]);
 
-  const isDark = theme === "dark";
   const ownsSelection = Boolean(selectedNodeId || selectedEdge);
 
   return h(
@@ -844,7 +839,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       maxZoom: 2.2,
       proOptions: { hideAttribution: true },
     },
-    h(Background, { color: isDark ? "#1e293b" : "#e2e8f0", gap: 22, size: 1.2 }),
+    h(Background, { color: "var(--canvas-dot)", gap: 22, size: 1.2 }),
     h(GroupBackdrops, {
       groups: graph.groups,
       onTranslateGroup: translateGroup,
@@ -855,8 +850,8 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       ? h(MiniMap, {
           pannable: true,
           zoomable: true,
-          nodeColor: isDark ? "#2dd4bf" : "#0f766e",
-          maskColor: isDark ? "rgba(12,16,23,0.72)" : "rgba(250,250,249,0.72)",
+          nodeColor: "var(--accent)",
+          maskColor: "color-mix(in srgb, var(--bg) 72%, transparent)",
         })
       : null,
   );

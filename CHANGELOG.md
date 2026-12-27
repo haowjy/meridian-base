@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- Atlas: every color it draws follows its CSS variables, so a page that sets them restyles graph arrows, labels and dot grid, the minimap, charts, Mermaid diagrams and mindmaps too. New variables: `--edge`, `--edge-label`, `--canvas-dot`, and `--series-1` to `--series-8` for chart colors. Charts and mindmaps now use the Atlas palette instead of their libraries' own, and mindmap text is readable in dark mode.
+- Atlas: the details panel no longer shows a node's kind when it only names a color (`slate`, `amber`…); any other kind word still shows as a label.
+
 ## [0.35.17] - 2026-12-27
 
 - `kb-lead`, `/kb-capture`: make agent retrieval the explicit optimization target (balancing page size in words against keeping hot topics within two hops without bloating auto-loaded `AGENTS.md`, and flattening pure-routing index layers) and add `skills/kb-capture/scripts/kb_metrics.py` to measure file word counts, hop depth, intermediate routing hubs, unreachable pages, and fewest-hop vs. lightest-word paths (with `--topic` and `--exclude`).

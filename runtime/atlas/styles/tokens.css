@@ -2,6 +2,13 @@
   --header-h: 52px;
 }
 
+/*
+ * Every color the Atlas draws comes from these variables, the graph, charts, Mermaid and mindmaps
+ * included, so a host page restyles it by setting them on `:root[data-atlas-theme]` (these
+ * stylesheets load after the page's own). Any CSS color works, oklch() and color-mix() too.
+ * --edge, --edge-label, --canvas-dot: graph arrows, their labels, and the canvas's dot grid.
+ * --series-1…8: chart, mindmap and Mermaid pie/git/timeline colors, in order.
+ */
 :root,
 [data-atlas-theme="light"] {
   --bg: #fafaf9;
@@ -29,6 +36,17 @@
   --kind-violet: #6d28d9;
   --kind-slate: #475569;
   --kind-neutral: #71717a;
+  --edge: #94a3b8;
+  --edge-label: #334155;
+  --canvas-dot: #e2e8f0;
+  --series-1: var(--kind-primary);
+  --series-2: var(--kind-accent);
+  --series-3: #d97706;
+  --series-4: var(--kind-rose);
+  --series-5: var(--kind-violet);
+  --series-6: #0891b2;
+  --series-7: var(--kind-slate);
+  --series-8: #15803d;
 }
 
 [data-atlas-theme="dark"] {
@@ -57,6 +75,12 @@
   --kind-violet: #a78bfa;
   --kind-slate: #94a3b8;
   --kind-neutral: #64748b;
+  --edge: #64748b;
+  --edge-label: #cbd5e1;
+  --canvas-dot: #1e293b;
+  --series-3: #fbbf24;
+  --series-6: #22d3ee;
+  --series-8: #4ade80;
 }
 
 *,

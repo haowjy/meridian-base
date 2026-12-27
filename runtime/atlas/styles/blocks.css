@@ -101,7 +101,16 @@
   display: block;
 }
 
-.atlas-mindmap-svg {
+/* markmap's own stylesheet loads later and sets these on `.markmap`; the extra class outweighs it. */
+.atlas-mindmap-svg.markmap {
+  --markmap-text-color: var(--ink);
+  --markmap-code-bg: var(--code-bg);
+  --markmap-code-color: var(--ink);
+  --markmap-a-color: var(--accent);
+  --markmap-a-hover-color: var(--accent);
+  --markmap-highlight-bg: var(--accent-soft);
+  --markmap-highlight-node-bg: var(--accent-soft);
+  --markmap-circle-open-bg: var(--surface);
   color: var(--ink);
 }
 

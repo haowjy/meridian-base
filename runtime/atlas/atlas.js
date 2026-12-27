@@ -164,7 +164,8 @@ function AtlasApp({ doc }) {
 
   const theme = themePref === "auto" ? systemTheme : themePref;
 
-  useEffect(() => {
+  // A layout effect, so the attribute is set before any block's effect reads the theme's colors.
+  useLayoutEffect(() => {
     document.documentElement.dataset.atlasTheme = theme;
   }, [theme]);
 

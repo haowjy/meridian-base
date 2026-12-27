@@ -77,7 +77,7 @@ export async function runJob(job: Job) { return job.execute(); }
 
 - **Layout:** `layout=TB` (top-to-bottom, default) or `layout=LR` (left-to-right).
 - **Groups:** `group <gid> "Label" [collapsed=true]` ... `end` (or `in="<gid>"` on a node); groups don't nest. Groups auto-expand/shrink as nodes move, drag by their header, and collapse into a pill.
-- **Kinds:** `primary`, `accent`, `teal`, `amber`, `rose`, `violet`, `slate`, `neutral` (default).
+- **Kinds:** `primary`, `accent`, `teal`, `amber`, `rose`, `violet`, `slate`, `neutral` (default) pick a color. Any other word (`:::service`) draws neutral and shows as a label in the details panel.
 - **Node presets** (combinable attributes): `img="path"`, `video="path"` (outside Flow only), `code="lang"` (renders first fenced block from `## id`), `href="https://..."`, `file="path:line"` (repo-relative display label, not checked on disk), `card="Badge"` (badge + default-collapsed 1-line bullet preview from `## id`), `opens="child-graph-id"` (or another `.html` file; either `opens=` on the node or `- Opens:` in `## id` suffices).
 - **Edges:** `a -> b : "label"` (solid), `a -.-> b : "label"` (dashed), `a ==> b : "label"` (thick accent). An endpoint is a node declared in this graph or any item defined elsewhere on the page (a card, milestone, or another graph's node), which the graph then shows with that item's title, kind, and details. Inline declarations on edges (`a["Label"]:::teal -> b["Label"]`) are also supported.
 - **Group shorthand:** `group harbor "Harbor Household" : nadia ilya tobin` places existing nodes or page items in a group on one line, with no `end`.

@@ -221,6 +221,19 @@ export function useProseEnhancements(ref, deps, openLightbox) {
   }, [...deps, openLightbox]);
 }
 
+// The kinds the skill documents only pick a color, which the dots and node borders already show;
+// any other word an author gave as a kind is a label worth printing.
+const COLOR_KINDS = new Set([
+  "primary",
+  "accent",
+  "teal",
+  "amber",
+  "rose",
+  "violet",
+  "slate",
+  "neutral",
+]);
+
 function KindDot({ kind }) {
   return h("span", { className: "atlas-nav-dot", "data-kind": kind || "neutral" });
 }
@@ -344,6 +357,7 @@ function ItemDetails({ item, fullPage = false }) {
   const outgoing = relations("source", "target");
   const safeLink = safeHref(item.link);
   const showSnippet = item.codeSnippet && !item.md.includes(item.codeSnippet);
+  const namedKind = COLOR_KINDS.has(item.kind) ? "" : item.kind;
 
   return h(
     React.Fragment,
@@ -355,13 +369,11 @@ function ItemDetails({ item, fullPage = false }) {
         subtitle: item.subtitle,
         onExpand: fullPage ? null : () => focusItem(item.id),
       },
-      item.kind || item.tags.length > 0
+      namedKind || item.tags.length > 0
         ? h(
             "div",
             { className: "atlas-sidebar-badges" },
-            item.kind
-              ? h("span", { className: "atlas-pill", "data-kind": item.kind }, item.kind)
-              : null,
+            namedKind ? h("span", { className: "atlas-pill" }, namedKind) : null,
             ...item.tags.map((t) =>
               h("span", { key: t, className: "atlas-pill atlas-pill-muted" }, t),
             ),
