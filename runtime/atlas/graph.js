@@ -21,6 +21,7 @@ import React, {
   useRef,
   useState,
 } from "https://esm.sh/react@18.3.1";
+import { EdgeLabelSpots, LabeledEdge } from "./edge-labels.js";
 import {
   BlockFrame,
   FileLink,
@@ -398,6 +399,8 @@ const NODE_TYPES = {
   collapsedGroup: CollapsedGroupNode,
 };
 
+const EDGE_TYPES = { default: LabeledEdge };
+
 function GroupBackdrops({ groups, onTranslateGroup, onToggleGroup }) {
   const nodes = useNodes();
   const { zoom } = useViewport();
@@ -553,7 +556,6 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
   const {
     doc,
     model,
-    theme,
     selection,
     selectItem,
     selectEdge,
@@ -569,6 +571,8 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
   const [allNodes, setAllNodes] = useState(() => buildNodes(graph, doc, model));
   const allNodesRef = useRef(allNodes);
   allNodesRef.current = allNodes;
+  // React Flow hides a node, and its arrows, until it is handed back the size it measured.
+  const [pillSizes, setPillSizes] = useState({});
   const builtForRef = useRef(graph);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
@@ -670,6 +674,8 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       if (!ch.id?.startsWith(GROUP_PILL_PREFIX)) regularChanges.push(ch);
       else if (ch.type === "position" && ch.position) {
         pillMoves.push({ gid: ch.id.slice(GROUP_PILL_PREFIX.length), position: ch.position });
+      } else if (ch.type === "dimensions" && ch.dimensions) {
+        setPillSizes((sizes) => ({ ...sizes, [ch.id]: ch.dimensions }));
       }
     }
     if (regularChanges.length === 0 && pillMoves.length === 0) return;
@@ -738,6 +744,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
         id: `${GROUP_PILL_PREFIX}${g.id}`,
         type: "collapsedGroup",
         position: origin,
+        measured: pillSizes[`${GROUP_PILL_PREFIX}${g.id}`],
         data: {
           viewId,
           groupId: g.id,
@@ -750,6 +757,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
     return out;
   }, [
     allNodes,
+    pillSizes,
     collapsedGroups,
     graph.groups,
     graph.layout,
@@ -768,9 +776,6 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
   }, [graph.nodes]);
 
   const visibleEdges = useMemo(() => {
-    const isDark = theme === "dark";
-    const defaultStroke = isDark ? "#64748b" : "#94a3b8";
-    const accentStroke = isDark ? "#2dd4bf" : "#0f766e";
     const seen = new Set();
     const out = [];
 
@@ -788,12 +793,12 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       const isSelected = selectedEdge?.id === e.id;
       const isFocused = Boolean(focusSet?.edges.has(e.id));
       const dimmed = (focusSet && !isFocused) || (matchSet && !matchSet.edges.has(e.id));
-      const stroke = isFocused || e.style === "thick" ? accentStroke : defaultStroke;
+      const stroke = isFocused || e.style === "thick" ? "var(--accent)" : "var(--edge)";
       out.push({
         id: `${e.id}-${source}-${target}`,
         source,
         target,
-        data: { edgeId: e.id },
+        data: { edgeId: e.id, dimmed },
         label: e.label || undefined,
         type: "default",
         selected: isSelected,
@@ -807,21 +812,11 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
           strokeDasharray: e.style === "dashed" ? "6 4" : undefined,
           opacity: dimmed ? 0.18 : 1,
         },
-        labelStyle: {
-          fill: isDark ? "#cbd5e1" : "#334155",
-          fontSize: 11,
-          fontWeight: isSelected ? 700 : 500,
-          opacity: dimmed ? 0.25 : 1,
-        },
-        labelBgStyle: { fill: isDark ? "#0c1017" : "#fafaf9", fillOpacity: 0.9 },
-        labelBgPadding: [5, 3],
-        labelBgBorderRadius: 4,
       });
     }
     return out;
-  }, [graph.edges, nodeGroupMap, collapsedGroups, theme, selectedEdge, focusSet, matchSet]);
+  }, [graph.edges, nodeGroupMap, collapsedGroups, selectedEdge, focusSet, matchSet]);
 
-  const isDark = theme === "dark";
   const ownsSelection = Boolean(selectedNodeId || selectedEdge);
 
   return h(
@@ -830,6 +825,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       nodes: visibleNodes,
       edges: visibleEdges,
       nodeTypes: NODE_TYPES,
+      edgeTypes: EDGE_TYPES,
       onNodesChange,
       onNodeClick: (_, node) => {
         if (node.type !== "collapsedGroup") selectItem(node.id);
@@ -844,7 +840,7 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       maxZoom: 2.2,
       proOptions: { hideAttribution: true },
     },
-    h(Background, { color: isDark ? "#1e293b" : "#e2e8f0", gap: 22, size: 1.2 }),
+    h(Background, { color: "var(--canvas-dot)", gap: 22, size: 1.2 }),
     h(GroupBackdrops, {
       groups: graph.groups,
       onTranslateGroup: translateGroup,
@@ -855,15 +851,15 @@ function GraphCanvasInner({ graph, viewId = graph.id, focused = false, canvasCmd
       ? h(MiniMap, {
           pannable: true,
           zoomable: true,
-          nodeColor: isDark ? "#2dd4bf" : "#0f766e",
-          maskColor: isDark ? "rgba(12,16,23,0.72)" : "rgba(250,250,249,0.72)",
+          nodeColor: "var(--accent)",
+          maskColor: "color-mix(in srgb, var(--bg) 72%, transparent)",
         })
       : null,
   );
 }
 
 export function GraphView(props) {
-  return h(ReactFlowProvider, null, h(GraphCanvasInner, props));
+  return h(ReactFlowProvider, null, h(EdgeLabelSpots, null, h(GraphCanvasInner, props)));
 }
 
 export function GraphBlock({ block, focused = false }) {

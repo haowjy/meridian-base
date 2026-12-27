@@ -525,30 +525,32 @@
   border-radius: 6px;
 }
 
-.atlas-pill[data-kind="accent"] {
-  background: color-mix(in srgb, var(--kind-accent) 14%, transparent);
-  color: var(--kind-accent);
-}
-.atlas-pill[data-kind="amber"] {
-  background: color-mix(in srgb, var(--kind-amber) 14%, transparent);
-  color: var(--kind-amber);
-}
-.atlas-pill[data-kind="rose"] {
-  background: color-mix(in srgb, var(--kind-rose) 14%, transparent);
-  color: var(--kind-rose);
-}
-.atlas-pill[data-kind="violet"] {
-  background: color-mix(in srgb, var(--kind-violet) 14%, transparent);
-  color: var(--kind-violet);
-}
-.atlas-pill[data-kind="slate"] {
-  background: color-mix(in srgb, var(--kind-slate) 14%, transparent);
-  color: var(--kind-slate);
-}
-
 /* A selected relation stands out from the edges it dims. */
 .atlas-app .react-flow__edge.is-selected-edge .react-flow__edge-path {
   filter: drop-shadow(0 0 3px var(--accent-soft));
+}
+
+/* Its size is measured in edge-labels.js: keep the font size and padding the same there. */
+.atlas-edge-label {
+  position: absolute;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--edge-label);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+.atlas-edge-label.is-selected {
+  font-weight: 700;
+}
+
+.atlas-edge-label.is-dimmed {
+  opacity: 0.25;
 }
 
 .atlas-app .react-flow__edge {

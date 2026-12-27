@@ -83,6 +83,68 @@ function loadMermaid() {
   return mermaidPromise;
 }
 
+// ECharts, Mermaid and markmap parse, mix and animate colors themselves, so they can't take
+// `var(--…)`: they get each token's computed value as rgb(), whatever syntax the page set it in
+// (a canvas pixel turns oklch() or color-mix() into sRGB). Read after the theme attribute and the
+// token stylesheet have both applied, or the colors come from the wrong theme or none.
+const PALETTE_EXPRS = {
+  bg: "var(--bg)",
+  surface: "var(--surface)",
+  surfaceSubtle: "var(--surface-subtle)",
+  border: "var(--border)",
+  borderStrong: "var(--border-strong)",
+  ink: "var(--ink)",
+  inkMuted: "var(--ink-muted)",
+  accent: "var(--accent)",
+  accentInk: "var(--accent-ink)",
+  accentSoft: "var(--accent-soft)",
+  amber: "var(--kind-amber)",
+  accentTint: "color-mix(in srgb, var(--accent) 10%, var(--surface))",
+  accentFill: "color-mix(in srgb, var(--accent) 20%, var(--surface))",
+  amberTint: "color-mix(in srgb, var(--kind-amber) 14%, var(--surface))",
+};
+const SERIES_COUNT = 8;
+
+function tokenStylesReady() {
+  const link = document.getElementById("atlas-tokens-css");
+  if (!link || link.sheet) return Promise.resolve();
+  return new Promise((resolve) => {
+    link.addEventListener("load", resolve, { once: true });
+    link.addEventListener("error", resolve, { once: true });
+  });
+}
+
+function readPalette() {
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  document.body.appendChild(probe);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const resolve = (expr) => {
+    probe.style.color = expr;
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "#000";
+    ctx.fillStyle = getComputedStyle(probe).color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+  };
+  const palette = {};
+  for (const [name, expr] of Object.entries(PALETTE_EXPRS)) palette[name] = resolve(expr);
+  palette.series = Array.from({ length: SERIES_COUNT }, (_, i) =>
+    resolve(`var(--series-${i + 1})`),
+  );
+  probe.remove();
+  palette.dark = document.documentElement.dataset.atlasTheme === "dark";
+  return palette;
+}
+
+function loadPalette() {
+  return tokenStylesReady().then(readPalette);
+}
+
 // Click or Enter on an item surface selects it; links and buttons inside keep their own action.
 function selectable(selectItem, id) {
   if (!id) return {};
@@ -98,6 +160,51 @@ function selectable(selectItem, id) {
         selectItem(id);
       }
     },
+  };
+}
+
+function echartsTheme(p) {
+  const axis = {
+    axisLine: { lineStyle: { color: p.borderStrong } },
+    axisTick: { lineStyle: { color: p.borderStrong } },
+    axisLabel: { color: p.inkMuted },
+    splitLine: { lineStyle: { color: [p.border] } },
+    splitArea: { areaStyle: { color: [p.accentSoft, "transparent"] } },
+    nameTextStyle: { color: p.inkMuted },
+  };
+  return {
+    // Without it ECharts takes the page for a light one and outlines labels in white.
+    darkMode: p.dark,
+    color: p.series,
+    backgroundColor: "transparent",
+    textStyle: { color: p.ink },
+    title: { textStyle: { color: p.ink }, subtextStyle: { color: p.inkMuted } },
+    legend: { textStyle: { color: p.inkMuted }, inactiveColor: p.borderStrong },
+    tooltip: {
+      backgroundColor: p.surface,
+      borderColor: p.border,
+      textStyle: { color: p.ink },
+      axisPointer: { lineStyle: { color: p.borderStrong }, crossStyle: { color: p.borderStrong } },
+    },
+    axisPointer: { lineStyle: { color: p.borderStrong }, crossStyle: { color: p.borderStrong } },
+    categoryAxis: axis,
+    valueAxis: axis,
+    logAxis: axis,
+    timeAxis: axis,
+    radar: { axisName: { color: p.inkMuted }, axisLine: axis.axisLine, splitLine: axis.splitLine },
+    visualMap: { color: [p.accent, p.accentFill], textStyle: { color: p.inkMuted } },
+    dataZoom: {
+      textStyle: { color: p.inkMuted },
+      borderColor: p.border,
+      fillerColor: p.accentSoft,
+      handleStyle: { color: p.surface, borderColor: p.borderStrong },
+      moveHandleStyle: { color: p.borderStrong },
+      dataBackground: { lineStyle: { color: p.borderStrong }, areaStyle: { color: p.border } },
+    },
+    gauge: { title: { color: p.inkMuted }, detail: { color: p.ink } },
+    pie: { label: { color: p.inkMuted } },
+    sankey: { label: { color: p.inkMuted } },
+    graph: { color: p.series, lineStyle: { color: p.borderStrong }, label: { color: p.ink } },
   };
 }
 
@@ -117,12 +224,12 @@ export function ChartBlock({ block, focused }) {
     let instance = null;
     let observer = null;
 
-    loadECharts()
-      .then((echarts) => {
+    Promise.all([loadECharts(), loadPalette()])
+      .then(([echarts, palette]) => {
         if (cancelled || !containerRef.current) return;
         setLoading(false);
         setError("");
-        instance = echarts.init(containerRef.current, theme === "dark" ? "dark" : undefined);
+        instance = echarts.init(containerRef.current, echartsTheme(palette));
         instance.setOption({ backgroundColor: "transparent", ...block.spec });
         observer = new ResizeObserver(() => instance?.resize());
         observer.observe(containerRef.current);
@@ -157,6 +264,7 @@ export function ChartBlock({ block, focused }) {
 }
 
 export function MindmapBlock({ block, focused }) {
+  const { theme } = useAtlas();
   const svgRef = useRef(null);
   const mmRef = useRef(null);
   const [error, setError] = useState("");
@@ -164,15 +272,28 @@ export function MindmapBlock({ block, focused }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadMarkmap()
-      .then(({ Transformer, Markmap }) => {
+    Promise.all([loadMarkmap(), loadPalette()])
+      .then(([{ Transformer, Markmap }, palette]) => {
         if (cancelled || !svgRef.current) return;
         setLoading(false);
         setError("");
         svgRef.current.innerHTML = "";
         const transformer = new Transformer();
         const { root } = transformer.transform(block.markdown || "");
-        mmRef.current = Markmap.create(svgRef.current, { autoFit: true, duration: 220 }, root);
+        // Same assignment as markmap's default: each branch path takes the next unused color.
+        const branchColors = new Map();
+        const color = (node) => {
+          const key = node.state?.path || "";
+          if (!branchColors.has(key)) {
+            branchColors.set(key, palette.series[branchColors.size % palette.series.length]);
+          }
+          return branchColors.get(key);
+        };
+        mmRef.current = Markmap.create(
+          svgRef.current,
+          { autoFit: true, duration: 220, color },
+          root,
+        );
       })
       .catch((err) => {
         if (cancelled) return;
@@ -185,7 +306,8 @@ export function MindmapBlock({ block, focused }) {
       mmRef.current?.destroy?.();
       mmRef.current = null;
     };
-  }, [block.markdown]);
+    // `theme` reruns this so the branch colors are read again for the new theme.
+  }, [block.markdown, theme]);
 
   return h(
     BlockFrame,
@@ -223,135 +345,76 @@ const MERMAID_ZOOM_STEP = 1.25;
 const MERMAID_FIT_PADDING = 24;
 const MERMAID_FONT = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif';
 
-// Explicit categorical palettes so Mermaid's base theme doesn't hue-shift neutral gray surfaces
+// Explicit categorical colors so Mermaid's base theme doesn't hue-shift neutral gray surfaces
 // into gray git branches, near-white pie slices, or flat journey/timeline scales.
-const MERMAID_LIGHT_SERIES = [
-  "#0f766e",
-  "#2563eb",
-  "#d97706",
-  "#be123c",
-  "#6d28d9",
-  "#0891b2",
-  "#475569",
-  "#15803d",
-];
-const MERMAID_DARK_SERIES = [
-  "#2dd4bf",
-  "#60a5fa",
-  "#fbbf24",
-  "#fb7185",
-  "#a78bfa",
-  "#22d3ee",
-  "#94a3b8",
-  "#4ade80",
-];
-
-function categoricalThemeVars(dark) {
-  const colors = dark ? MERMAID_DARK_SERIES : MERMAID_LIGHT_SERIES;
-  const labelInk = dark ? "#072622" : "#ffffff";
+function categoricalThemeVars(p) {
   const vars = {};
   for (let i = 0; i < 8; i++) {
-    vars[`git${i}`] = colors[i];
-    vars[`gitBranchLabel${i}`] = labelInk;
-    vars[`fillType${i}`] = colors[i];
+    vars[`git${i}`] = p.series[i % p.series.length];
+    vars[`gitBranchLabel${i}`] = p.accentInk;
+    vars[`fillType${i}`] = p.series[i % p.series.length];
   }
   for (let i = 0; i < 12; i++) {
-    vars[`pie${i + 1}`] = colors[i % colors.length];
-    vars[`cScale${i}`] = colors[i % colors.length];
-    vars[`cScaleLabel${i}`] = labelInk;
+    vars[`pie${i + 1}`] = p.series[i % p.series.length];
+    vars[`cScale${i}`] = p.series[i % p.series.length];
+    vars[`cScaleLabel${i}`] = p.accentInk;
   }
   return vars;
 }
 
 let mermaidQueue = Promise.resolve();
 
-function mermaidConfig(theme) {
-  const dark = theme === "dark";
+function mermaidConfig(p) {
   return {
     startOnLoad: false,
     securityLevel: "strict",
     suppressErrorRendering: true,
     theme: "base",
     fontFamily: MERMAID_FONT,
-    themeVariables: dark
-      ? {
-          ...categoricalThemeVars(true),
-          darkMode: true,
-          background: "#131924",
-          fontFamily: MERMAID_FONT,
-          fontSize: "14px",
-          primaryColor: "#1a2230",
-          primaryTextColor: "#e6edf5",
-          primaryBorderColor: "#334155",
-          secondaryColor: "#112a2b",
-          secondaryTextColor: "#e6edf5",
-          secondaryBorderColor: "#2dd4bf",
-          tertiaryColor: "#0f141d",
-          tertiaryTextColor: "#e6edf5",
-          tertiaryBorderColor: "#334155",
-          lineColor: "#94a3b8",
-          textColor: "#e6edf5",
-          mainBkg: "#1a2230",
-          nodeBorder: "#334155",
-          clusterBkg: "#0f141d",
-          clusterBorder: "#334155",
-          edgeLabelBackground: "#131924",
-          actorBkg: "#1a2230",
-          actorBorder: "#2dd4bf",
-          actorTextColor: "#e6edf5",
-          actorLineColor: "#334155",
-          signalColor: "#cbd5e1",
-          signalTextColor: "#e6edf5",
-          labelBoxBkgColor: "#1a2230",
-          labelBoxBorderColor: "#334155",
-          labelTextColor: "#e6edf5",
-          loopTextColor: "#94a3b8",
-          noteBkgColor: "#292214",
-          noteBorderColor: "#b45309",
-          noteTextColor: "#fde68a",
-          activationBkgColor: "#134e4a",
-          activationBorderColor: "#2dd4bf",
-          sequenceNumberColor: "#072622",
-        }
-      : {
-          ...categoricalThemeVars(false),
-          darkMode: false,
-          background: "#ffffff",
-          fontFamily: MERMAID_FONT,
-          fontSize: "14px",
-          primaryColor: "#f4f4f5",
-          primaryTextColor: "#18181b",
-          primaryBorderColor: "#d4d4d8",
-          secondaryColor: "#e6f4f1",
-          secondaryTextColor: "#18181b",
-          secondaryBorderColor: "#0f766e",
-          tertiaryColor: "#fafaf9",
-          tertiaryTextColor: "#18181b",
-          tertiaryBorderColor: "#d4d4d8",
-          lineColor: "#52525b",
-          textColor: "#18181b",
-          mainBkg: "#f4f4f5",
-          nodeBorder: "#d4d4d8",
-          clusterBkg: "#fafaf9",
-          clusterBorder: "#d4d4d8",
-          edgeLabelBackground: "#ffffff",
-          actorBkg: "#f4f4f5",
-          actorBorder: "#0f766e",
-          actorTextColor: "#18181b",
-          actorLineColor: "#d4d4d8",
-          signalColor: "#18181b",
-          signalTextColor: "#18181b",
-          labelBoxBkgColor: "#f4f4f5",
-          labelBoxBorderColor: "#d4d4d8",
-          labelTextColor: "#18181b",
-          loopTextColor: "#52525b",
-          noteBkgColor: "#fef3c7",
-          noteBorderColor: "#d97706",
-          noteTextColor: "#18181b",
-          activationBkgColor: "#ccfbf1",
-          activationBorderColor: "#0f766e",
-          sequenceNumberColor: "#ffffff",
-        },
+    themeVariables: {
+      ...categoricalThemeVars(p),
+      darkMode: p.dark,
+      background: p.surface,
+      fontFamily: MERMAID_FONT,
+      fontSize: "14px",
+      primaryColor: p.surfaceSubtle,
+      primaryTextColor: p.ink,
+      primaryBorderColor: p.borderStrong,
+      secondaryColor: p.accentTint,
+      secondaryTextColor: p.ink,
+      secondaryBorderColor: p.accent,
+      tertiaryColor: p.bg,
+      tertiaryTextColor: p.ink,
+      tertiaryBorderColor: p.borderStrong,
+      lineColor: p.inkMuted,
+      textColor: p.ink,
+      mainBkg: p.surfaceSubtle,
+      nodeBorder: p.borderStrong,
+      clusterBkg: p.bg,
+      clusterBorder: p.borderStrong,
+      edgeLabelBackground: p.surface,
+      actorBkg: p.surfaceSubtle,
+      actorBorder: p.accent,
+      actorTextColor: p.ink,
+      actorLineColor: p.borderStrong,
+      signalColor: p.ink,
+      signalTextColor: p.ink,
+      labelBoxBkgColor: p.surfaceSubtle,
+      labelBoxBorderColor: p.borderStrong,
+      labelTextColor: p.ink,
+      loopTextColor: p.inkMuted,
+      noteBkgColor: p.amberTint,
+      noteBorderColor: p.amber,
+      noteTextColor: p.ink,
+      activationBkgColor: p.accentFill,
+      activationBorderColor: p.accent,
+      sequenceNumberColor: p.accentInk,
+      pieStrokeColor: p.surface,
+      pieOuterStrokeColor: p.borderStrong,
+      pieTitleTextColor: p.ink,
+      pieSectionTextColor: p.accentInk,
+      pieLegendTextColor: p.ink,
+    },
     sequence: {
       useMaxWidth: false,
       actorMargin: 56,
@@ -376,7 +439,8 @@ function mermaidConfig(theme) {
 
 // Mermaid sequence diagrams emit unscoped <defs> marker IDs like #arrowhead; when the inline
 // document stays mounted (hidden) under focus mode or two diagrams share a page, url(#arrowhead)
-// resolves to the hidden copy and arrowheads disappear. Prefix any unscoped <defs> IDs.
+// resolves to the hidden copy and arrowheads disappear. Prefix any unscoped <defs> IDs, and every
+// `#id` reference to them: url(), href and Mermaid's own CSS (which colors `#crosshead`).
 function scopeMermaidSvgIds(svg, prefix) {
   const defsIds = new Set();
   for (const m of svg.matchAll(/<defs\b[^>]*>([\s\S]*?)<\/defs>/gi)) {
@@ -391,16 +455,15 @@ function scopeMermaidSvgIds(svg, prefix) {
     const scoped = `${prefix}-${id}`;
     out = out
       .replace(new RegExp(`\\bid="${escaped}"`, "g"), `id="${scoped}"`)
-      .replace(new RegExp(`url\\((['"]?)#${escaped}\\1\\)`, "g"), `url($1#${scoped}$1)`)
-      .replace(new RegExp(`\\b(xlink:)?href="#${escaped}"`, "g"), `$1href="#${scoped}"`);
+      .replace(new RegExp(`#${escaped}(?![\\w-])`, "g"), `#${scoped}`);
   }
   return out;
 }
 
-function renderMermaidQueued(id, code, theme) {
+function renderMermaidQueued(id, code) {
   const run = async () => {
-    const mermaid = await loadMermaid();
-    mermaid.initialize(mermaidConfig(theme));
+    const [mermaid, palette] = await Promise.all([loadMermaid(), loadPalette()]);
+    mermaid.initialize(mermaidConfig(palette));
     const result = await mermaid.render(id, code);
     return { ...result, svg: scopeMermaidSvgIds(result.svg, id) };
   };
@@ -537,7 +600,7 @@ export function MermaidBlock({ block, focused }) {
   useEffect(() => {
     let cancelled = false;
     const unique = `${safeId}-${Date.now()}`;
-    renderMermaidQueued(unique, block.code || "", theme)
+    renderMermaidQueued(unique, block.code || "")
       .then((result) => {
         if (!cancelled) {
           setSvg(result.svg);
