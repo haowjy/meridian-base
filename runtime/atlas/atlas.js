@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "https://esm.sh/react@18.3.1";
+import { flushSync } from "https://esm.sh/react-dom@18.3.1";
 import { createRoot } from "https://esm.sh/react-dom@18.3.1/client";
 import { parseAtlas } from "../../skills/atlas/scripts/parser.js";
 import { CalloutBlock, TabsBlock, ViewBlock } from "./blocks.js";
@@ -173,12 +174,13 @@ function AtlasApp({ doc }) {
   const theme = themeChoice.pref === "auto" ? systemTheme : themeChoice.pref;
   const themeWatchRef = useRef(null);
 
-  // A host sets `<html data-atlas-theme>` to choose the theme. The runtime also writes the resolved theme there (the stylesheets
-  // select on it), so it drops its own writes from the observer; whatever the observer still sees
-  // came from the host.
+  // A host sets `<html data-atlas-theme>` to choose the theme. The runtime also writes the resolved
+  // theme there (the stylesheets select on it), so it drops its own writes from the observer;
+  // whatever the observer still sees came from the host. `flushSync` puts the attribute back before
+  // the next paint when a host removes it: without it the page flashes light.
   useLayoutEffect(() => {
     const watch = new MutationObserver(() =>
-      setThemeChoice({ pref: hostTheme() ?? doc.meta.theme }),
+      flushSync(() => setThemeChoice({ pref: hostTheme() ?? doc.meta.theme })),
     );
     watch.observe(document.documentElement, {
       attributes: true,

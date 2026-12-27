@@ -19,4 +19,4 @@ loses to the runtime's own stylesheet, which loads later.
   `dark` in `detail`. Nothing else sends it. Don't watch the attribute for this: the Atlas also writes
   the theme it shows there, for its stylesheets.
 - A page restored by Back or Forward keeps the theme it had when the reader left. A host whose
-  theme may have changed elsewhere sets the attribute again on `pageshow`.
+  theme may have changed elsewhere sets or removes the attribute again on `pageshow`.
