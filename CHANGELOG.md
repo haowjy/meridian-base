@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `kb-lead`, `/kb-capture`: make agent retrieval the explicit optimization target (balancing page size in words against keeping hot topics within two hops without bloating auto-loaded `AGENTS.md`, and flattening pure-routing index layers) and add `skills/kb-capture/scripts/kb_metrics.py` to measure file word counts, hop depth, intermediate routing hubs, unreachable pages, and fewest-hop vs. lightest-word paths (with `--topic` and `--exclude`).
+
 ## [0.35.16] - 2026-12-27
 
 - `wsearch` falls back to TinyFish when SearXNG is down or finds nothing, so it also works on a machine without SearXNG. It uses `TINYFISH_API_KEY` or the key `tinyfish auth set` saved.
