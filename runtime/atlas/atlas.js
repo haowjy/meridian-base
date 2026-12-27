@@ -23,6 +23,12 @@ const h = React.createElement;
 const XYFLOW_CSS = "https://esm.sh/@xyflow/react@12.6.0/dist/style.css";
 const NARROW_QUERY = "(max-width: 1023px)";
 
+/** A host page's `light` or `dark` on `<html data-atlas-theme>`, or null when it set neither. */
+function hostTheme() {
+  const value = document.documentElement.dataset.atlasTheme;
+  return value === "light" || value === "dark" ? value : null;
+}
+
 function ensureStylesheet(href, id) {
   if (document.getElementById(id)) return;
   const link = document.createElement("link");
@@ -144,7 +150,9 @@ function AtlasApp({ doc }) {
     () => Boolean(initial.selection) && !initial.focus?.startsWith("page:"),
   );
   const [detailsWidth, setDetailsWidth] = useState(360);
-  const [themePref, setThemePref] = useState(() => doc.meta.theme || "auto");
+  // `pref` is "auto" or a choice; it is boxed so a host clearing the attribute re-renders, and the
+  // effect below writes the attribute back even when the shown theme hasn't changed.
+  const [themeChoice, setThemeChoice] = useState(() => ({ pref: hostTheme() ?? doc.meta.theme }));
   const systemTheme = useMediaQuery("(prefers-color-scheme: dark)") ? "dark" : "light";
   const [lightbox, setLightbox] = useState(null);
   const [search, setSearch] = useState("");
@@ -162,12 +170,30 @@ function AtlasApp({ doc }) {
   const articleRef = useRef(null);
   const stageRef = useRef(null);
 
-  const theme = themePref === "auto" ? systemTheme : themePref;
+  const theme = themeChoice.pref === "auto" ? systemTheme : themeChoice.pref;
+  const themeWatchRef = useRef(null);
+
+  // `<html data-atlas-theme>` is where the theme lives: a host sets it to choose, and watches it
+  // to hear the reader's choice. The runtime also writes the resolved theme there (the stylesheets
+  // select on it), so it drops its own writes from the observer; whatever the observer still sees
+  // came from the host.
+  useLayoutEffect(() => {
+    const watch = new MutationObserver(() =>
+      setThemeChoice({ pref: hostTheme() ?? doc.meta.theme }),
+    );
+    watch.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-atlas-theme"],
+    });
+    themeWatchRef.current = watch;
+    return () => watch.disconnect();
+  }, [doc]);
 
   // A layout effect, so the attribute is set before any block's effect reads the theme's colors.
   useLayoutEffect(() => {
     document.documentElement.dataset.atlasTheme = theme;
-  }, [theme]);
+    themeWatchRef.current.takeRecords();
+  }, [theme, themeChoice]);
 
   // The document stays mounted under the focused view, so leaving focus finds the page as
   // it was; the saved offset covers a scroll the browser dropped while the page was locked.
@@ -588,7 +614,7 @@ function AtlasApp({ doc }) {
       h(IconButton, {
         icon: theme === "dark" ? "sun" : "moon",
         label: `Switch to ${nextTheme} theme`,
-        onClick: () => setThemePref(nextTheme),
+        onClick: () => setThemeChoice({ pref: nextTheme }),
       }),
       h(IconButton, {
         icon: "panelRight",
