@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/atlas`: labels on a graph's arrows no longer cover each other or a node. A label that would slides along its own arrow to the nearest clear spot where there is one, also after a drag or a collapsed group; labels that were already clear stay where they were.
+
 ## [0.35.17] - 2026-12-27
 
 - `kb-lead`, `/kb-capture`: make agent retrieval the explicit optimization target (balancing page size in words against keeping hot topics within two hops without bloating auto-loaded `AGENTS.md`, and flattening pure-routing index layers) and add `skills/kb-capture/scripts/kb_metrics.py` to measure file word counts, hop depth, intermediate routing hubs, unreachable pages, and fewest-hop vs. lightest-word paths (with `--topic` and `--exclude`).
