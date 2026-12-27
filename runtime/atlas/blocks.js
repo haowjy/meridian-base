@@ -76,9 +76,9 @@ function loadMarkmap() {
 let mermaidPromise = null;
 function loadMermaid() {
   if (!mermaidPromise) {
-    mermaidPromise = import("https://esm.sh/mermaid@11.4.1/dist/mermaid.esm.min.mjs").then(
-      (mod) => mod.default || mod,
-    );
+    mermaidPromise = import(
+      "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs"
+    ).then((mod) => mod.default || mod);
   }
   return mermaidPromise;
 }
@@ -409,6 +409,7 @@ function mermaidConfig(p) {
       activationBkgColor: p.accentFill,
       activationBorderColor: p.accent,
       sequenceNumberColor: p.accentInk,
+      pieOpacity: "1",
       pieStrokeColor: p.surface,
       pieOuterStrokeColor: p.borderStrong,
       pieTitleTextColor: p.ink,

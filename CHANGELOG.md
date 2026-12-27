@@ -4,6 +4,10 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.19] - 2026-12-27
+
+- Atlas: Mermaid pie charts use the page's colors, and their percentages can be read. 0.35.18 wrote them in white on Mermaid's own pale slices. Mermaid now loads from jsDelivr, whose copy accepts the slice colors.
+
 ## [0.35.18] - 2026-12-27
 
 - Atlas: every color it draws follows its CSS variables, so a page that sets them restyles graph arrows, labels and dot grid, the minimap, charts, Mermaid diagrams and mindmaps too. New variables: `--edge`, `--edge-label`, `--canvas-dot`, and `--series-1` to `--series-8` for chart colors. Charts and mindmaps now use the Atlas palette instead of their libraries' own, and mindmap text is readable in dark mode.
