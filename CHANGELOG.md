@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.18] - 2026-12-27
+
 - Atlas: every color it draws follows its CSS variables, so a page that sets them restyles graph arrows, labels and dot grid, the minimap, charts, Mermaid diagrams and mindmaps too. New variables: `--edge`, `--edge-label`, `--canvas-dot`, and `--series-1` to `--series-8` for chart colors. Charts and mindmaps now use the Atlas palette instead of their libraries' own, and mindmap text is readable in dark mode.
 - Atlas: the details panel no longer shows a node's kind when it only names a color (`slate`, `amber`…); any other kind word still shows as a label.
 - `/atlas`: labels on a graph's arrows no longer cover each other or a node. A label that would slides along its own arrow to the nearest clear spot where there is one, also after a drag or a collapsed group; labels that were already clear stay where they were. Labels are drawn above every arrow, so no line runs through the words.
