@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "bin": {
-    "atlas-check": "check.mjs",
-    "atlas-layout": "layout.mjs",
-    "atlas-serve": "serve.mjs"
+    "atlas-md-check": "check.mjs",
+    "atlas-md-layout": "layout.mjs",
+    "atlas-md-serve": "serve.mjs"
   },
   "scripts": {
     "test": "node --test"

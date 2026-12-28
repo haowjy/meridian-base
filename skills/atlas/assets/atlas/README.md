@@ -19,22 +19,23 @@ node serve.mjs example/atlas.config.mjs    # http://localhost:4848/atlas/
 
 ## Adopting it
 
-1. Install this directory from a meridian-base release; don't copy it. To upgrade, change the tag.
+1. Install this directory from a meridian-base release; don't copy it. v0.35.29 is the first that
+   installs. To upgrade, change the tag.
 
    ```sh
    pnpm add -D "@haowjy/atlas@github:haowjy/meridian-base#v<version>&path:/skills/atlas/assets/atlas"
    ```
 
-   It adds the commands `atlas-check`, `atlas-layout` and `atlas-serve`. A project without a
+   It adds the commands `atlas-md-check`, `atlas-md-layout` and `atlas-md-serve`. A project without a
    `package.json` runs them with the same address:
-   `pnpm --package="github:haowjy/meridian-base#v<version>&path:/skills/atlas/assets/atlas" dlx atlas-check <config>`.
+   `pnpm --package="github:haowjy/meridian-base#v<version>&path:/skills/atlas/assets/atlas" dlx atlas-md-check <config>`.
 2. Write `atlas.config.mjs` and the pages beside each other, in the directory the config's
    `pagesDir` names. Start from `example/`: `example/architecture/` shows each kind of page, and "The pages"
    below gives the format in brief.
 3. Serve it. With Vite, in `vite.config.ts`: `plugins: [atlasPlugin("<path to atlas.config.mjs>")]`,
    imported from `@haowjy/atlas/vite-plugin.mjs` (dev only; a build never includes it). Without Vite,
-   `atlas-serve <config> [port]`. The viewer is at `/atlas/`.
-4. Add a check script: `"check:atlas": "atlas-check <path to atlas.config.mjs>"`, and put it in
+   `atlas-md-serve <config> [port]`. The viewer is at `/atlas/`.
+4. Add a check script: `"check:atlas": "atlas-md-check <path to atlas.config.mjs>"`, and put it in
    the project's gate.
 
 ## The pages
@@ -126,7 +127,7 @@ line, overlapping boxes and an arrow the router can't route, naming the page and
 
 Three ways to write them: drag boxes in the viewer and press "Save layout" in the legend (it writes the
 lines into the page through the dev server); run
-`atlas-layout <config> [page...] [--write] [--only-missing]` for ELK's positions as a
+`atlas-md-layout <config> [page...] [--write] [--only-missing]` for ELK's positions as a
 starting point; or edit the numbers by hand and rerun the check. A reader's own drags stay in their
 browser and win over the page's positions until they press Reset layout.
 

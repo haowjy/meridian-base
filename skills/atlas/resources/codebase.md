@@ -47,4 +47,4 @@ keys in `atlas.config.mjs` hold the map to the source tree (full reference in
 - `screens`: checks that every `Shot` image, pixel bound, `map` route, and
   `code` path resolves.
 
-Put `atlas-check <config>` in the repository's check gate.
+Put `atlas-md-check <config>` in the repository's check gate.

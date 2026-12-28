@@ -25,10 +25,10 @@ positions), the config keys and the check rules.
 An older project may hold a copy of the engine in `tools/atlas/`. Replace it: install
 the package, point the project's scripts and imports at it, and delete the folder.
 
-Serve it (`atlas-serve <config>`) and inspect every page in a
+Serve it (`atlas-md-serve <config>`) and inspect every page in a
 browser at desktop and phone width: check for colliding labels, diagrams you
 can't take in at a glance, or boxes whose role doesn't read without the details
-panel. Run `atlas-check <config>` and fix pages until it passes.
+panel. Run `atlas-md-check <config>` and fix pages until it passes.
 
 ## Draw Each Page
 
@@ -47,7 +47,7 @@ panel. Run `atlas-check <config>` and fix pages until it passes.
   follows the `flowchart LR|RL|TD|TB|BT` header. A page whose main path loops
   back, or that reads wrong, gets saved positions: drag boxes in the viewer and
   press "Save layout" in the legend, or write `%% at <box id> <x> <y>` lines
-  yourself (`atlas-layout <config> <page>` prints ELK's as a
+  yourself (`atlas-md-layout <config> <page>` prints ELK's as a
   start) and rerun the check. Put what flows in on one side, what flows out on
   the other, and the box everything meets in the middle, so the arrows are short.
 - **Arrows say what flows or binds**, in a few words ("claims the run", "owes a
@@ -87,5 +87,5 @@ When migrating a Markdown atlas to the HTML Atlas (`SKILL.md`):
 - Convert child pages (`- Opens: child.md`) into either embedded child `::: graph` views (`opens="child"`) or linked subpages (`- Opens: child.html` with `parent: index.html | Hub Title`).
 - Convert `- Shot: <id>` references into `::: shot` blocks pointing at `manifest: screens.json`.
 - Validate all pages with `node <skill-dir>/scripts/atlas-check.mjs index.html
-  [subpages...]`. Keep `atlas-check` only if the repo still requires
+  [subpages...]`. Keep `atlas-md-check` only if the repo still requires
   CI import/coverage checks (`arrows.imports`, `coverage`, `dependencies`).
