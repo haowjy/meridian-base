@@ -8,6 +8,14 @@
   repo/<path>, and the color variables at tokens.css, built from the project's token files.
   Open it through the dev server; from disk it can't read the pages. The server sends a Content-Security-Policy with it (server.mjs): scripts only from this server and the CDN, so a script inside rendered Markdown never runs. Every library comes from the CDN, pinned with its hash; Mermaid (js/markdown.js) waits for the first diagram. The check reads ELK's tag here too (elk.mjs). React stays on 18: 19 ships no UMD build, and @xyflow/react's UMD build needs React and ReactDOM as globals; js/jsx-runtime.js gives it the jsx runtime it expects.
 -->
+<!-- Module scripts don't run from file://, so this note is what a page opened from disk shows. -->
+<div id="root" class="app">
+  <div class="doc-note pad">
+    <p>A browser won't read the map's pages from disk (file://).</p>
+    <p>Open the map through the dev server that serves it.</p>
+  </div>
+</div>
+<script src="js/boot.js"></script>
 <link
   rel="stylesheet"
   href="https://cdn.jsdelivr.net/npm/@xyflow/react@12.12.0/dist/base.css"
@@ -17,15 +25,6 @@
 <link rel="stylesheet" href="tokens.css" />
 <link rel="stylesheet" href="styles/map.css" />
 <link rel="stylesheet" href="styles/page.css" />
-
-<!-- Module scripts don't run from file://, so this note is what a page opened from disk shows. -->
-<div id="root" class="app">
-  <div class="doc-note pad">
-    <p>A browser won't read the map's pages from disk (file://).</p>
-    <p>Open the map through the dev server that serves it.</p>
-  </div>
-</div>
-<script src="js/boot.js"></script>
 
 <script
   src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"
