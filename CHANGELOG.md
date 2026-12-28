@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.25] - 2026-12-28
+
 - Extract `explorer`, `session-miner`, `kb-lead`, and `cold-reader` worker methods into `model-invocable: false` skills (`explorer-skill`, `session-miner-skill`, `kb-lead-skill`, `cold-reader-skill`) so those agents stay thin wrappers and sessions not using subagents can load the methods directly.
 - Add optional user-facing launcher skills (`kb-lead`, `cold-reader`, `session-miner`, `web-researcher`, `model-invocable: false`, `mode-shift`) for slash-command dispatch.
 
