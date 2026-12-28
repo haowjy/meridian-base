@@ -1563,7 +1563,12 @@ export function StatsBlock({ block, focused }) {
             "div",
             { className: "atlas-stat-top" },
             h("span", { className: "atlas-stat-value" }, item.value),
-            item.delta ? h("span", { className: "atlas-stat-delta" }, item.delta) : null,
+            item.delta
+              ? h("span", {
+                  className: "atlas-stat-delta",
+                  dangerouslySetInnerHTML: { __html: renderInlineMarkdownHtml(item.delta) },
+                })
+              : null,
           ),
           item.label
             ? h("div", {

@@ -837,6 +837,8 @@
   justify-content: space-between;
   gap: 0.45rem;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .atlas-stat-value {
@@ -849,18 +851,29 @@
 }
 
 .atlas-stat-delta {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.3;
-  padding: 0.1rem 0.48rem;
-  border-radius: 999px;
+  padding: 0.14rem 0.48rem;
+  border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.atlas-stat-delta code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  padding: 0.02em 0.24em;
+  border-radius: 4px;
 }
 
 .atlas-stat-label {
