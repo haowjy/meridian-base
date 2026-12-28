@@ -5,8 +5,8 @@
         [--head HEAD] [--packages DIR]
 
 PACKAGE is a git checkout. DIR holds checkouts of the other packages, read at their HEAD,
-because a skill here is often loaded by an agent there. Each changed skill or agent gets its
-own diagram, split when it is too large to read. It is drawn as if every package were
+because a skill here is often loaded by an agent there. Each changed skill, agent or model
+name gets its own diagram, split when it is too large to read. It is drawn as if every package were
 installed, so what one package's mars.toml adds to another's agent counts too. The graph says who receives a change, not
 how they will behave.
 """
@@ -29,9 +29,15 @@ import yaml
 MAX_NODES = 12
 OPEN_PIECES = 4
 
-LOADS, AVAILABLE, LAUNCHES = "always loads", "loads when needed", "can launch"
-KINDS = (LOADS, AVAILABLE, LAUNCHES)
-ARROWS = {LOADS: "==>", AVAILABLE: "-.->", LAUNCHES: "-->"}
+LOADS, AVAILABLE, LAUNCHES, RUNS_ON = "always loads", "loads when needed", "can launch", "can run on"
+KINDS = (LOADS, AVAILABLE, LAUNCHES, RUNS_ON)
+ARROWS = {LOADS: "==>", AVAILABLE: "-.->", LAUNCHES: "-->", RUNS_ON: "--o"}
+USED_BY = {
+    LOADS: "Always loaded by",
+    AVAILABLE: "Loaded when needed by",
+    LAUNCHES: "Can be launched by",
+    RUNS_ON: "Agents that can run on it",
+}
 COLORS = {"added": "#2da44e", "removed": "#cf222e"}
 
 # An agent is one file; everything in a skill's folder belongs to it.
@@ -39,11 +45,12 @@ ITEM = re.compile(r"(?:(agents)/(?!README|AGENTS)([\w-]+)\.md$|(skills)/([\w-]+)
 PROMPT = re.compile(r"agents/[^/]+\.md$|skills/[^/]+/(?:SKILL\.md$|resources/.*\.md$)")
 FRONTMATTER = re.compile(r"\A---\n(.*?)^---\s*$", re.S | re.M)
 NAME = re.compile(r"[\w-]+")
+MODEL_NAME = re.compile(r"[\w./:@-]+")  # an agent can list a full model ID too
 MENTION = re.compile(r"`/([a-z][\w-]*)`")
 
 
 class Edge(NamedTuple):
-    """`agent` loads, or can launch, `item` ("skills/x" or "agents/y")."""
+    """`agent` loads, launches or runs on `item` ("skills/x", "agents/y" or "models/z")."""
 
     agent: str
     item: str
@@ -64,6 +71,7 @@ class Graph:
         self.home: dict[str, str] = {}
         self.edges: set[Edge] = set()
         self.mentions: dict[str, set[str]] = defaultdict(set)
+        self.models: dict[str, dict] = {}
         self.words: dict[str, int] = {}
         self.appended: dict[str, str] = defaultdict(str)
 
@@ -83,6 +91,9 @@ class Graph:
                 self.add_agent(f"{name}/{path}", item.removeprefix("agents/"), frontmatter(f"{name}/{path}", text))
         if "mars.toml" in paths:
             config = tomllib.loads(git(repo, "show", f"{ref}:mars.toml"))
+            for alias, fields in config.get("models", {}).items():
+                self.home[f"models/{alias}"] = name
+                self.models[f"models/{alias}"] = fields
             # A package can give another package's agent more skills or subagents.
             for agent, fields in config.get("package", {}).get("agents", {}).items():
                 self.add_agent(f"{name}/mars.toml", agent, fields)
@@ -99,18 +110,22 @@ class Graph:
             skills = {"load": skills}
         if not isinstance(skills, dict):
             fail(f"{source}: `skills` is neither a list nor `load` and `available` lists")
+        models = fields.get("models")
+        if isinstance(models, list):
+            models = [entry.get("model") if isinstance(entry, dict) else entry for entry in models]
         for kind, folder, names in (
             (LOADS, "skills", skills.get("load")),
             (AVAILABLE, "skills", skills.get("available")),
             (LAUNCHES, "agents", fields.get("subagents")),
+            (RUNS_ON, "models", models),
         ):
             if not isinstance(names or [], list):
                 fail(f"{source}: '{kind}' is not a list")
             for name in names or []:
                 if name == "...":  # "keep the package's own list"
                     continue
-                if not isinstance(name, str) or not NAME.fullmatch(name):
-                    fail(f"{source}: a name under '{kind}' is not a plain skill or agent name")
+                if not isinstance(name, str) or not (MODEL_NAME if kind == RUNS_ON else NAME).fullmatch(name):
+                    fail(f"{source}: a name under '{kind}' is not a plain name")
                 self.edges.add(Edge(f"agents/{agent}", f"{folder}/{name}", kind))
 
 
@@ -146,12 +161,12 @@ def git(repo: Path, *args: str) -> str:
 
 
 def label(item: str) -> str:
-    folder, name = item.split("/")
+    folder, name = item.split("/", 1)
     return f"/{name}" if folder == "skills" else name
 
 
 def changed_pieces(repo: Path, base: str, head: str, before: Graph, after: Graph) -> dict[str, str]:
-    """Each skill or agent whose files or connections changed, with how."""
+    """Each skill, agent or model whose definition or connections changed, with how."""
     pieces = {}
     for path in git(repo, "diff", "--name-only", "--no-renames", f"{base}...{head}").splitlines():
         if item := item_of(path):
@@ -159,6 +174,9 @@ def changed_pieces(repo: Path, base: str, head: str, before: Graph, after: Graph
     for agent in before.appended.keys() | after.appended.keys():
         if before.appended.get(agent) != after.appended.get(agent):
             pieces[agent] = "changed"
+    for model in before.models.keys() | after.models.keys():
+        if before.models.get(model) != after.models.get(model):
+            pieces[model] = "changed"
     # An overlay in mars.toml changes a connection without touching either end's file.
     for edge in before.edges ^ after.edges:
         if edge.agent not in pieces and edge.item not in pieces:
@@ -240,7 +258,12 @@ def section(item: str, state: str, before: Graph, after: Graph, home: dict[str, 
             heading += f" ({number} of {len(parts)})"
         out += [f"#### {heading}", diagram(item, state, group, home)]
     if not found:
-        out += [f"#### `{label(item)}`", "No agent in these packages loads or launches it; people start it themselves, or another prompt names it."]
+        alone = (
+            "No agent in these packages lists it; people pick it themselves."
+            if item.startswith("models/")
+            else "No agent in these packages loads or launches it; people start it themselves, or another prompt names it."
+        )
+        out += [f"#### `{label(item)}`", alone]
     named = sorted(label(other) for other in (after.mentions[item] if item.startswith("skills/") else set()) - {item})
     if named:
         out.append("Also named in " + ", ".join(f"`{name}`" for name in named) + ".")
@@ -282,22 +305,22 @@ def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path])
     pieces = changed_pieces(repo, base, head, before, after)
     intro = "### Which agents this change reaches\n\n"
     if not pieces:
-        return intro + "None: no agent or skill changed."
+        return intro + "None: no agent, skill or model changed."
 
     def reach(item: str) -> list[Link]:
         return [link for link in links(item, before, after) if not link.outgoing and link.status != "removed"]
 
     order = sorted(pieces, key=lambda item: (-len({link.other for link in reach(item)}), item))
     intro += (
-        "Arrows run from an agent to what it uses. Thick: always loads it. Dotted: loads it when needed. Thin: can launch it. "
+        "Arrows run from an agent to what it uses. Thick: always loads it. Dotted: loads it when needed. Thin: can launch it. Round end: can run on it. "
         "Green: a new connection. Red: a removed one. This shows who receives the change, not how they will behave."
     )
     out = [intro]
     if len(order) > OPEN_PIECES:
-        rows = ["| Changed | Always loaded by | Loaded when needed by | Can be launched by |", "|---|---:|---:|---:|"]
-        for item in order:
-            counts = [sum(link.kind == kind for link in reach(item)) for kind in KINDS]
-            rows.append(f"| `{label(item)}` ({pieces[item]}) | " + " | ".join(map(str, counts)) + " |")
+        counts = {item: [sum(link.kind == kind for link in reach(item)) for kind in KINDS] for item in order}
+        used = [n for n in range(len(KINDS)) if any(row[n] for row in counts.values())]
+        rows = ["| Changed |" + "".join(f" {USED_BY[KINDS[n]]} |" for n in used), "|---|" + "---:|" * len(used)]
+        rows += [f"| `{label(item)}` ({pieces[item]}) |" + "".join(f" {counts[item][n]} |" for n in used) for item in order]
         out.append("\n".join(rows))
     drawn = [section(item, pieces[item], before, after, home) for item in order]
     out += drawn[:OPEN_PIECES]
