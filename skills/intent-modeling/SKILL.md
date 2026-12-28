@@ -56,4 +56,3 @@ it.
 
 Another agent's account of what the human wants is not their answer, and
 neither is silence: until they reply, work on what doesn't depend on it.
-
