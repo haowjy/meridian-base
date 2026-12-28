@@ -87,7 +87,7 @@ def has_evidence(text: str) -> bool:
 def changelog_entries(text: str) -> tuple[list[tuple[str, str]], list[str]]:
     """The section's (category, text) entries and what is wrong with it. 'None: <why>' has no entries."""
     entries, problems = [], []
-    lines = [" ".join(item.split()) for item in re.split(r"^[-*] +", text, flags=re.M) if item.strip()]
+    lines = [" ".join(item.split()) for item in re.split(rf"^[-*] +|^(?=(?:{'|'.join(CATEGORIES)}):)", text, flags=re.M) if item.strip()]
     if not lines:
         problems.append("'## Changelog' is missing or empty; add entries, or 'None: <why>'")
     if len(lines) == 1 and NO_ENTRY.match(lines[0]):

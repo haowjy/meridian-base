@@ -48,8 +48,10 @@ def version(text: str) -> tuple[int, ...]:
 
 def allowed(candidate: tuple[int, ...], constraint: str) -> bool:
     for part in filter(None, (p.strip() for p in constraint.split(","))):
-        op, bound = re.fullmatch(r"(>=|<)\s*(\S+)", part).groups()
-        if (candidate >= version(bound)) != (op == ">="):
+        match = re.fullmatch(r"(>=|<)\s*([\d.]+)", part)
+        if not match:
+            fail(f"mars.toml has the version constraint '{part}'; this script reads only >= and <")
+        if (candidate >= version(match[2])) != (match[1] == ">="):
             return False
     return True
 
@@ -60,7 +62,7 @@ def bundled_updates() -> list[str]:
         return []
     bundled = json.loads(MANIFEST.read_text())["dependencies"]
     lines = []
-    for name, dep in tomllib.loads(Path("mars.toml").read_text())["dependencies"].items():
+    for name, dep in tomllib.loads(Path("mars.toml").read_text()).get("dependencies", {}).items():
         if name not in bundled:
             continue
         refs = git("ls-remote", "--tags", "--refs", dep["url"], "v*")
@@ -88,6 +90,9 @@ def main() -> None:
             fail("run this on main, level with origin/main")
 
     tag = git("describe", "--tags", "--abbrev=0", "--match", "v*", "origin/main").strip()
+    current = tomllib.loads(git("show", "origin/main:mars.toml"))["package"]["version"]
+    if tag != f"v{current}":
+        fail(f"mars.toml says {current} but the last tag is {tag}; finish that release first, or its entries repeat")
     commits = set(git("rev-list", f"{tag}..origin/main").split())
     content = git("show", "origin/main:CHANGELOG.md")
     old = unreleased(content)
