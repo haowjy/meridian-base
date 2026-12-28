@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.28] - 2026-12-28
+
 ### Fixed
 
 - the atlas viewer says so when only its map stylesheet fails to load. It used to show a broken map when the browser had that file cached. ([#43](https://github.com/haowjy/meridian-base/pull/43))
