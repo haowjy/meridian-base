@@ -3,7 +3,7 @@
 The agents and skills every Meridian project gets: spawning and delegation, work
 tracking, the knowledge layers (`AGENTS.md`, `.context/`, the KB) and the agents that
 keep them. meridian-dev-workflow and creative-writing-skills depend on it and bundle it
-into their plugins. Codex and OpenCode plugin users get its skills but no agents, so an
+into their plugins. Codex plugin users get its skills but no agents, so an
 agent a skill names doesn't resolve for them (meridian-dev-workflow's `AGENTS.md`).
 
 ## Atlas code
