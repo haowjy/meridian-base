@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `websearch` and `webfetch`: suggest the `treg` CLI (`:free` daily tier where supported) for TikTok, Instagram, YouTube, and Facebook search, profiles, comments, and transcripts.
+
 ## [0.35.21] - 2026-12-28
 
 - `kb-lead`: move `knowledge-layers` from `skills.load` to `skills.available` (cutting eager skill text by ~39% while keeping `qi-maintenance` eager for its capture-time gap test).
