@@ -4,6 +4,14 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Fixed
+
+- the atlas viewer says so when only its map stylesheet fails to load. It used to show a broken map when the browser had that file cached. ([#43](https://github.com/haowjy/meridian-base/pull/43))
+
+### Removed
+
+- the `/atlas` skill's own tests are no longer part of what gets installed. They stay in this repository. ([#43](https://github.com/haowjy/meridian-base/pull/43))
+
 ## [0.35.27] - 2026-12-28
 
 ### Changed
