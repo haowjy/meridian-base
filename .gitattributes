@@ -1,2 +1,3 @@
 # Kept in the repository, left out of what people install.
 skills/atlas/test/ export-ignore
+skills/atlas/assets/atlas/test/ export-ignore

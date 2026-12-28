@@ -9,7 +9,7 @@
  *      run parallel and overlapping closer than MIN_APART;
  *   4. a label sits centered on a straight run of its own arrow, inside the run, and touches no box, frame title
  *      or border, other label, or any arrow's route but its own run.
- * Run: `node --test` in this engine directory, or `ATLAS_CONFIG=<project config> node --test tools/atlas` from a project root.
+ * Run: `node --test` in this engine directory, or `ATLAS_CONFIG=<path to a project's config> node --test` for its pages too.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
