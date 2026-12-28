@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/kb-capture`: scope source-verification to brief claims that contradict existing docs or look unclear, instead of re-verifying every clean claim in the brief.
+
 ## [0.35.25] - 2026-12-28
 
 - Extract `explorer`, `session-miner`, `kb-lead`, and `cold-reader` worker methods into `model-invocable: false` skills (`explorer-skill`, `session-miner-skill`, `kb-lead-skill`, `cold-reader-skill`) so those agents stay thin wrappers and sessions not using subagents can load the methods directly.
