@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 SECTIONS = [
+    "Changelog",
     "What changes",
     "Evidence",
     "Alternatives",
@@ -25,13 +26,15 @@ SECTIONS = [
     "Release order",
 ]
 
-PACKAGE_PATHS = ("agents/", "skills/", "hooks/", "bootstrap/", "runtime/", "mars.toml")
 GENERATED_PATHS = ("plugin/", ".claude-plugin/", ".cursor-plugin/", "package.json")
 
 SESSION = re.compile(r"\bc\d{2,}\b", re.I)
 NO_SESSION = re.compile(r"^[-*\s]*No session:", re.I)
 SOURCE = re.compile(r"https?://\S+|#\d+")
-NO_CHANGELOG = re.compile(r"^[-*\s]*No changelog entry:\s*\S", re.IGNORECASE | re.MULTILINE)
+CATEGORIES = ("Added", "Changed", "Fixed", "Removed")
+ENTRY = re.compile(rf"({'|'.join(CATEGORIES)}):\s+(\S.*)")
+NO_ENTRY = re.compile(r"None\b\W*\w", re.I)
+MAX_ENTRY = 300
 MIN_EVIDENCE_WORDS = 6
 
 LEAKS = [
@@ -60,8 +63,9 @@ def check_body(body: str) -> list[str]:
     problems = []
     found = sections(body)
     for name in SECTIONS:
-        if name != "Evidence" and not re.search(r"\w", found.get(name.lower(), "")):
+        if name not in ("Changelog", "Evidence") and not re.search(r"\w", found.get(name.lower(), "")):
             problems.append(f"'## {name}' is missing or empty; write 'None.' and why if it doesn't apply")
+    problems += changelog_entries(found.get("changelog", ""))[1]
     if not has_evidence(found.get("evidence", "")):
         problems.append(
             "'## Evidence' needs a session number and a sentence on what happened there "
@@ -80,16 +84,38 @@ def has_evidence(text: str) -> bool:
     return False
 
 
-def check_files(files: list[str], body: str) -> list[str]:
+def changelog_entries(text: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """The section's (category, text) entries and what is wrong with it. 'None: <why>' has no entries."""
+    entries, problems = [], []
+    lines = [" ".join(item.split()) for item in re.split(r"^[-*] +", text, flags=re.M) if item.strip()]
+    if not lines:
+        problems.append("'## Changelog' is missing or empty; add entries, or 'None: <why>'")
+    if len(lines) == 1 and NO_ENTRY.match(lines[0]):
+        return [], problems
+    for line in lines:
+        match = ENTRY.fullmatch(line)
+        if not match:
+            problems.append(f"each '## Changelog' bullet starts with {', '.join(c + ':' for c in CATEGORIES)} or is the only one and says 'None: <why>'")
+            break
+        if len(match[2]) > MAX_ENTRY:
+            problems.append(f"a '## Changelog' entry is {len(match[2])} characters; keep it to {MAX_ENTRY} and put the rest under What changes")
+        entries.append((match[1], match[2]))
+    return entries, problems
+
+
+def unreleased(changelog: str) -> str | None:
+    match = re.search(r"^## \[Unreleased\][ \t]*$(.*?)(?=^## |\Z)", changelog, re.M | re.S | re.I)
+    return match[1].strip() if match else None
+
+
+def check_files(files: list[str], base: str, head: str) -> list[str]:
     problems = []
     if any(f.startswith(GENERATED_PATHS) for f in files):
         problems.append("the diff holds built plugin files; the release rebuilds them, so restore them from the base")
-    changes_package = any(f.startswith(PACKAGE_PATHS) for f in files)
-    if changes_package and "CHANGELOG.md" not in files and not NO_CHANGELOG.search(body):
-        problems.append(
-            "CHANGELOG.md has no entry; add one under [Unreleased], "
-            "or write 'No changelog entry: <why>' in the description"
-        )
+    if "CHANGELOG.md" in files:
+        fork = git("merge-base", base, head).strip()
+        if unreleased(git("show", f"{head}:CHANGELOG.md")) != unreleased(git("show", f"{fork}:CHANGELOG.md")):
+            problems.append("[Unreleased] in CHANGELOG.md changed; put the entry in '## Changelog' here, and the release compiles it")
     return problems
 
 
@@ -130,7 +156,7 @@ def main() -> int:
     # A co-author trailer carries the address its author publishes under.
     trailers = re.compile(r"^(?:Co-authored-by|Signed-off-by):.*$", re.I | re.M)
 
-    problems = check_body(body) + check_files(files, body)
+    problems = check_body(body) + check_files(files, args.base, args.head)
     leaks = check_leaks(
         [("the title", args.title), ("the branch name", args.branch), ("the description", body)]
         + [(f"commit {sha}'s message", trailers.sub("", text)) for sha, text in messages]
