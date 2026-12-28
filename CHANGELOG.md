@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.20] - 2026-12-28
+
 - `cold-reader` sets `standing-context: false`, so meridian-cli and Meridian Flow don't give it the project's standing orders or the goal of the work it is checking.
 
 ## [0.35.19] - 2026-12-27
