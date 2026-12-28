@@ -1,0 +1,16 @@
+name: Pull request
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write # the shared jobs that only read narrow this
+
+jobs:
+  checks:
+    uses: ./.github/workflows/prompt-package-pr.yml
+    with:
+      # A change to the check itself is checked by its own version.
+      tools-ref: refs/pull/${{ github.event.pull_request.number }}/merge

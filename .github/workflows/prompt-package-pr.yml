@@ -1,0 +1,90 @@
+name: Prompt package PR
+
+# The checks every prompt package runs on a pull request. A package calls it from its own
+# .github/workflows/pull-request.yml; meridian-base's is an example.
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Build and check the package. Turn off where the package's own CI does.
+        type: boolean
+        default: true
+      tools-ref:
+        description: The meridian-base ref to take check_pr.py from.
+        type: string
+        default: main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  description:
+    name: Description, evidence and leaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: package
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          repository: haowjy/meridian-base
+          ref: ${{ inputs.tools-ref }}
+          path: tools
+          sparse-checkout: .github/scripts
+
+      # Read the PR as it is now: a rerun's event still carries the old description.
+      - name: Check the pull request
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          field() { jq -r "$1" "$RUNNER_TEMP/pr.json"; }
+          field '.body // ""' > "$RUNNER_TEMP/body.md"
+          advisory=()
+          # Outside contributors have no sessions to cite; a maintainer adds the rest.
+          case "$(field .draft)/$(field .author_association)" in
+            false/OWNER|false/MEMBER|false/COLLABORATOR) ;;
+            *) advisory=(--advisory) ;;
+          esac
+          python3 ../tools/.github/scripts/check_pr.py "$RUNNER_TEMP/body.md" \
+            --title="$(field .title)" --branch="$(field .head.ref)" \
+            --base "origin/$(field .base.ref)" --head "$HEAD_SHA" "${advisory[@]}"
+
+  prompts:
+    name: Prompt lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: package
+      - uses: actions/checkout@v7
+        with:
+          repository: haowjy/meridian-prompter
+          path: prompter
+      - run: python3 prompter/skills/prompt-review/scripts/lint_prompts.py package
+
+  package:
+    name: Package check
+    if: inputs.package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Install Mars
+        run: |
+          uv tool install mars-agents
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # The committed plugin/ is the last release's, so check a fresh build of this source.
+      - name: Build the plugin
+        run: if grep -q '^\[plugin\]' mars.toml; then mars build plugin; fi
+      - name: Check the package
+        run: mars check
