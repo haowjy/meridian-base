@@ -57,6 +57,62 @@ jobs:
             --title="$(field .title)" --branch="$(field .head.ref)" \
             --base "origin/$(field .base.ref)" --head "$HEAD_SHA" "${advisory[@]}"
 
+  graph:
+    name: Prompt graph
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: package
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          repository: haowjy/meridian-base
+          ref: ${{ inputs.tools-ref }}
+          path: tools
+          sparse-checkout: .github/scripts
+      - uses: astral-sh/setup-uv@v7
+      - name: Get the packages whose agents load each other's skills
+        run: |
+          mkdir packages
+          for name in meridian-base meridian-dev-workflow creative-writing-skills meridian-prompter; do
+            git clone --quiet --depth 1 "https://github.com/haowjy/$name" "packages/$name"
+          done
+      - name: Draw the graph
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            echo '<!-- prompt-graph -->'
+            uv run --quiet --no-project --with pyyaml python tools/.github/scripts/prompt_graph.py package \
+              --packages packages --base "origin/$BASE_REF" --head "$HEAD_SHA"
+          } > graph.md
+          cat graph.md >> "$GITHUB_STEP_SUMMARY"
+      # A fork's token can't comment; its graph is on the run's summary page.
+      - name: Post it on the PR, replacing the last one
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # GitHub refuses a comment over 65,536 characters.
+          if [ "$(wc -m < graph.md)" -gt 65000 ]; then
+            printf '<!-- prompt-graph -->\n### Which agents this change reaches\n\nToo many diagrams for a comment: [see them on the run page](%s).\n' "$RUN" > graph.md
+          fi
+          comment=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- prompt-graph -->"))) | .id' | head -1)
+          if [ -n "$comment" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F body=@graph.md --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@graph.md --silent
+          fi
+
   prompts:
     name: Prompt lint
     runs-on: ubuntu-latest
