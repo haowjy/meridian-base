@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.29] - 2026-12-28
+
 ### Changed
 
 - projects install the Markdown atlas engine as a pinned package from a release tag, instead of copying its folder in. It adds the commands `atlas-md-check`, `atlas-md-serve` and `atlas-md-layout`. ([#44](https://github.com/haowjy/meridian-base/pull/44))
