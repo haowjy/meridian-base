@@ -28,18 +28,19 @@ SECTIONS = [
 PACKAGE_PATHS = ("agents/", "skills/", "hooks/", "bootstrap/", "runtime/", "mars.toml")
 GENERATED_PATHS = ("plugin/", ".claude-plugin/", ".cursor-plugin/", "package.json")
 
-SESSION = re.compile(r"\bc\d+\b")
-NO_SESSION = re.compile(r"^[-*\s]*No session:\s*(\S.*)$", re.IGNORECASE | re.MULTILINE)
+SESSION = re.compile(r"\bc\d{2,}\b", re.I)
+NO_SESSION = re.compile(r"^[-*\s]*No session:", re.I)
+SOURCE = re.compile(r"https?://\S+|#\d+")
 NO_CHANGELOG = re.compile(r"^[-*\s]*No changelog entry:\s*\S", re.IGNORECASE | re.MULTILINE)
 MIN_EVIDENCE_WORDS = 6
 
 LEAKS = [
-    ("a local path", re.compile(r"(?<![\w.-])/Users/(?!me\b|you\b|name\b|user\b)\w|(?<![\w.-])/home/(?!me\b|you\b|name\b|user\b|runner\b)\w+/|[A-Z]:\\Users\\\w")),
+    ("a local path", re.compile(r"(?<![\w.-])/Users/(?!me\b|you\b|name\b|user\b)\w|(?<![\w.-])/home/(?!me\b|you\b|name\b|user\b|runner\b)\w|[A-Z]:\\Users\\(?!me\b|you\b|name\b|user\b)\w")),
     ("a personal email", re.compile(r"[\w.+-]+@(?:gmail|outlook|hotmail|icloud|yahoo|proton|protonmail)\.\w+", re.I)),
     ("a key or token", re.compile(r"(?<![\w-])sk-[\w-]{20,}|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{30,}|\bAKIA[0-9A-Z]{16}\b|\bxox[abp]-[\w-]{10,}|BEGIN [A-Z ]*PRIVATE KEY")),
     ("a private network address", re.compile(r"\b[\w-]+\.ts\.net\b|\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+\b")),
     ("a pasted transcript", re.compile(r"^\s*>?\s*\[\d+(?:\.\d+)?\] (?:user|assistant|injected)\b", re.M)),
-    ("a link to a private repository", re.compile(r"github\.com/haowjy/(?:meridian-flow|meridian-flow-docs|haowjy-docs)(?![\w-])")),
+    ("a link to a private repository", re.compile(r"github\.com[/:]haowjy/(?:meridian-flow|meridian-flow-docs|haowjy-docs)(?![\w-])", re.I)),
 ]
 
 
@@ -51,7 +52,7 @@ def sections(body: str) -> dict[str, str]:
     found: dict[str, str] = {}
     parts = re.split(r"^## +(.+?)\s*$", re.sub(r"<!--.*?-->", "", body, flags=re.S), flags=re.M)
     for name, text in zip(parts[1::2], parts[2::2]):
-        found[name] = text.strip()
+        found[name.lower()] = text.strip()
     return found
 
 
@@ -59,9 +60,9 @@ def check_body(body: str) -> list[str]:
     problems = []
     found = sections(body)
     for name in SECTIONS:
-        if name != "Evidence" and not re.search(r"\w", found.get(name, "")):
+        if name != "Evidence" and not re.search(r"\w", found.get(name.lower(), "")):
             problems.append(f"'## {name}' is missing or empty; write 'None.' and why if it doesn't apply")
-    if not has_evidence(found.get("Evidence", "")):
+    if not has_evidence(found.get("evidence", "")):
         problems.append(
             "'## Evidence' needs a session number and a sentence on what happened there "
             "('- c8080 turn 73: ...'), or 'No session: <why>' with a link to the source"
@@ -70,10 +71,13 @@ def check_body(body: str) -> list[str]:
 
 
 def has_evidence(text: str) -> bool:
-    if any("http" in m.group(1) for m in NO_SESSION.finditer(text)):
-        return True
-    entries = re.split(r"\n\s*(?=[-*] )|\n\s*\n", text)
-    return any(SESSION.search(e) and len(e.split()) >= MIN_EVIDENCE_WORDS for e in entries)
+    for entry in re.split(r"\n\s*(?=[-*] )|\n\s*\n", text):
+        if NO_SESSION.match(entry):
+            if SOURCE.search(entry):
+                return True
+        elif SESSION.search(entry) and len(entry.split()) >= MIN_EVIDENCE_WORDS:
+            return True
+    return False
 
 
 def check_files(files: list[str], body: str) -> list[str]:
@@ -94,11 +98,14 @@ def check_leaks(sources: list[tuple[str, str]]) -> list[str]:
 
 
 def added_lines(base: str, head: str) -> list[tuple[str, str]]:
-    sources, path, line = [], "", 0
+    sources, path, line, in_hunk = [], "", 0, False
     for raw in git("diff", "--unified=0", "--no-color", "--no-ext-diff", f"{base}...{head}").splitlines():
-        if raw.startswith("+++ "):
+        if raw.startswith("diff --git "):
+            in_hunk = False
+        elif raw.startswith("+++ ") and not in_hunk:  # in a hunk, an added line that starts "++ "
             path = raw[6:]
         elif raw.startswith("@@"):
+            in_hunk = True
             line = int(re.search(r"\+(\d+)", raw).group(1))
         elif raw.startswith("+"):
             sources.append((f"{path}:{line}", raw[1:]))

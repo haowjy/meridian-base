@@ -54,7 +54,7 @@ jobs:
             *) advisory=(--advisory) ;;
           esac
           python3 ../tools/.github/scripts/check_pr.py "$RUNNER_TEMP/body.md" \
-            --title "$(field .title)" --branch "$(field .head.ref)" \
+            --title="$(field .title)" --branch="$(field .head.ref)" \
             --base "origin/$(field .base.ref)" --head "$HEAD_SHA" "${advisory[@]}"
 
   prompts:
