@@ -35,7 +35,8 @@ to adopt it and lists the config; [example/](example/) is a working toy.
 - Libraries load from the CDN and are never copied in here: every account and project that has this skill
   would store them. To bump one, change its address and `integrity` in [`index.html`](index.html) (Mermaid's are in
   [`js/markdown.js`](js/markdown.js)). React stays on 18 (19 has no UMD build). [`elk.mjs`](elk.mjs) reads ELK's
-  from there and keeps the file in `~/.cache/atlas`, so the first layout or check of saved positions on a machine needs the network.
+  from there and keeps the file in `~/.cache/atlas`, so a machine needs the network the first time it lays a page out: for the
+  layout CLI, the tests, or a check of a page where only some boxes have saved positions.
 - Expandable content, the mobile sidebar included, overlays what is already there; only a split the
   reader drags, such as the details panel, may resize its neighbor. The router in [`routes.js`](js/routes.js) keeps
   every arrow clear of boxes, frame titles and borders and every label on its own arrow; a dragged frame
