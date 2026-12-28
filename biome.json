@@ -8,8 +8,7 @@
   "files": {
     "includes": [
       "skills/atlas/**",
-      "runtime/atlas/**",
-      "!skills/atlas/assets/atlas/vendor"
+      "runtime/atlas/**"
     ]
   },
   "formatter": {
