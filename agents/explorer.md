@@ -7,6 +7,7 @@ models:
   - {model: deepseek, effort: low}
   - helium
   - haiku
+  - glm-flash
 effort: medium
 skills: []
 tools:

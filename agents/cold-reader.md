@@ -5,9 +5,10 @@ mode: subagent
 models:
   - hy4-flash
   - terra
+  - haiku
   - deepseek
   - helium
-  - haiku
+  - luna
   - grok
 effort: medium
 skills:

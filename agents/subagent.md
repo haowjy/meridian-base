@@ -8,6 +8,8 @@ models:
   - sol
   - {model: helium, effort: medium}
   - {model: sonnet, effort: medium}
+  - haiku
+  - glm-flash
 effort: high
 sandbox: danger-full-access
 approval: auto

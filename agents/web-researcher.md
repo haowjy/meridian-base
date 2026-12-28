@@ -8,6 +8,8 @@ models:
   - {model: terra, effort: medium}
   - grok
   - sonnet
+  - luna
+  - haiku
 effort: high
 skills:
   load: [research-web]

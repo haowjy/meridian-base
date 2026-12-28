@@ -8,12 +8,16 @@ models:
   - {model: sol, effort: high}
   - {model: astra, effort: high}
   - {model: sonnet, effort: high}
+  - {model: haiku, effort: high}
+  - hy4-flash
   - {model: deepseek, effort: high}
+  - luna
+  - glm-flash
 effort: medium
 subagents: [explorer, session-miner, cold-reader]
 skills:
-  load: [knowledge-layers, kb-capture, qi-maintenance, llm-writing]
-  available: [work-artifacts, qi-layer, shared-dao, intent-modeling, shared-workspace, md-validation]
+  load: [kb-capture, qi-maintenance, llm-writing]
+  available: [knowledge-layers, work-artifacts, qi-layer, shared-dao, intent-modeling, shared-workspace, md-validation]
 tools:
   bash: allow
   read: allow

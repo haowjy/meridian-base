@@ -11,6 +11,7 @@ models:
   - sonnet
   - {model: luna, effort: high}
   - helium
+  - haiku
   - {model: deepseek, effort: high, no-fallback: true}
   - {model: grok, no-fallback: true}
   - glm-flash
