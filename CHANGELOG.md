@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.26] - 2026-12-28
+
 - `/kb-capture`: scope source-verification to brief claims that contradict existing docs or look unclear, instead of re-verifying every clean claim in the brief.
 
 ## [0.35.25] - 2026-12-28
