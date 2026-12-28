@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.24] - 2026-12-28
+
 - `/intent-modeling`: separate the human's binding decisions (goals, taste, tradeoffs) from their factual claims and premises (leads to verify against code, the running system, or primary sources before acting or publishing, pushing back plainly with evidence when they clash).
 
 ## [0.35.23] - 2026-12-28
