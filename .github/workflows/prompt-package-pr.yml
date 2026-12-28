@@ -105,8 +105,8 @@ jobs:
           if [ "$(wc -m < graph.md)" -gt 65000 ]; then
             printf '<!-- prompt-graph -->\n### Which agents this change reaches\n\nToo many diagrams for a comment: [see them on the run page](%s).\n' "$RUN" > graph.md
           fi
-          comment=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- prompt-graph -->"))) | .id' | head -1)
+          comment=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$PR/comments" |
+            jq -r '[.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- prompt-graph -->")))][0].id // empty')
           if [ -n "$comment" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F body=@graph.md --silent
           else

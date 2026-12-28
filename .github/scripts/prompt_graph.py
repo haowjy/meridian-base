@@ -15,8 +15,10 @@ from __future__ import annotations
 import argparse
 import re
 import subprocess
+import sys
 import tomllib
 from collections import defaultdict
+from copy import deepcopy
 from itertools import groupby
 from pathlib import Path
 from typing import NamedTuple
@@ -31,7 +33,11 @@ KINDS = (LOADS, AVAILABLE, LAUNCHES)
 ARROWS = {LOADS: "==>", AVAILABLE: "-.->", LAUNCHES: "-->"}
 COLORS = {"added": "#2da44e", "removed": "#cf222e"}
 
-ITEM = re.compile(r"(agents|skills)/([\w-]+)(?:\.md$|/)")
+# An agent is one file; everything in a skill's folder belongs to it.
+ITEM = re.compile(r"(?:(agents)/(?!README|AGENTS)([\w-]+)\.md$|(skills)/([\w-]+)/)")
+PROMPT = re.compile(r"agents/[^/]+\.md$|skills/[^/]+/(?:SKILL\.md$|resources/.*\.md$)")
+FRONTMATTER = re.compile(r"---\n(.*?)^---\s*$", re.S | re.M)
+NAME = re.compile(r"[\w-]+")
 MENTION = re.compile(r"`/([a-z][\w-]*)`")
 
 
@@ -61,36 +67,63 @@ class Graph:
     def add_package(self, name: str, repo: Path, ref: str) -> None:
         paths = git(repo, "ls-tree", "-r", "--name-only", ref).splitlines()
         for path in paths:
-            match = ITEM.match(path)
-            if not match or not path.endswith(".md"):
-                continue
-            item = f"{match[1]}/{match[2]}"
-            if path not in (f"{item}.md", f"{item}/SKILL.md") and "/resources/" not in path:
+            item = item_of(path)
+            if not item or not PROMPT.match(path):
                 continue
             self.home[item] = name
             text = git(repo, "show", f"{ref}:{path}")
             for skill in MENTION.findall(text):
                 self.mentions[f"skills/{skill}"].add(item)
-            if path == f"agents/{match[2]}.md":
-                self.add_agent(match[2], yaml.safe_load(text.split("\n---", 1)[0]) or {})
+            if item.startswith("agents/"):
+                self.add_agent(f"{name}/{path}", item.removeprefix("agents/"), frontmatter(f"{name}/{path}", text))
         if "mars.toml" in paths:
             config = tomllib.loads(git(repo, "show", f"{ref}:mars.toml"))
             # A package can give another package's agent more skills or subagents.
             for agent, fields in config.get("package", {}).get("agents", {}).items():
-                self.add_agent(agent, fields)
+                self.add_agent(f"{name}/mars.toml", agent, fields)
 
-    def add_agent(self, agent: str, fields: dict) -> None:
+    def add_agent(self, source: str, agent: str, fields: dict) -> None:
+        if not NAME.fullmatch(agent):
+            fail(f"{source}: an agent's name is not plain letters, digits, - and _")
         skills = fields.get("skills") or {}
         if isinstance(skills, list):
             skills = {"load": skills}
+        if not isinstance(skills, dict):
+            fail(f"{source}: `skills` is neither a list nor `load` and `available` lists")
         for kind, folder, names in (
             (LOADS, "skills", skills.get("load")),
             (AVAILABLE, "skills", skills.get("available")),
             (LAUNCHES, "agents", fields.get("subagents")),
         ):
+            if not isinstance(names or [], list):
+                fail(f"{source}: '{kind}' is not a list")
             for name in names or []:
-                if name != "...":  # "keep the package's own list"
-                    self.edges.add(Edge(f"agents/{agent}", f"{folder}/{name}", kind))
+                if name == "...":  # "keep the package's own list"
+                    continue
+                if not isinstance(name, str) or not NAME.fullmatch(name):
+                    fail(f"{source}: a name under '{kind}' is not a plain skill or agent name")
+                self.edges.add(Edge(f"agents/{agent}", f"{folder}/{name}", kind))
+
+
+def fail(message: str) -> None:
+    # Skipping what can't be read would draw connections as missing.
+    sys.exit(f"prompt_graph: {message}")
+
+
+def item_of(path: str) -> str | None:
+    match = ITEM.match(path)
+    return "/".join(part for part in match.groups() if part) if match else None
+
+
+def frontmatter(source: str, text: str) -> dict:
+    match = FRONTMATTER.match(text.replace("\r", ""))
+    try:
+        fields = yaml.safe_load(match[1]) if match else None
+    except yaml.YAMLError:
+        fields = None
+    if not isinstance(fields, dict):
+        fail(f"{source}: no readable frontmatter")
+    return fields
 
 
 def git(repo: Path, *args: str) -> str:
@@ -106,8 +139,8 @@ def changed_pieces(repo: Path, base: str, head: str, before: Graph, after: Graph
     """Each skill or agent whose files or connections changed, with how."""
     pieces = {}
     for path in git(repo, "diff", "--name-only", "--no-renames", f"{base}...{head}").splitlines():
-        if match := ITEM.match(path):
-            pieces[f"{match[1]}/{match[2]}"] = "changed"
+        if item := item_of(path):
+            pieces[item] = "changed"
     # An overlay in mars.toml changes a connection without touching either end's file.
     for edge in before.edges ^ after.edges:
         if edge.agent not in pieces and edge.item not in pieces:
@@ -169,11 +202,9 @@ def diagram(item: str, state: str, found: list[Link], home: dict[str, str]) -> s
     styles = []
     for number, link in enumerate(found):
         # The text says it too, for readers who can't tell the colors apart.
-        note = [] if link.status == "same" else [link.status]
-        if link.outgoing:  # the one case where the arrow starts at the agent
-            note.append(link.kind)
-        text = f'|"{": ".join(note)}"|' if note else ""
-        lines.append(f"  P {ARROWS[link.kind]}{text} {ids[link.other]}")
+        text = "" if link.status == "same" else f'|"{link.status}"|'
+        agent, target = ("P", ids[link.other]) if link.outgoing else (ids[link.other], "P")
+        lines.append(f"  {agent} {ARROWS[link.kind]}{text} {target}")
         if link.status != "same":
             styles.append(f"  linkStyle {number} stroke:{COLORS[link.status]},stroke-width:3px")
     lines += styles
@@ -199,10 +230,10 @@ def section(item: str, state: str, before: Graph, after: Graph, home: dict[str, 
 
 
 def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path]) -> str:
-    before, after = Graph(), Graph()
+    before = Graph()
     for other, path in others.items():
         before.add_package(other, path, "HEAD")
-        after.add_package(other, path, "HEAD")
+    after = deepcopy(before)
     before.add_package(name, repo, git(repo, "merge-base", base, head).strip())
     after.add_package(name, repo, head)
     home = before.home | after.home
@@ -217,7 +248,7 @@ def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path])
 
     order = sorted(pieces, key=lambda item: (-len({link.other for link in reach(item)}), item))
     intro += (
-        "Thick arrow: the agent always loads it. Dotted: it loads it when needed. Thin: it can launch it. "
+        "Arrows run from an agent to what it uses. Thick: always loads it. Dotted: loads it when needed. Thin: can launch it. "
         "Green: a new connection. Red: a removed one. This shows who receives the change, not how they will behave."
     )
     out = [intro]
