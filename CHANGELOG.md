@@ -4,6 +4,9 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/kb-capture` and `kb_metrics.py`: report crowded flat directories (`--flat-threshold`), heavy hubs/indexes (`--hub-links`, unique in-tree links), and heaviest retrieval path-word chains; treat flatness and hub size as retrieval diagnostics alongside hop depth, run `kb_metrics.py` on incremental adds to growing folders/indexes, and strip work-dir/spawn jargon from ordinary KB prose while keeping recurring-mistakes provenance.
+- `/handoff`: separate confirmed human decisions from floated ideas or unproven assumptions, and include coordinator-hub routing rules when applicable.
+
 ## [0.35.22] - 2026-12-28
 
 - `websearch` and `webfetch`: suggest the `treg` CLI (`:free` daily tier where supported) for TikTok, Instagram, YouTube, and Facebook search, profiles, comments, and transcripts.
