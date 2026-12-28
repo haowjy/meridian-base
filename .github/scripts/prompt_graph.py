@@ -63,6 +63,7 @@ class Graph:
         self.home: dict[str, str] = {}
         self.edges: set[Edge] = set()
         self.mentions: dict[str, set[str]] = defaultdict(set)
+        self.words: dict[str, int] = {}
 
     def add_package(self, name: str, repo: Path, ref: str) -> None:
         paths = git(repo, "ls-tree", "-r", "--name-only", ref).splitlines()
@@ -74,6 +75,8 @@ class Graph:
             text = git(repo, "show", f"{ref}:{path}")
             for skill in MENTION.findall(text):
                 self.mentions[f"skills/{skill}"].add(item)
+            if path in (f"{item}.md", f"{item}/SKILL.md"):
+                self.words[item] = len(FRONTMATTER.sub("", text, count=1).split())
             if item.startswith("agents/"):
                 self.add_agent(f"{name}/{path}", item.removeprefix("agents/"), frontmatter(f"{name}/{path}", text))
         if "mars.toml" in paths:
@@ -103,6 +106,12 @@ class Graph:
                 if not isinstance(name, str) or not NAME.fullmatch(name):
                     fail(f"{source}: a name under '{kind}' is not a plain skill or agent name")
                 self.edges.add(Edge(f"agents/{agent}", f"{folder}/{name}", kind))
+
+
+    def words_at_start(self, agent: str) -> int:
+        """The agent's own text and the skills it always loads; their resources load later."""
+        loaded = {edge.item for edge in self.edges if edge.agent == agent and edge.kind == LOADS}
+        return self.words[agent] + sum(self.words.get(item, 0) for item in loaded)
 
 
 def fail(message: str) -> None:
@@ -229,6 +238,26 @@ def section(item: str, state: str, before: Graph, after: Graph, home: dict[str, 
     return "\n\n".join(out)
 
 
+def sizes(before: Graph, after: Graph) -> str:
+    """What each agent reads before its first task, where this change moves it."""
+    changes = []
+    for agent in before.words.keys() & after.words.keys():
+        if agent.startswith("agents/"):
+            old, new = before.words_at_start(agent), after.words_at_start(agent)
+            if old != new:
+                changes.append((agent, old, new))
+    if not changes:
+        return ""
+    changes.sort(key=lambda change: (-abs(change[2] - change[1]), change[0]))
+    rows = ["| Agent | Words before | Words after | Change |", "|---|---:|---:|---:|"]
+    rows += [f"| `{label(agent)}` | {old:,} | {new:,} | {new - old:+,} ({(new - old) / old:+.1%}) |" for agent, old, new in changes]
+    return (
+        "### What agents read at the start\n\n"
+        "Each agent's own prompt and the skills it always loads, for the agents whose total changes.\n\n"
+        + "\n".join(rows)
+    )
+
+
 def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path]) -> str:
     before = Graph()
     for other, path in others.items():
@@ -262,6 +291,8 @@ def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path])
     out += drawn[:OPEN_PIECES]
     if rest := drawn[OPEN_PIECES:]:
         out.append(f"<details><summary>{len(rest)} more, with a smaller reach</summary>\n\n" + "\n\n".join(rest) + "\n\n</details>")
+    if table := sizes(before, after):
+        out.insert(0, table)
     return "\n\n".join(out)
 
 
