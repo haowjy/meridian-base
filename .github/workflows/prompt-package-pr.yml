@@ -76,10 +76,10 @@ jobs:
           path: tools
           sparse-checkout: .github/scripts
       - uses: astral-sh/setup-uv@v7
-      - name: Get the packages whose agents load each other's skills
+      - name: Get the packages whose agents use each other's skills and models
         run: |
           mkdir packages
-          for name in meridian-base meridian-dev-workflow creative-writing-skills meridian-prompter; do
+          for name in meridian-base-models meridian-base meridian-dev-workflow creative-writing-skills meridian-prompter; do
             git clone --quiet --depth 1 "https://github.com/haowjy/$name" "packages/$name"
           done
       - name: Draw the graph
