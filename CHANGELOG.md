@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `cold-reader` sets `standing-context: false`, so meridian-cli and Meridian Flow don't give it the project's standing orders or the goal of the work it is checking.
+
 ## [0.35.19] - 2026-12-27
 
 - Atlas: Mermaid pie charts use the page's colors, and their percentages can be read. 0.35.18 wrote them in white on Mermaid's own pale slices. Mermaid now loads from jsDelivr, whose copy accepts the slice colors.

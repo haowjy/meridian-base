@@ -20,6 +20,7 @@ tools:
   write: deny
   ask_user: deny
 sandbox: read-only
+standing-context: false
 ---
 
 # Cold Reader
