@@ -14,8 +14,9 @@ A viewer and a check for a project's atlas pages. The pages and the config are t
 project's; this directory holds no content and names no project. [README.md](README.md) says how
 to adopt it and lists the config; [example/](example/) is a working toy.
 
-- This directory's source is the `/atlas` skill in meridian-base: a project copies it unchanged,
-  and the project's `check.mjs` fails when its copy differs from the installed skill's. Fix the engine there.
+- Projects install this directory as a package from a release tag ([README.md](README.md#adopting-it)). They import
+  [`check-pages.mjs`](check-pages.mjs), [`imports.mjs`](imports.mjs), [`js/pages.js`](js/pages.js) and [`vite-plugin.mjs`](vite-plugin.mjs) by path, so moving a file or an
+  export breaks them when they upgrade.
 - Keep it free of project names: nothing here outside comments may name the project it is used in,
   its directories or its packages (the project's own paths belong in its `atlas.config.mjs`).
 - [`pages.js`](js/pages.js) parses a page and has no DOM and no Node APIs, so `check.mjs` and the viewer read
@@ -47,8 +48,8 @@ to adopt it and lists the config; [example/](example/) is a working toy.
 
 Run `node --test` in this directory after a change to [`routes.js`](js/routes.js), [`route-grid.js`](js/route-grid.js), [`frames.js`](js/frames.js) or
 [`layout.js`](js/layout.js): `test/routes.test.mjs` is what "a correct route" means and fails on any page of `example/` or of
-the atlas in `ATLAS_CONFIG` when set (a project runs `ATLAS_CONFIG=<its config> node --test tools/atlas`). Add a property to the test before relying on it.
-The tests use only Node's built-in `node:test` and `node:assert`, and ELK downloads itself on the first run, so nothing needs installing and no package manager is involved.
+the atlas in `ATLAS_CONFIG` when set (`ATLAS_CONFIG=<path to a project's config> node --test`). Add a property to the test before relying on it.
+The tests use only Node's built-in `node:test` and `node:assert`, and ELK downloads itself on the first run, so nothing needs installing. They stay in this repository: `.gitattributes` leaves them out of what is installed.
 
 The engine follows Biome (2-space indent, 100 columns, recommended rules).
 
