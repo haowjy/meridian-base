@@ -39,7 +39,12 @@ NO_ENTRY = re.compile(r"None\b\W*\w", re.I)
 MAX_ENTRY = 300
 NONE = re.compile(r"[-*\s]*None\b\W*\w", re.I)
 EXAMPLE_PARTS = ("Before", "After", "Source")
-ISSUE = re.compile(r"\b(?:Fixes|Closes|Part of)\s+(?:[\w.-]+/[\w.-]+)?#\d+", re.I)
+EXAMPLE_LABEL = re.compile(rf"\b(Task|{'|'.join(EXAMPLE_PARTS)})\b[*_ ]*:", re.I)
+ISSUE = re.compile(
+    r"\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?|part of):?\s+"
+    r"(?:(?:[\w.-]+/[\w.-]+)?#\d+|https://github\.com/[\w.-]+/[\w.-]+/issues/\d+)",
+    re.I,
+)
 MIN_EVIDENCE_WORDS = 6
 
 LEAKS = [
@@ -71,9 +76,11 @@ def check_body(body: str) -> list[str]:
         if name not in ("Changelog", "Evidence") and not re.search(r"\w", found.get(name.lower(), "")):
             problems.append(f"'## {name}' is missing or empty; write 'None.' and why if it doesn't apply")
     examples, issues = found.get("examples", ""), found.get("issues", "")
-    missing = [part for part in EXAMPLE_PARTS if not re.search(rf"\b{part}\b\W*:\W*\w", examples, re.I)]
+    labeled = EXAMPLE_LABEL.split(examples)
+    filled = {part.lower() for part, text in zip(labeled[1::2], labeled[2::2]) if re.search(r"\w", text)}
+    missing = [part for part in EXAMPLE_PARTS if part.lower() not in filled]
     if examples and missing and not NONE.match(examples):
-        problems.append(f"'## Examples' has no {', '.join(part + ':' for part in missing)} line; or write 'None: <why>'")
+        problems.append(f"'## Examples' has no text after {', '.join(part + ':' for part in missing)}; or write 'None: <why>'")
     if issues and not ISSUE.search(issues) and not NONE.match(issues):
         problems.append("'## Issues' links none; write 'Fixes #12' or 'Part of #12', or 'None: <why>'")
     problems += changelog_entries(found.get("changelog", ""))[1]
