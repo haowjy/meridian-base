@@ -6,7 +6,8 @@
 
 PACKAGE is a git checkout. DIR holds checkouts of the other packages, read at their HEAD,
 because a skill here is often loaded by an agent there. Each changed skill or agent gets its
-own diagram, split when it is too large to read. The graph says who receives a change, not
+own diagram, split when it is too large to read. It is drawn as if every package were
+installed, so what one package's mars.toml adds to another's agent counts too. The graph says who receives a change, not
 how they will behave.
 """
 
@@ -36,7 +37,7 @@ COLORS = {"added": "#2da44e", "removed": "#cf222e"}
 # An agent is one file; everything in a skill's folder belongs to it.
 ITEM = re.compile(r"(?:(agents)/(?!README|AGENTS)([\w-]+)\.md$|(skills)/([\w-]+)/)")
 PROMPT = re.compile(r"agents/[^/]+\.md$|skills/[^/]+/(?:SKILL\.md$|resources/.*\.md$)")
-FRONTMATTER = re.compile(r"---\n(.*?)^---\s*$", re.S | re.M)
+FRONTMATTER = re.compile(r"\A---\n(.*?)^---\s*$", re.S | re.M)
 NAME = re.compile(r"[\w-]+")
 MENTION = re.compile(r"`/([a-z][\w-]*)`")
 
@@ -63,6 +64,8 @@ class Graph:
         self.home: dict[str, str] = {}
         self.edges: set[Edge] = set()
         self.mentions: dict[str, set[str]] = defaultdict(set)
+        self.words: dict[str, int] = {}
+        self.appended: dict[str, str] = defaultdict(str)
 
     def add_package(self, name: str, repo: Path, ref: str) -> None:
         paths = git(repo, "ls-tree", "-r", "--name-only", ref).splitlines()
@@ -74,6 +77,8 @@ class Graph:
             text = git(repo, "show", f"{ref}:{path}")
             for skill in MENTION.findall(text):
                 self.mentions[f"skills/{skill}"].add(item)
+            if path in (f"{item}.md", f"{item}/SKILL.md"):
+                self.words[item] = len(FRONTMATTER.sub("", text.replace("\r", ""), count=1).split())
             if item.startswith("agents/"):
                 self.add_agent(f"{name}/{path}", item.removeprefix("agents/"), frontmatter(f"{name}/{path}", text))
         if "mars.toml" in paths:
@@ -81,6 +86,10 @@ class Graph:
             # A package can give another package's agent more skills or subagents.
             for agent, fields in config.get("package", {}).get("agents", {}).items():
                 self.add_agent(f"{name}/mars.toml", agent, fields)
+                extra = fields.get("append-instructions") or []
+                for line in [extra] if isinstance(extra, str) else extra:
+                    if line != "...":
+                        self.appended[f"agents/{agent}"] += f"{line}\n"
 
     def add_agent(self, source: str, agent: str, fields: dict) -> None:
         if not NAME.fullmatch(agent):
@@ -103,6 +112,12 @@ class Graph:
                 if not isinstance(name, str) or not NAME.fullmatch(name):
                     fail(f"{source}: a name under '{kind}' is not a plain skill or agent name")
                 self.edges.add(Edge(f"agents/{agent}", f"{folder}/{name}", kind))
+
+
+    def words_at_start(self, agent: str) -> int:
+        """The agent's own text, what mars.toml appends to it, and the skills it always loads; their resources load later."""
+        loaded = {edge.item for edge in self.edges if edge.agent == agent and edge.kind == LOADS}
+        return self.words[agent] + len(self.appended.get(agent, "").split()) + sum(self.words.get(item, 0) for item in loaded)
 
 
 def fail(message: str) -> None:
@@ -141,6 +156,9 @@ def changed_pieces(repo: Path, base: str, head: str, before: Graph, after: Graph
     for path in git(repo, "diff", "--name-only", "--no-renames", f"{base}...{head}").splitlines():
         if item := item_of(path):
             pieces[item] = "changed"
+    for agent in before.appended.keys() | after.appended.keys():
+        if before.appended.get(agent) != after.appended.get(agent):
+            pieces[agent] = "changed"
     # An overlay in mars.toml changes a connection without touching either end's file.
     for edge in before.edges ^ after.edges:
         if edge.agent not in pieces and edge.item not in pieces:
@@ -229,6 +247,29 @@ def section(item: str, state: str, before: Graph, after: Graph, home: dict[str, 
     return "\n\n".join(out)
 
 
+def sizes(before: Graph, after: Graph) -> str:
+    """What each agent reads before its first task, where this change moves it."""
+    changes = []
+    for agent in after.words:
+        if agent.startswith("agents/"):
+            old = before.words_at_start(agent) if agent in before.words else 0
+            new = after.words_at_start(agent)
+            if old != new:
+                changes.append((agent, old, new))
+    if not changes:
+        return ""
+    changes.sort(key=lambda change: (-abs(change[2] - change[1]), change[0]))
+    rows = ["| Agent | Words before | Words after | Change |", "|---|---:|---:|---:|"]
+    for agent, old, new in changes:
+        change = f"{new - old:+,} ({(new - old) / old:+.1%})" if old else "new"
+        rows.append(f"| `{label(agent)}` | {old:,} | {new:,} | {change} |")
+    return (
+        "### What agents read at the start\n\n"
+        "Each agent's own prompt and the skills it always loads, for the agents whose total changes.\n\n"
+        + "\n".join(rows)
+    )
+
+
 def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path]) -> str:
     before = Graph()
     for other, path in others.items():
@@ -262,6 +303,8 @@ def report(repo: Path, name: str, base: str, head: str, others: dict[str, Path])
     out += drawn[:OPEN_PIECES]
     if rest := drawn[OPEN_PIECES:]:
         out.append(f"<details><summary>{len(rest)} more, with a smaller reach</summary>\n\n" + "\n\n".join(rest) + "\n\n</details>")
+    if table := sizes(before, after):
+        out.insert(0, table)
     return "\n\n".join(out)
 
 
