@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+- `/intent-modeling`: separate the human's binding decisions (goals, taste, tradeoffs) from their factual claims and premises (leads to verify against code, the running system, or primary sources before acting or publishing, pushing back plainly with evidence when they clash).
+
 ## [0.35.23] - 2026-12-28
 
 - `/kb-capture` and `kb_metrics.py`: report crowded flat directories (`--flat-threshold`), heavy hubs/indexes (`--hub-links`, unique in-tree links), and heaviest retrieval path-word chains; treat flatness and hub size as retrieval diagnostics alongside hop depth, run `kb_metrics.py` on incremental adds to growing folders/indexes, and strip work-dir/spawn jargon from ordinary KB prose while keeping recurring-mistakes provenance.
