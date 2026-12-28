@@ -4,6 +4,18 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+
+- projects install the Markdown atlas engine as a pinned package from a release tag, instead of copying its folder in. It adds the commands `atlas-md-check`, `atlas-md-serve` and `atlas-md-layout`. ([#44](https://github.com/haowjy/meridian-base/pull/44))
+
+### Fixed
+
+- `check.mjs` passed without checking anything when it was run through a linked folder, as an installed package is. ([#44](https://github.com/haowjy/meridian-base/pull/44))
+
+### Removed
+
+- the atlas check no longer compares a project's copy of the engine with the installed skill. ([#44](https://github.com/haowjy/meridian-base/pull/44))
+
 ## [0.35.28] - 2026-12-28
 
 ### Fixed
