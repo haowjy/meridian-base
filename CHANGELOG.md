@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+
+- `/atlas` loads its viewer's libraries from a CDN instead of shipping them, so the skill is 664 KB instead of 2.6 MB. The viewer now needs a network connection. ([#42](https://github.com/haowjy/meridian-base/pull/42))
+- the atlas layout command, and the check when only some of a page's boxes have saved positions, download ELK (the layout library) once per machine and keep it in `~/.cache/atlas`. ([#42](https://github.com/haowjy/meridian-base/pull/42))
+
 ## [0.35.26] - 2026-12-28
 
 - `/kb-capture`: scope source-verification to brief claims that contradict existing docs or look unclear, instead of re-verifying every clean claim in the brief.
