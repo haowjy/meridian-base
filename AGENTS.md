@@ -9,8 +9,7 @@ agent a skill names doesn't resolve for them (meridian-dev-workflow's `AGENTS.md
 ## Atlas code
 
 `skills/atlas` and `runtime/atlas` are code as well as prose: lint and format them with
-`bunx @biomejs/biome@2.6.9 check --write skills/atlas runtime/atlas` (`biome.json`; `assets/atlas/vendor/` is
-third-party and excluded) and test with `node --test skills/atlas/test/*.test.mjs`.
+`bunx @biomejs/biome@2.6.9 check --write skills/atlas runtime/atlas` (`biome.json`) and test with `node --test skills/atlas/test/*.test.mjs`.
 `skills/atlas/scripts/parser.js` is shared between the browser runtime (`runtime/atlas/atlas.js`) and the
 fail-closed validator (`skills/atlas/scripts/atlas-check.mjs`).
 
