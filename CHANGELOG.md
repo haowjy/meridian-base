@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.21] - 2026-12-28
+
 - `kb-lead`: move `knowledge-layers` from `skills.load` to `skills.available` (cutting eager skill text by ~39% while keeping `qi-maintenance` eager for its capture-time gap test).
 - Add and reorder budget-model fallbacks (`haiku`, `hy4-flash`, `luna`, `glm-flash`) across `kb-lead`, `cold-reader`, `explorer`, `session-miner`, `subagent`, and `web-researcher`, keeping each agent's existing default model.
 
