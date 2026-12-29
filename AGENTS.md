@@ -21,10 +21,10 @@ a dependency here, so every package on top of this one gets them. Add a model or
 
 ## Skill cascades
 
-`subagents:` in a skill gives spawn permission to every agent that loads it, even one with `agent: deny`. The PR's graph check fails when a change does that to an agent in any of the five packages. To look before you push, or to see how every agent and skill connects, run it with the other packages checked out beside this one:
+`subagents:` in a skill gives spawn permission to every agent that loads it, even one with `agent: deny`. The PR's graph check fails when a change does that to an agent in any of the five packages. To look before you push, or to see how every agent and skill connects, run it with `PACKAGES` set to the folder that holds up-to-date checkouts of all five:
 
 ```bash
-uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages .. --check     # or --show now
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --check     # or --show now
 ```
 
 ## Watching

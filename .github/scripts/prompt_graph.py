@@ -579,6 +579,8 @@ def main() -> None:
     others = {}
     if args.packages:
         others = {p.name: p for p in sorted(args.packages.iterdir()) if (p / "mars.toml").exists() and p.name != name}
+        if not others:
+            fail(f"{args.packages}: no other package is checked out there")
     before, after = load(args.package, name, args.base, args.head, others)
     leaks, new = leak_report(before, after)
     if args.check:
