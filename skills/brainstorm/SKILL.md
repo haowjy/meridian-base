@@ -7,7 +7,7 @@ description: >
   (scrap instead of patch), and shortlist for spark before feasibility.
 model-invocable: false
 skills:
-  available: [grill]
+  available: [grill, research-web]
 metadata:
   type: mode-shift
 ---
