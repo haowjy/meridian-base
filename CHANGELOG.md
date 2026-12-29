@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.35.30] - 2026-12-29
+
 ### Changed
 
 - hide 18 internal and worker skills from `/` menus (`user-invocable: false`) and declare Mars 0.56.14 skill cascades (`skills:` / `subagents:`) across agents and skills. ([#46](https://github.com/haowjy/meridian-base/pull/46))
