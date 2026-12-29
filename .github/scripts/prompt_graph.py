@@ -52,10 +52,11 @@ LOOKS = (
     "  classDef hidden fill:#eaeef2,stroke:#57606a,color:#000,stroke-dasharray:4",
 )
 KEY = (
-    "Open an agent to see everything it gets, each thing drawn from the skill that brings it. Thick arrow: always loaded. "
+    "Open an agent to see everything it gets, each thing drawn from what brings it; things that arrive the same way share a box. Thick arrow: always loaded. "
     "Dotted: loaded when needed. Thin: an agent it can launch. Blue: an agent. Green: a skill people can start from the `/` menu. "
     "Gray, dashed: a skill hidden from it."
 )
+WIDE = '%%{init: {"flowchart": {"wrappingWidth": 400}}}%%'  # keeps a name on one line
 KEEP = "..."  # in an overlay's list: what the layers below have
 
 # An agent is one file; everything in a skill's folder belongs to it.
@@ -426,30 +427,43 @@ def fold(title: str, *body: str) -> str:
 
 
 def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
-    """Everything one agent gets, each thing drawn from what brings it, with what differs in color."""
+    """Everything one agent gets, each thing drawn from what brings it, with what differs in color.
+
+    Things that arrive the same way and bring nothing themselves share a box, so a lead's forty
+    don't make forty arrows.
+    """
 
     def steps(graph: Graph) -> set[Edge]:
         return {Edge(via or agent, edge.item, edge.kind) for edge, via in graph.edges.items() if edge.source == agent}
 
     old, new = steps(before), steps(after)
-    edges = sorted(old | new, key=lambda edge: (edge.source != agent, edge.source, KINDS.index(edge.kind), edge.item))
-    edges = [edge for edge in edges if edge.kind != RUNS_ON or (edge in old) != (edge in new)]
-    ids = {agent: "n0"}
-    for edge in edges:
-        for end in (edge.source, edge.item):
-            ids.setdefault(end, f"n{len(ids)}")
+    bringers = {edge.source for edge in old | new}
     hidden = after.hidden | (before.hidden - after.names.keys())
-    lines = ["```mermaid", "flowchart LR"]
-    for item, node in ids.items():
-        look = "menu" if item.startswith("skills/") and item not in hidden else "hidden" if item in hidden else "agent"
-        lines.append(f'  {node}["{label(item)}"]:::{look}')
-    styles = []
-    for number, edge in enumerate(edges):
-        status = "same" if edge in old and edge in new else "added" if edge in new else "removed"
+    boxes: dict[tuple, list[str]] = defaultdict(list)
+    for edge in sorted(old | new, key=lambda edge: (edge.source != agent, edge.source, KINDS.index(edge.kind), edge.item)):
+        kept = all(Edge(agent, edge.item, edge.kind) in graph.edges for graph in (before, after))
+        if edge in old and edge in new:
+            status = "same"
+        elif kept:  # it has it either way, through something else: one arrow, not a loss and a gain
+            status = "moved" if edge in new else ""
+        else:
+            status = "added" if edge in new else "removed"
+        if not status or (edge.kind == RUNS_ON and status == "same"):
+            continue
+        look = "agent" if not edge.item.startswith("skills/") else "hidden" if edge.item in hidden else "menu"
+        alone = edge.item if edge.item in bringers else ""
+        boxes[edge.source, edge.kind, status, look, alone].append(label(edge.item))
+    ids = {agent: "n0"}
+    lines = ["```mermaid", WIDE, "flowchart LR", f'  n0["{label(agent)}"]:::agent']
+    arrows, styles = [], []
+    for number, ((source, kind, status, look, alone), names) in enumerate(boxes.items()):
+        node = ids.setdefault(alone or f"box {number}", f"n{len(ids)}")
+        lines.append(f'  {node}["{"<br/>".join(names)}"]:::{look}')
         text = "" if status == "same" else f'|"{status}"|'
-        lines.append(f"  {ids[edge.source]} {ARROWS[edge.kind]}{text} {ids[edge.item]}")
-        if status != "same":
+        arrows.append((source, f"{ARROWS[kind]}{text} {node}"))
+        if status in COLORS:
             styles.append(f"  linkStyle {number} stroke:{COLORS[status]},stroke-width:3px")
+    lines += [f"  {ids[source]} {arrow}" for source, arrow in arrows]
     return "\n".join([*lines, *styles, *LOOKS, "```"])
 
 
