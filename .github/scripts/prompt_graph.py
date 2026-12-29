@@ -267,6 +267,10 @@ def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
+def package_name(repo: Path, ref: str) -> str:
+    return tomllib.loads(git(repo, "show", f"{ref}:mars.toml"))["package"]["name"]
+
+
 def label(item: str) -> str:
     folder, name = item.split("/", 1)
     return f"/{name}" if folder == "skills" else name
@@ -575,10 +579,12 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="only look for agents handed subagents they must not start")
     args = parser.parse_args()
 
-    name = tomllib.loads(git(args.package, "show", f"{args.head}:mars.toml"))["package"]["name"]
+    name = package_name(args.package, args.head)
     others = {}
     if args.packages:
-        others = {p.name: p for p in sorted(args.packages.iterdir()) if (p / "mars.toml").exists() and p.name != name}
+        checkouts = [path for path in sorted(args.packages.iterdir()) if (path / "mars.toml").exists()]
+        # By the name inside: a worktree's folder is named after its branch.
+        others = {other: path for path in checkouts if (other := package_name(path, "HEAD")) != name}
         if not others:
             fail(f"{args.packages}: no other package is checked out there")
     before, after = load(args.package, name, args.base, args.head, others)
