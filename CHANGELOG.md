@@ -4,6 +4,15 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+
+- hide 18 internal and worker skills from `/` menus (`user-invocable: false`) and declare Mars 0.56.14 skill cascades (`skills:` / `subagents:`) across agents and skills. ([#46](https://github.com/haowjy/meridian-base/pull/46))
+- launchers (`/cold-reader`, `/kb-lead`, `/session-miner`, `/web-researcher`) now load their hidden worker skills directly on skills-only hosts instead of asking users to type hidden commands. ([#46](https://github.com/haowjy/meridian-base/pull/46))
+
+### Fixed
+
+- the Markdown atlas instructions say that adding the engine to a project needs pnpm 11 or later. With pnpm 10, it installs once and then breaks on a clean install. ([#45](https://github.com/haowjy/meridian-base/pull/45))
+
 ## [0.35.29] - 2026-12-28
 
 ### Changed
