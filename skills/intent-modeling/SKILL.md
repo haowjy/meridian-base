@@ -1,7 +1,10 @@
 ---
 name: intent-modeling
 description: "Use before acting on human instructions: separate what they said from what they meant."
+user-invocable: false
 model-invocable: false
+skills:
+  available: [explore-and-engage, knowledge-layers]
 metadata:
   type: principle
 ---

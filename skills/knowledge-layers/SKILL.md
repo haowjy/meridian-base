@@ -1,7 +1,10 @@
 ---
 name: knowledge-layers
 description: "Use when deciding where knowledge goes or reading/writing durable docs: AGENTS.md and .context/ beside what they describe, the KB, and work directories."
+user-invocable: false
 model-invocable: false
+skills:
+  available: [qi-layer, work-artifacts, kb-capture, intent-modeling, llm-writing, md-validation]
 metadata:
   type: reference
 ---

@@ -12,8 +12,7 @@ models:
   - grok
 effort: medium
 skills:
-  load: [cold-reader-skill, llm-writing]
-  available: [intent-modeling]
+  load: [cold-reader-skill]
 tools:
   bash: allow
   agent: deny

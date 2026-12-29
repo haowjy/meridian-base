@@ -1,7 +1,10 @@
 ---
 name: work-artifacts
 description: "Load when work must survive compaction, crashes or a new session, or be shared with other agents: the work directory holds the current state, and what the work moved past is deleted."
+user-invocable: false
 model-invocable: false
+skills:
+  available: [qi-layer]
 metadata:
   type: principle
 ---

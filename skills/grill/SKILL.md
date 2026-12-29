@@ -5,6 +5,8 @@ description: >
   is for, then walk down its decision tree, each question with a
   recommended answer.
 model-invocable: false
+skills:
+  available: [explore-and-engage]
 metadata:
   type: mode-shift
 ---

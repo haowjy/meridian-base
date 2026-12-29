@@ -2,6 +2,9 @@
 name: first-principles
 description: 'Use when the problem''s framing is in question — inherited constraints, copied architectures or UIs, stalled attempts, or the user asks for first principles: check primary sources and references, separate verified facts from assumptions, and settle with the user which foundational issues to solve.'
 model-invocable: false
+skills:
+  available: [explore-and-engage, research-web]
+subagents: [explorer, web-researcher, session-miner]
 metadata:
   type: mode-shift
 ---
