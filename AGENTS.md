@@ -21,10 +21,11 @@ a dependency here, so every package on top of this one gets them. Add a model or
 
 ## Skill cascades
 
-`subagents:` in a skill gives spawn permission to every agent that loads it, even one with `agent: deny`. The PR's graph check fails when a change does that to an agent in any of the five packages. To look before you push, or to see how every agent and skill connects, run it with `PACKAGES` set to the folder that holds up-to-date checkouts of all five:
+`subagents:` in a skill lets every agent that loads it start those agents, even one with `agent: deny`. That is allowed, but it can surprise: the graph on a PR lists each such agent, in any of the five packages, to confirm. To see it before pushing, or how agents and skills connect, set `PACKAGES` to a folder with up-to-date checkouts of all five and run:
 
 ```bash
-uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --check     # or --show now
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --show now    # everything
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --agent kb-lead muse    # one agent at a time
 ```
 
 ## Watching

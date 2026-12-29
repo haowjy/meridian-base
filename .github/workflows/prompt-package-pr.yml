@@ -117,14 +117,6 @@ jobs:
           else
             gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@graph.md --silent
           fi
-      # Last, so the graph that explains a failure is already posted.
-      - name: No agent is newly handed subagents it must not start
-        env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          uv run --quiet --no-project --with pyyaml python tools/.github/scripts/prompt_graph.py package \
-            --packages packages --base "origin/$BASE_REF" --head "$HEAD_SHA" --check
 
   prompts:
     name: Prompt lint
