@@ -21,7 +21,11 @@ a dependency here, so every package on top of this one gets them. Add a model or
 
 ## Skill cascades
 
-`subagents:` in a skill gives spawn permission to every agent that loads it, even one with `agent: deny`. Before adding `subagents:` to a skill, check which agents load it here and in the packages that depend on this one.
+`subagents:` in a skill gives spawn permission to every agent that loads it, even one with `agent: deny`. The PR's graph check fails when a change does that to an agent in any of the five packages. To look before you push, or to see how every agent and skill connects, run it with the other packages checked out beside this one:
+
+```bash
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages .. --check     # or --show now
+```
 
 ## Watching
 - **Skill cascades and `user-invocable: false` (`requires-mars = ">=0.56.14"`, 29 Dec 2026).** On the next runs: worker and internal skills stay off the `/` menu in Claude Code, agy, and Meridian Flow (Codex, OpenCode, and Pi ignore the field), thinned `cold-reader`, `kb-lead`, and `web-researcher` agents keep their cascaded skills and subagents, and the four launchers (`/cold-reader`, `/kb-lead`, `/session-miner`, `/web-researcher`) load their worker skills themselves where there are no subagents. Watch for a host that can't open a hidden `*-skill`, and for a lead that loads a `*-skill` inline instead of spawning its agent.
