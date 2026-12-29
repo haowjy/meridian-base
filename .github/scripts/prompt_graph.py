@@ -12,8 +12,8 @@ It is drawn as if every package were installed, so what one package's mars.toml 
 another's agent counts too. The graph says who receives a change, not how they will behave.
 
 --agent draws only the agents named, one by one, each with everything it gets; `all` draws
-every agent. An agent whose tools deny starting agents, but that a skill it loads hands some,
-is listed first for a person to confirm.
+every agent. An agent that a skill lets start agents, when it couldn't before the change or
+its tools say `agent: deny`, is listed first for a person to confirm.
 """
 
 from __future__ import annotations
@@ -52,9 +52,9 @@ LOOKS = (
     "  classDef hidden fill:#eaeef2,stroke:#57606a,color:#000,stroke-dasharray:4",
 )
 KEY = (
-    "Open an agent to see everything it gets, each thing drawn from what brings it; things that arrive the same way share a box. Thick arrow: always loaded. "
-    "Dotted: loaded when needed. Thin: an agent it can launch. Blue: an agent. Green: a skill people can start from the `/` menu. "
-    "Gray, dashed: a skill hidden from it."
+    "In an agent's diagram, each thing is drawn from what brings it, and things that arrive the same way share a box. Thick arrow: always loaded. "
+    "Dotted: loaded when needed. Thin: an agent it can launch. Blue: an agent. Green: a skill in the `/` menu, for people to start. "
+    "Gray, dashed: a skill hidden from that menu."
 )
 WIDE = '%%{init: {"flowchart": {"wrappingWidth": 400}}}%%'  # keeps a name on one line
 KEEP = "..."  # in an overlay's list: what the layers below have
@@ -100,8 +100,8 @@ class Graph:
         self.words: dict[str, int] = {}
         self.appended: dict[str, list[str]] = {}
         self.hidden: set[str] = set()  # skills people can't start with /name
-        self.denied: set[str] = set()  # agents whose tools deny starting agents
-        self.blocked: set[str] = set()  # agents the Meridian CLI never lets start agents
+        self.denied: set[str] = set()  # agents whose tools say `agent: deny`
+        self.may_spawn: dict[str, bool] = {}  # what an agent's profile settles, whatever its `subagents`
         self.overlays: dict[str, dict] = {}
         self.dependencies: dict[str, set[str]] = {}
 
@@ -133,10 +133,13 @@ class Graph:
                     if fields.get("user-invocable") is False:
                         self.hidden.add(item)
                 else:
-                    if denies_spawn(fields, package_tools):
+                    tools = {**tool_rules(package_tools), **tool_rules(fields.get("tools"))}
+                    if tools.get("agent", tools.get("*")) == "deny":
                         self.denied.add(item)
-                    if blocks_spawn(fields):
-                        self.blocked.add(item)
+                    cli = (fields.get("harness-overrides") or {}).get("meridian-cli") or {}
+                    spawn = (cli.get("capabilities") or {}).get("spawn")
+                    if spawn is not None or fields.get("mode") == "primary":
+                        self.may_spawn[item] = spawn is not False
 
     def settle(self) -> None:
         """Apply what packages add to each other's agents, then follow what loaded skills bring."""
@@ -174,13 +177,13 @@ class Graph:
             edge = Edge(edge.source, via, LOADS)
         return steps
 
-    def conflicts(self) -> list[Edge]:
-        """Agents whose tools deny starting agents, each with one that a skill it loads hands it all the same."""
-        return sorted(
-            edge
-            for edge, via in self.edges.items()
-            if via and edge.kind == LAUNCHES and edge.source in self.denied - self.blocked
-        )
+    def can_spawn(self, agent: str) -> bool:
+        """The Meridian CLI's rule (`resolve_spawn_access`): the profile's setting, else whether it has subagents at all.
+
+        Its tools' `agent: deny` doesn't count there; other apps go by that.
+        """
+        has_subagents = any(edge.source == agent and edge.kind == LAUNCHES for edge in self.edges)
+        return self.may_spawn.get(agent, has_subagents)
 
 
 def expand(own: dict[str, list[str]], skills: dict[str, dict[str, list[str]]]) -> dict[tuple[str, str], str | None]:
@@ -238,19 +241,10 @@ def overlay(source: str, items: list, below: list[str], allowed: re.Pattern = NA
     return out
 
 
-def denies_spawn(fields: dict, package_tools: dict | None = None) -> bool:
-    tools = fields.get("tools") or {}
-    if not isinstance(tools, dict):
-        tools = {}
-    action = next((a for tool, a in tools.items() if str(tool).lower() in SPAWN_TOOL), None)
-    if action is None and isinstance(package_tools, dict):
-        action = next((a for tool, a in package_tools.items() if str(tool).lower() in SPAWN_TOOL), None)
-    return (action if action is not None else tools.get("*")) == "deny"
-
-
-def blocks_spawn(fields: dict) -> bool:
-    cli = (fields.get("harness-overrides") or {}).get("meridian-cli") or {}
-    return (cli.get("capabilities") or {}).get("spawn") is False
+def tool_rules(tools: object) -> dict[str, object]:
+    """A `tools` table by the name Mars gives each tool, where that is about starting agents."""
+    named = ((str(tool).lower(), action) for tool, action in (tools.items() if isinstance(tools, dict) else ()))
+    return {"agent" if tool in SPAWN_TOOL else tool: action for tool, action in named}
 
 
 def check_name(source: str, name: object, allowed: re.Pattern) -> None:
@@ -423,7 +417,7 @@ def lists(graph: Graph, item: str, kind: str) -> str:
 def summary(graph: Graph, agent: str) -> str:
     """An agent's name and what its diagram can't show."""
     text = f"{graph.words_at_start(agent):,} words at the start"
-    if agent in graph.blocked or agent in graph.denied and not lists(graph, agent, LAUNCHES):
+    if not graph.can_spawn(agent):
         text += ", can't start agents"
     return text
 
@@ -493,34 +487,28 @@ def agent_report(agent: str, before: Graph, after: Graph, show: list[str]) -> st
 
 
 def state(graph: Graph, other: Graph | None = None) -> str:
-    """Every agent on its own and the skills of each package; with `other`, only those that differ from it."""
+    """Every agent on its own and the skills of each package; with `other`, only what is connected differently there."""
 
-    def views(graph: Graph, package: str) -> tuple[dict[str, str], dict[str, str]]:
-        agents, skills = {}, {}
-        for item in sorted(item for item, home in graph.home.items() if home == package and item in graph.names):
-            if item.startswith("agents/"):
-                agents[item] = fold(f"<code>{label(item)}</code>: {summary(graph, item)}", agent_diagram(item, graph, graph))
-            else:
-                menu = "hidden" if item in graph.hidden else "yes"
-                cells = " | ".join(lists(graph, item, kind) for kind in (LOADS, AVAILABLE, LAUNCHES))
-                skills[item] = f"| `{label(item)}` | {menu} | {cells} |"
-        return agents, skills
+    def connections(graph: Graph, item: str) -> str:
+        if item.startswith("agents/"):
+            return agent_diagram(item, graph, graph)
+        menu = "hidden" if item in graph.hidden else "yes"
+        cells = " | ".join(lists(graph, item, kind) for kind in (LOADS, AVAILABLE, LAUNCHES))
+        return f"| `{label(item)}` | {menu} | {cells} |"
 
-    out = []
-    for package in sorted(set(graph.home.values())):
-        agents, skills = views(graph, package)
-        if other:
-            now = views(other, package)
-            agents, skills = (
-                {item: view for item, view in mine.items() if theirs.get(item) != view}
-                for mine, theirs in zip((agents, skills), now, strict=True)
-            )
-        if not agents and not skills:
+    packages: dict[str, dict[str, str]] = defaultdict(dict)
+    for item in sorted(graph.names):
+        view = connections(graph, item)
+        if other and item in other.names and connections(other, item) == view:
             continue
-        out += [f"#### {package}", *agents.values()]
-        if skills:
+        packages[graph.home[item]][item] = view
+    out = []
+    for package, views in sorted(packages.items()):
+        out.append(f"#### {package}")
+        out += [fold(f"<code>{label(item)}</code>: {summary(graph, item)}", view) for item, view in views.items() if item.startswith("agents/")]
+        if skills := [view for item, view in views.items() if item.startswith("skills/")]:
             head = "| Skill | In the `/` menu | Brings along | Names for when needed | Hands work to |\n|---|---|---|---|---|"
-            out.append(fold(f"{len(skills)} skills" if len(skills) > 1 else "1 skill", "\n".join([head, *skills.values()])))
+            out.append(fold("Skills", "\n".join([head, *skills])))
     return "\n\n".join(out)
 
 
@@ -583,20 +571,23 @@ def menu(before: Graph, after: Graph) -> str:
     return "#### The `/` menu\n\n" + "\n".join(lines) if lines else ""
 
 
-def conflict_report(before: Graph, after: Graph, agents: list[str]) -> str:
-    found = [edge for edge in after.conflicts() if edge.source in agents]
-    if not found:
+def to_confirm(before: Graph, after: Graph, agents: list[str]) -> str:
+    """Agents that can start agents only because of a skill, where that may not be meant."""
+    lines = []
+    for edge in sorted(edge for edge, via in after.edges.items() if via and edge.kind == LAUNCHES and edge.source in agents):
+        agent = edge.source
+        could = agent not in before.names or before.can_spawn(agent)
+        if not after.can_spawn(agent) or (could and agent not in after.denied):
+            continue
+        why = [text for text, holds in (("couldn't start any before", not could), ("`agent: deny`", agent in after.denied)) if holds]
+        path = " → ".join(f"`{label(item)}`" for item in [agent, *after.route(edge), edge.item])
+        lines.append(f"- {path} ({', '.join(why)})" + ("" if edge in before.edges else " **new**"))
+    if not lines:
         return ""
-    old = set(before.conflicts())
-    lines = [
-        "- " + " → ".join(f"`{label(item)}`" for item in [edge.source, *after.route(edge), edge.item])
-        + ("" if edge in old else " (**new**)")
-        for edge in found
-    ]
     return (
         "### Confirm: should these agents start agents?\n\n"
-        "Their tools say `agent: deny`, but a skill they load lists `subagents`, so the Meridian CLI lets them start those agents "
-        "while other apps don't. If that isn't meant, take the name out of the skill, stop loading the skill, or set "
+        "A skill each one loads lists `subagents`, so the Meridian CLI lets it start them, even when its tools say `agent: deny`. "
+        "If that isn't meant, take the name out of the skill, stop loading the skill, or set "
         "`harness-overrides.meridian-cli.capabilities.spawn: false` on the agent.\n\n" + "\n".join(lines)
     )
 
@@ -665,23 +656,18 @@ def main() -> None:
     chosen = known if not args.agent or "all" in args.agent else [f"agents/{agent}" for agent in args.agent]
     if unknown := [label(agent) for agent in chosen if agent not in known]:
         fail(f"no agent is named {', '.join(unknown)}")
-    conflicts = conflict_report(before, after, chosen)
+    confirm = to_confirm(before, after, chosen)
     if args.agent:
-        print("\n\n".join(filter(None, [conflicts, *(agent_report(agent, before, after, args.show) for agent in chosen)])))
+        print("\n\n".join(filter(None, [confirm, KEY, *(agent_report(agent, before, after, args.show) for agent in chosen)])))
         return
-    def before_part() -> str:
-        if was := state(before, after):
-            return f"### Before\n\nWhat isn't listed was the same.\n\n{was}"
-        if before.names.keys() != after.names.keys():
-            return "### Before\n\nNo existing agent or skill changed; only new ones were added."
-        return "### Before\n\nThe same as now."
-
+    was = state(before, after)
     parts = {
-        "now": lambda: f"### Now\n\n{KEY}\n\n{state(after)}",
-        "before": before_part,
+        "now": lambda: "### Now\n\n" + fold("Every agent and skill", KEY, state(after)),
+        "before": lambda: "### Before\n\n"
+        + (fold("The agents and skills that were connected differently", was) if was else "Every agent and skill that existed had the same connections."),
         "changes": lambda: changes(args.package, args.base, args.head, before, after),
     }
-    print("\n\n".join(filter(None, [conflicts, *(parts[part]() for part in PARTS if part in args.show)])))
+    print("\n\n".join(filter(None, [confirm, *(parts[part]() for part in PARTS if part in args.show)])))
 
 
 if __name__ == "__main__":

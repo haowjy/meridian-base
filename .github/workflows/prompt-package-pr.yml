@@ -100,7 +100,9 @@ jobs:
             { printf '[See every connection now and before on the run page](%s); they are too long for a comment.\n\n' "$RUN"; graph --show changes; } > full.md
           fi
           if ! fits full.md; then
-            { awk '/^### Confirm:/,/^### Changes/{if (!/^### Changes/) print}' full.md; printf '### Changes\n\nToo many diagrams for a comment: [see them on the run page](%s).\n' "$RUN"; } > tmp.md && mv tmp.md full.md
+            # What needs confirming comes before the changes, and stays.
+            { sed '/^### Changes/,$d' full.md; printf '### Changes\n\nToo many diagrams for a comment: [see them on the run page](%s).\n' "$RUN"; } > short.md
+            mv short.md full.md
           fi
           { echo '<!-- prompt-graph -->'; cat full.md; } > graph.md
       # A fork's token can't comment; its graph is on the run's summary page.
