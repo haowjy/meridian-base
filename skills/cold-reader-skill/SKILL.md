@@ -1,10 +1,14 @@
 ---
 name: cold-reader-skill
 description: >
-  Worker method for `cold-reader` (or a fresh skills-only chat): reads durable
-  docs strictly as their named outside reader in two passes — where the reader
-  stalls and what was written for somebody else — without editing.
+  Worker method for the `cold-reader` agent, or for `/cold-reader` in a fresh
+  chat without subagents: reads durable docs strictly as their named outside
+  reader in two passes — where the reader stalls and what was written for
+  somebody else — without editing.
+user-invocable: false
 model-invocable: false
+skills:
+  load: [llm-writing]
 metadata:
   type: mode-shift
 ---

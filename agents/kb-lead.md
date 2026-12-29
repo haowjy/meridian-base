@@ -14,10 +14,8 @@ models:
   - luna
   - glm-flash
 effort: medium
-subagents: [explorer, session-miner, cold-reader]
 skills:
-  load: [kb-lead-skill, kb-capture, qi-maintenance, llm-writing]
-  available: [knowledge-layers, work-artifacts, qi-layer, shared-dao, intent-modeling, shared-workspace, md-validation]
+  load: [kb-lead-skill]
 tools:
   bash: allow
   read: allow

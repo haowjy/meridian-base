@@ -1,11 +1,15 @@
 ---
 name: kb-lead-skill
 description: >
-  Worker method for `kb-lead` (or any session recording choices into a project
-  KB or sweeping/restructuring a docs tree): organizes secondary docs for
-  empty-context agent retrieval using `/kb-capture`, `/qi-maintenance`, and
-  `/llm-writing`.
+  Worker method for the `kb-lead` agent, or for `/kb-lead` where subagents
+  aren't available: organizes secondary docs for empty-context agent retrieval
+  using `/kb-capture`, `/qi-maintenance`, and `/llm-writing`.
+user-invocable: false
 model-invocable: false
+skills:
+  load: [kb-capture, qi-maintenance, llm-writing]
+  available: [knowledge-layers, work-artifacts, qi-layer, shared-dao, intent-modeling, shared-workspace, md-validation]
+subagents: [explorer, session-miner, cold-reader]
 metadata:
   type: mode-shift
 ---

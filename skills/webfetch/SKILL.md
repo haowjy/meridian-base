@@ -1,7 +1,10 @@
 ---
 name: webfetch
 description: "Use your built-in page fetch first. Load when you have none, its result came back blocked or nearly empty, or you need the page's exact text: `wfetch` renders JavaScript and escalates past blocks."
+user-invocable: false
 model-invocable: false
+skills:
+  available: [research-web]
 metadata:
   type: reference
 ---

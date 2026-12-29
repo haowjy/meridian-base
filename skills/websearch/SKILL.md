@@ -1,7 +1,10 @@
 ---
 name: websearch
 description: "Use your built-in web search first. Load when you have none, or its results came back blocked or thin: `wsearch` through SearXNG or TinyFish."
+user-invocable: false
 model-invocable: false
+skills:
+  available: [webfetch, research-web]
 metadata:
   type: reference
 ---

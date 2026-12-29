@@ -1,7 +1,10 @@
 ---
 name: kb-capture
 description: "Use when capturing what holds now into the KB, and leaving its work item current."
+user-invocable: false
 model-invocable: false
+skills:
+  available: [knowledge-layers, qi-layer, qi-maintenance, llm-writing, md-validation, work-artifacts]
 metadata:
   type: reference
 ---

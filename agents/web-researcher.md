@@ -13,7 +13,6 @@ models:
 effort: high
 skills:
   load: [research-web]
-  available: [webfetch, websearch]
 tools:
   bash: allow
   write: allow

@@ -3,6 +3,9 @@ name: correct
 description: "Use when the human asks to diagnose why an agent misbehaved, followed bad instructions, or keeps making a mistake: traces the cause across setup (AGENTS.md, .context/, standing orders, config, code) and installed prompt packages, fixes or proposes the local edit, and drafts an upstream issue."
 user-invocable: true
 model-invocable: false
+skills:
+  available: [knowledge-layers, qi-layer]
+subagents: [session-miner]
 metadata:
   type: mode-shift
 harness-overrides:

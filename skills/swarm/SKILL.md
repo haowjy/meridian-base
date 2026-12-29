@@ -2,6 +2,9 @@
 name: swarm
 description: "Fan out N parallel workers, drain them, and return one report. Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration too wide for a few ad-hoc spawns."
 model-invocable: false
+skills:
+  available: [research-web, work-artifacts]
+subagents: [subagent, explorer, web-researcher, session-miner]
 metadata:
   type: mode-shift
 ---

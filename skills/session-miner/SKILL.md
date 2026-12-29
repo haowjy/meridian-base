@@ -2,9 +2,12 @@
 name: session-miner
 description: >
   Mine past conversations for verbatim human quotes on a question: briefs and
-  spawns `session-miner`, or guides invoking `/session-miner-skill` without
+  spawns `session-miner`, or runs `/session-miner-skill` inline without
   subagents.
 model-invocable: false
+skills:
+  available: [session-miner-skill]
+subagents: [session-miner]
 metadata:
   type: mode-shift
 ---
@@ -18,5 +21,5 @@ Recover what the human actually said in earlier sessions.
 2. **Spawn `session-miner`:** on a host with subagents, spawn `session-miner`
    with that brief, then open the returned cursors yourself when surrounding
    context matters.
-3. **Without subagents (skills-only hosts):** ask the user to invoke
-   `/session-miner-skill` in this chat, then search the transcripts.
+3. **Without subagents (skills-only hosts):** load `/session-miner-skill`
+   directly in this chat, then search the transcripts.

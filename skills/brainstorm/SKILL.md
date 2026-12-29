@@ -6,6 +6,8 @@ description: >
   their raw sparks first, diverge past obvious defaults, stress-test reality
   (scrap instead of patch), and shortlist for spark before feasibility.
 model-invocable: false
+skills:
+  available: [grill, research-web]
 metadata:
   type: mode-shift
 ---
