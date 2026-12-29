@@ -47,14 +47,15 @@ USED_BY = {
 }
 COLORS = {"added": "#2da44e", "removed": "#cf222e"}
 LOOKS = (
+    "  classDef lead fill:#8250df,stroke:#3c1e70,color:#fff",
     "  classDef agent fill:#0969da,stroke:#0a3069,color:#fff",
     "  classDef menu fill:#dafbe1,stroke:#1a7f37,color:#000",
     "  classDef hidden fill:#eaeef2,stroke:#57606a,color:#000,stroke-dasharray:4",
 )
 KEY = (
-    "In an agent's diagram, each thing is drawn from what brings it, and things that arrive the same way share a box. Thick arrow: always loaded. "
-    "Dotted: loaded when needed. Thin: an agent it can launch. Blue: an agent. Green: a skill in the `/` menu, for people to start. "
-    "Gray, dashed: a skill hidden from that menu."
+    "Open a lead (purple) to see everything it gets, each thing drawn from what brings it, and the agents it can launch (blue) with the skills they start with. "
+    "Thick arrow: always loaded. Dotted: loaded when needed. Thin: an agent it can launch. Green: skills in the `/` menu, for people to start. "
+    "Gray, dashed: skills hidden from that menu. Things that arrive the same way share a box."
 )
 WIDE = '%%{init: {"flowchart": {"wrappingWidth": 400}}}%%'  # keeps a name on one line
 KEEP = "..."  # in an overlay's list: what the layers below have
@@ -101,6 +102,7 @@ class Graph:
         self.appended: dict[str, list[str]] = {}
         self.hidden: set[str] = set()  # skills people can't start with /name
         self.denied: set[str] = set()  # agents whose tools say `agent: deny`
+        self.leads: set[str] = set()  # agents people start themselves, `mode: primary`
         self.may_spawn: dict[str, bool] = {}  # what an agent's profile settles, whatever its `subagents`
         self.overlays: dict[str, dict] = {}
         self.dependencies: dict[str, set[str]] = {}
@@ -138,7 +140,9 @@ class Graph:
                         self.denied.add(item)
                     cli = (fields.get("harness-overrides") or {}).get("meridian-cli") or {}
                     spawn = (cli.get("capabilities") or {}).get("spawn")
-                    if spawn is not None or fields.get("mode") == "primary":
+                    if fields.get("mode") == "primary":
+                        self.leads.add(item)
+                    if spawn is not None or item in self.leads:
                         self.may_spawn[item] = spawn is not False
 
     def settle(self) -> None:
@@ -430,31 +434,34 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
     """Everything one agent gets, each thing drawn from what brings it, with what differs in color.
 
     Things that arrive the same way and bring nothing themselves share a box, so a lead's forty
-    don't make forty arrows.
+    don't make forty arrows. A lead's agents each have their own, with the skills they start with.
     """
 
     def steps(graph: Graph) -> set[Edge]:
-        return {Edge(via or agent, edge.item, edge.kind) for edge, via in graph.edges.items() if edge.source == agent}
+        own = {Edge(via or agent, edge.item, edge.kind) for edge, via in graph.edges.items() if edge.source == agent}
+        team = {edge.item for edge in own if edge.kind == LAUNCHES} if agent in graph.leads else set()
+        return own | {edge for edge in graph.edges if edge.source in team and edge.kind == LOADS}
 
     old, new = steps(before), steps(after)
     bringers = {edge.source for edge in old | new}
     hidden = after.hidden | (before.hidden - after.names.keys())
     boxes: dict[tuple, list[str]] = defaultdict(list)
     for edge in sorted(old | new, key=lambda edge: (edge.source != agent, edge.source, KINDS.index(edge.kind), edge.item)):
-        kept = all(Edge(agent, edge.item, edge.kind) in graph.edges for graph in (before, after))
+        teammate = edge.source.startswith("agents/") and edge.source != agent
+        kept = all(Edge(edge.source if teammate else agent, edge.item, edge.kind) in graph.edges for graph in (before, after))
         if edge in old and edge in new:
             status = "same"
         elif kept:  # it has it either way, through something else: one arrow, not a loss and a gain
-            status = "moved" if edge in new else ""
+            status = "" if edge not in new else "same" if teammate else "moved"
         else:
             status = "added" if edge in new else "removed"
         if not status or (edge.kind == RUNS_ON and status == "same"):
             continue
         look = "agent" if edge.item.startswith("agents/") else "hidden" if edge.item in hidden else "menu" if edge.item.startswith("skills/") else ""
-        alone = edge.item if edge.item in bringers else ""
+        alone = edge.item if edge.item in bringers and not teammate else ""
         boxes[edge.source, edge.kind, status, look, alone].append(label(edge.item))
     ids = {agent: "n0"}
-    lines = ["```mermaid", WIDE, "flowchart LR", f'  n0["{label(agent)}"]:::agent']
+    lines = ["```mermaid", WIDE, "flowchart LR", f'  n0["{label(agent)}"]:::{"lead" if agent in after.leads | before.leads else "agent"}']
     arrows, styles = [], []
     for number, ((source, kind, status, look, alone), names) in enumerate(boxes.items()):
         node = ids.setdefault(alone or f"box {number}", f"n{len(ids)}")
@@ -487,7 +494,7 @@ def agent_report(agent: str, before: Graph, after: Graph, show: list[str]) -> st
 
 
 def state(graph: Graph, other: Graph | None = None) -> str:
-    """Every agent on its own and the skills of each package; with `other`, only what is connected differently there."""
+    """Every lead's diagram, then the other agents and the skills by package; with `other`, only what is connected differently there."""
 
     def connections(graph: Graph, item: str) -> str:
         if item.startswith("agents/"):
@@ -496,20 +503,26 @@ def state(graph: Graph, other: Graph | None = None) -> str:
         cells = " | ".join(lists(graph, item, kind) for kind in (LOADS, AVAILABLE, LAUNCHES))
         return f"| `{label(item)}` | {menu} | {cells} |"
 
-    packages: dict[str, dict[str, str]] = defaultdict(dict)
+    def folded(item: str, view: str) -> str:
+        return fold(f"<code>{label(item)}</code>: {summary(graph, item)}", view)
+
+    leads, packages = [], defaultdict(dict)
     for item in sorted(graph.names):
         view = connections(graph, item)
         if other and item in other.names and connections(other, item) == view:
             continue
-        packages[graph.home[item]][item] = view
-    out = []
+        if item in graph.leads:
+            leads.append(folded(item, view))
+        else:
+            packages[graph.home[item]][item] = view
+    rest = []
     for package, views in sorted(packages.items()):
-        out.append(f"#### {package}")
-        out += [fold(f"<code>{label(item)}</code>: {summary(graph, item)}", view) for item, view in views.items() if item.startswith("agents/")]
+        rest.append(f"#### {package}")
+        rest += [folded(item, view) for item, view in views.items() if item.startswith("agents/")]
         if skills := [view for item, view in views.items() if item.startswith("skills/")]:
             head = "| Skill | In the `/` menu | Brings along | Names for when needed | Hands work to |\n|---|---|---|---|---|"
-            out.append(fold("Skills", "\n".join([head, *skills])))
-    return "\n\n".join(out)
+            rest.append(fold("Skills", "\n".join([head, *skills])))
+    return "\n\n".join([*leads, *([fold("The other agents, and the skills", *rest)] if rest else [])])
 
 
 def sizes(before: Graph, after: Graph, agents: list[str]) -> str:
@@ -662,9 +675,9 @@ def main() -> None:
         return
     was = state(before, after)
     parts = {
-        "now": lambda: "### Now\n\n" + fold("Every agent and skill", KEY, state(after)),
+        "now": lambda: f"### Now\n\n{KEY}\n\n{state(after)}",
         "before": lambda: "### Before\n\n"
-        + (fold("The agents and skills that were connected differently", was) if was else "Every agent and skill that existed had the same connections."),
+        + (f"Only what was connected differently.\n\n{was}" if was else "Every agent and skill that existed had the same connections."),
         "changes": lambda: changes(args.package, args.base, args.head, before, after),
     }
     print("\n\n".join(filter(None, [confirm, *(parts[part]() for part in PARTS if part in args.show)])))
