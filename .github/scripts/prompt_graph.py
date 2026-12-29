@@ -107,6 +107,16 @@ class Graph:
 
     def add_package(self, name: str, repo: Path, ref: str) -> None:
         paths = git(repo, "ls-tree", "-r", "--name-only", ref).splitlines()
+        package_tools: dict = {}
+        if "mars.toml" in paths:
+            config = tomllib.loads(git(repo, "show", f"{ref}:mars.toml"))
+            for alias, fields in config.get("models", {}).items():
+                self.home[f"models/{alias}"] = name
+                self.models[f"models/{alias}"] = fields
+            package = config.get("package", {})
+            package_tools = package.get("tools", {})
+            self.overlays[name] = package.get("agents", {})
+            self.dependencies[name] = set(config.get("dependencies", {}))
         for path in paths:
             item = item_of(path)
             if not item or not PROMPT.match(path):
@@ -123,17 +133,10 @@ class Graph:
                     if fields.get("user-invocable") is False:
                         self.hidden.add(item)
                 else:
-                    if denies_spawn(fields):
+                    if denies_spawn(fields, package_tools):
                         self.denied.add(item)
                     if blocks_spawn(fields):
                         self.blocked.add(item)
-        if "mars.toml" in paths:
-            config = tomllib.loads(git(repo, "show", f"{ref}:mars.toml"))
-            for alias, fields in config.get("models", {}).items():
-                self.home[f"models/{alias}"] = name
-                self.models[f"models/{alias}"] = fields
-            self.overlays[name] = config.get("package", {}).get("agents", {})
-            self.dependencies[name] = set(config.get("dependencies", {}))
 
     def settle(self) -> None:
         """Apply what packages add to each other's agents, then follow what loaded skills bring."""
@@ -147,7 +150,7 @@ class Graph:
                 for kind, key in ((LOADS, "load"), (AVAILABLE, "available")):
                     if key in skills:
                         self.names[agent][kind] = overlay(source, skills[key], self.names[agent][kind])
-                if extra := fields.get("append-instructions"):
+                if (extra := fields.get("append-instructions", fields.get("append_instructions"))) is not None:
                     lines = [extra] if isinstance(extra, str) else extra
                     self.appended[agent] = overlay(source, lines, self.appended.get(agent, []), ANY_TEXT)
         for item, names in self.names.items():
@@ -235,11 +238,14 @@ def overlay(source: str, items: list, below: list[str], allowed: re.Pattern = NA
     return out
 
 
-def denies_spawn(fields: dict) -> bool:
+def denies_spawn(fields: dict, package_tools: dict | None = None) -> bool:
     tools = fields.get("tools") or {}
     if not isinstance(tools, dict):
-        return False
-    return next((action for tool, action in tools.items() if str(tool).lower() in SPAWN_TOOL), tools.get("*")) == "deny"
+        tools = {}
+    action = next((a for tool, a in tools.items() if str(tool).lower() in SPAWN_TOOL), None)
+    if action is None and isinstance(package_tools, dict):
+        action = next((a for tool, a in package_tools.items() if str(tool).lower() in SPAWN_TOOL), None)
+    return (action if action is not None else tools.get("*")) == "deny"
 
 
 def blocks_spawn(fields: dict) -> bool:
@@ -450,7 +456,7 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
             status = "added" if edge in new else "removed"
         if not status or (edge.kind == RUNS_ON and status == "same"):
             continue
-        look = "agent" if not edge.item.startswith("skills/") else "hidden" if edge.item in hidden else "menu"
+        look = "agent" if edge.item.startswith("agents/") else "hidden" if edge.item in hidden else "menu" if edge.item.startswith("skills/") else ""
         alone = edge.item if edge.item in bringers else ""
         boxes[edge.source, edge.kind, status, look, alone].append(label(edge.item))
     ids = {agent: "n0"}
@@ -458,7 +464,8 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
     arrows, styles = [], []
     for number, ((source, kind, status, look, alone), names) in enumerate(boxes.items()):
         node = ids.setdefault(alone or f"box {number}", f"n{len(ids)}")
-        lines.append(f'  {node}["{"<br/>".join(names)}"]:::{look}')
+        style = f":::{look}" if look else ""
+        lines.append(f'  {node}["{"<br/>".join(names)}"]{style}')
         text = "" if status == "same" else f'|"{status}"|'
         arrows.append((source, f"{ARROWS[kind]}{text} {node}"))
         if status in COLORS:
@@ -476,9 +483,10 @@ def agent_report(agent: str, before: Graph, after: Graph, show: list[str]) -> st
             out += [f"### {title}", *([summary(graph, agent) + ".", agent_diagram(agent, graph, graph)] if exists else ["It doesn't exist."])]
     if "changes" in show:
         out.append("### Changes")
-        same = agent_diagram(agent, before, before) == agent_diagram(agent, after, after)
+        diff = agent_diagram(agent, before, after)
+        same = diff == agent_diagram(agent, before, before) == agent_diagram(agent, after, after)
         if not same:
-            out.append(agent_diagram(agent, before, after))
+            out.append(diff)
         tables = [table for table in (moves(before, after, [agent]), sizes(before, after, [agent])) if table]
         out += tables or (["None in what it gets or how many words it starts with."] if same else [])
     return "\n\n".join(out)
@@ -661,9 +669,16 @@ def main() -> None:
     if args.agent:
         print("\n\n".join(filter(None, [conflicts, *(agent_report(agent, before, after, args.show) for agent in chosen)])))
         return
+    def before_part() -> str:
+        if was := state(before, after):
+            return f"### Before\n\nWhat isn't listed was the same.\n\n{was}"
+        if before.names.keys() != after.names.keys():
+            return "### Before\n\nNo existing agent or skill changed; only new ones were added."
+        return "### Before\n\nThe same as now."
+
     parts = {
         "now": lambda: f"### Now\n\n{KEY}\n\n{state(after)}",
-        "before": lambda: "### Before\n\n" + (f"What isn't listed was the same.\n\n{was}" if (was := state(before, after)) else "The same as now."),
+        "before": before_part,
         "changes": lambda: changes(args.package, args.base, args.head, before, after),
     }
     print("\n\n".join(filter(None, [conflicts, *(parts[part]() for part in PARTS if part in args.show)])))
