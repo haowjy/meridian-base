@@ -390,12 +390,14 @@ def agent_view(agent: str, before: Graph, after: Graph, differences: bool = True
     now = [summary(after, agent) + ".", agent_diagram(agent, after, after)]
     if agent not in before.names:
         return ["New.", *now]
-    if (agent in before.leads) != (agent in after.leads):
+    moved = (agent in before.leads) != (agent in after.leads)
+    if moved:
         now.insert(0, "Now a lead." if agent in after.leads else "No longer a lead.")
     old, new = compared(agent, before, after)
-    if differences and old != new:
-        now.append(fold("What changed", agent_diagram(agent, before, after)))
-    return now
+    if old == new:
+        # Only the connections: the text of a skill it has may still differ.
+        return now if moved else [*now, "What changed: nothing in this diagram."]
+    return [*now, fold("What changed", agent_diagram(agent, before, after))] if differences else now
 
 
 def skill_tables(graph: Graph) -> str:
