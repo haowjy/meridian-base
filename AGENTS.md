@@ -21,7 +21,12 @@ a dependency here, so every package on top of this one gets them. Add a model or
 
 ## Skill cascades
 
-`subagents:` in a skill gives spawn permission to every agent that loads it, even one with `agent: deny`. Before adding `subagents:` to a skill, check which agents load it here and in the packages that depend on this one.
+`subagents:` in a skill lets every agent that loads it start those agents, even one with `agent: deny`. That is allowed, but it can surprise: the graph on a PR lists, for you to confirm, each existing agent in the five packages that a skill newly lets start agents or that has `agent: deny`. To see it before pushing, or how agents and skills connect, set `PACKAGES` to a folder with up-to-date checkouts of all five and run:
+
+```bash
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES"    # everything
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --agent kb-lead muse    # only these agents
+```
 
 ## Watching
 - **`kb-lead` `mode: primary` + `/handoff` option and user-invocable `/llm-writing` (`agents/kb-lead.md`, `skills/kb-lead/SKILL.md`, `skills/llm-writing/SKILL.md`, 29 Dec 2026).** On the next runs: when `kb-lead` runs on Claude, its spawn no longer gets Meridian's 5-minute cache setting, so it keeps one hour on a subscription unless its caller's environment sets 5m (check with `-m opus`); typing `/kb-lead` still spawns `kb-lead` by default and hands off via `/handoff` only when the user asks for a KB session they can steer; and `/llm-writing` appears in user `/` menus. Watch for `/kb-lead` switching to `/handoff` unasked on routine captures.

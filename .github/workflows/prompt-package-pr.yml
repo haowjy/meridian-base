@@ -86,25 +86,17 @@ jobs:
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          {
-            echo '<!-- prompt-graph -->'
-            uv run --quiet --no-project --with pyyaml python tools/.github/scripts/prompt_graph.py package \
-              --packages packages --base "origin/$BASE_REF" --head "$HEAD_SHA"
-          } > graph.md
-          cat graph.md >> "$GITHUB_STEP_SUMMARY"
+          uv run --quiet --no-project --with pyyaml python tools/.github/scripts/prompt_graph.py package \
+            --packages packages --base "origin/$BASE_REF" --head "$HEAD_SHA" --comment graph.md --run "$RUN" >> "$GITHUB_STEP_SUMMARY"
       # A fork's token can't comment; its graph is on the run's summary page.
       - name: Post it on the PR, replacing the last one
         if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # GitHub refuses a comment over 65,536 characters.
-          if [ "$(wc -m < graph.md)" -gt 65000 ]; then
-            printf '<!-- prompt-graph -->\n### Which agents this change reaches\n\nToo many diagrams for a comment: [see them on the run page](%s).\n' "$RUN" > graph.md
-          fi
           comment=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$PR/comments" |
             jq -r '[.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- prompt-graph -->")))][0].id // empty')
           if [ -n "$comment" ]; then
