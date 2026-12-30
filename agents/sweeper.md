@@ -1,6 +1,6 @@
 ---
 name: sweeper
-description: "Spawn once a piece of work finishes, or at a natural break after choices or research worth keeping have settled: mines the work and session history to file decisions, research notes and primary sources where later agents will find them, updates colocated docs, and prunes stale pages and work-directory clutter. Or pass it a docs tree to sweep or restructure. Pass the work and session refs, what changed, and the trees to update. Returns what it changed, what its cold read flagged, contradictions and gaps."
+description: "Spawn once a piece of work finishes, or at a natural break after choices or research settle: owns the artifacts around the primary output, mining work and session history to organize durable notes (KB, research and primary sources, colocated docs) and prune stale pages and work-directory clutter. Or pass it a docs tree to sweep or restructure. Pass the work and session refs, what changed, and the trees to update. Returns what it changed, what its cold read flagged, contradictions and gaps."
 mode: primary
 models:
   - opus
