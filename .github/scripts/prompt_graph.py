@@ -337,8 +337,8 @@ def summary(graph: Graph, agent: str) -> str:
     return text
 
 
-def fold(title: str, *body: str) -> str:
-    return "\n\n".join([f"<details><summary>{title}</summary>", *body, "</details>"])
+def fold(title: str, *body: str, start_open: bool = False) -> str:
+    return "\n\n".join([f"<details{' open' if start_open else ''}><summary>{title}</summary>", *body, "</details>"])
 
 
 def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
@@ -538,7 +538,7 @@ def report(before: Graph, after: Graph, pieces: dict[str, str], chosen: list[str
         KEY,
     ]
     for agent in shown:
-        out += [f"### {label(agent)}", *agent_view(agent, before, after, differences)]
+        out.append(fold(f"<b>{label(agent)}</b>", *agent_view(agent, before, after, differences), start_open=True))
     if skills and not chosen:
         out.append(skill_tables(after))
     return "\n\n".join(filter(None, out))
