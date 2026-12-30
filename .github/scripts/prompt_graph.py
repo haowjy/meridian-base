@@ -3,6 +3,7 @@
 
     uv run --no-project --with pyyaml python prompt_graph.py PACKAGE [--base origin/main]
         [--head HEAD] [--packages DIR] [--agent NAME ...]
+        [--comment FILE --run URL]
 
 PACKAGE is a git checkout. DIR holds checkouts of the other packages, read at their HEAD,
 because a skill here is often loaded by an agent there. The report draws every lead as the
@@ -19,6 +20,7 @@ person to confirm.
 from __future__ import annotations
 
 import argparse
+import operator
 import re
 import subprocess
 import sys
@@ -53,7 +55,7 @@ LOOKS = (
 KEY = (
     "Each diagram is an agent as it is now: a lead is purple, any other agent blue. Each thing it gets is drawn from what brings it, "
     "and the agents a lead can launch have the skills they start with. "
-    "Thick arrow: always loaded. Dotted: loaded when needed. Thin: an agent it can launch. Green box: a skill in the `/` menu, for people to start. "
+    "Thick arrow: always loaded. Dotted: loaded when needed. Thin: an agent it can launch. Round end: a model it can run on, drawn only where that changed. Green box: a skill in the `/` menu, for people to start. "
     "Gray, dashed: a skill hidden from that menu. Things that arrive the same way share a box. "
     "Under *What changed*, a green arrow is new, a red one is gone, and *moved* means it still has it, through something else."
 )
@@ -176,11 +178,17 @@ class Graph:
         has_subagents = any(edge.kind == LAUNCHES for edge in self.gets[agent])
         return self.may_spawn.get(agent, has_subagents)
 
-    def drawn(self, agent: str) -> set[Edge]:
-        """The arrows of an agent's diagram: each thing it gets, from what brings it. A lead's agents bring the skills they start with."""
+    def drawn(self, agent: str, with_team: bool) -> set[Edge]:
+        """The arrows of an agent's diagram: each thing it gets, from what brings it, and the skills its agents start with."""
         own = {Edge(via or agent, edge.item, edge.kind) for edge, via in self.gets[agent].items()}
-        team = [edge.item for edge in own if edge.kind == LAUNCHES] if agent in self.leads else []
+        team = [edge.item for edge in own if edge.kind == LAUNCHES] if with_team else []
         return own | {edge for member in team for edge in self.gets[member] if edge.kind == LOADS}
+
+
+def compared(agent: str, before: Graph, after: Graph) -> tuple[set[Edge], set[Edge]]:
+    """The agent's arrows before and after. Becoming a lead, or no longer being one, is not itself a difference in them."""
+    lead = agent in (after if agent in after.names else before).leads
+    return before.drawn(agent, lead), after.drawn(agent, lead)
 
 
 def expand(own: dict[str, list[str]], skills: dict[str, dict[str, list[str]]]) -> dict[tuple[str, str], str | None]:
@@ -340,10 +348,9 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
     don't make forty arrows. A lead's agents each have their own, with the skills they start with.
     """
 
-    old, new = before.drawn(agent), after.drawn(agent)
-    bringers = {edge.source for edge in old | new}
+    old, new = compared(agent, before, after)
     hidden = after.hidden | (before.hidden - after.names.keys())
-    boxes: dict[tuple, list[str]] = defaultdict(list)
+    shown = []
     for edge in sorted(old | new, key=lambda edge: (edge.source != agent, edge.source, KINDS.index(edge.kind), edge.item)):
         teammate = edge.source.startswith("agents/") and edge.source != agent
         kept = all(Edge(edge.source if teammate else agent, edge.item, edge.kind) in graph.edges for graph in (before, after))
@@ -353,13 +360,16 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
             status = "" if edge not in new else "same" if teammate else "moved"
         else:
             status = "added" if edge in new else "removed"
-        if not status or (edge.kind == RUNS_ON and status == "same"):
-            continue
+        if status and (edge.kind != RUNS_ON or status != "same"):
+            shown.append((edge, status, teammate))
+    bringers = {edge.source for edge, _, _ in shown}
+    boxes: dict[tuple, list[str]] = defaultdict(list)
+    for edge, status, teammate in shown:
         look = "agent" if edge.item.startswith("agents/") else "hidden" if edge.item in hidden else "menu" if edge.item.startswith("skills/") else ""
         alone = edge.item if edge.item in bringers and not teammate else ""
         boxes[edge.source, edge.kind, status, look, alone].append(label(edge.item))
     ids = {agent: "n0"}
-    lines = ["```mermaid", WIDE, "flowchart LR", f'  n0["{label(agent)}"]:::{"lead" if agent in after.leads | before.leads else "agent"}']
+    lines = ["```mermaid", WIDE, "flowchart LR", f'  n0["{label(agent)}"]:::{"lead" if agent in (after if agent in after.names else before).leads else "agent"}']
     arrows, styles = [], []
     for number, ((source, kind, status, look, alone), names) in enumerate(boxes.items()):
         node = ids.setdefault(alone or f"box {number}", f"n{len(ids)}")
@@ -380,7 +390,10 @@ def agent_view(agent: str, before: Graph, after: Graph, differences: bool = True
     now = [summary(after, agent) + ".", agent_diagram(agent, after, after)]
     if agent not in before.names:
         return ["New.", *now]
-    if differences and before.drawn(agent) != after.drawn(agent):
+    if (agent in before.leads) != (agent in after.leads):
+        now.insert(0, "Now a lead." if agent in after.leads else "No longer a lead.")
+    old, new = compared(agent, before, after)
+    if differences and old != new:
         now.append(fold("What changed", agent_diagram(agent, before, after)))
     return now
 
@@ -510,11 +523,11 @@ def users(pieces: dict[str, str], after: Graph, agents: list[str]) -> str:
 def report(before: Graph, after: Graph, pieces: dict[str, str], chosen: list[str], skills: bool = True, differences: bool = True, note: str = "") -> str:
     """Every lead as it is now, what changed folded below each; or only the `chosen` agents."""
     agents = chosen or agents_in(before, after)
-    differ = [agent for agent in agents if before.drawn(agent) != after.drawn(agent)]
+    differ = [agent for agent in agents if operator.ne(*compared(agent, before, after))]
     shown = chosen or sorted(before.leads | after.leads, key=lambda agent: (agent not in differ, agent))
     if chosen:
         pieces = {item: how for item, how in pieces.items() if item in agents or any(edge.item == item for agent in agents for edge in after.gets[agent])}
-    tables = [moves(before, after, agents), "" if chosen else menu(before, after), users(pieces, after, agents), sizes(before, after, agents)]
+    tables = [moves(before, after, agents), "" if chosen else menu(before, after), users(pieces, after, agents_in(after)), sizes(before, after, agents)]
     out = [
         to_confirm(before, after, agents),
         note,
