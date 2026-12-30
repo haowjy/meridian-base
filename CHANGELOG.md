@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+
+- `kb-lead` now runs in `mode: primary` (avoiding Meridian CLI's forced 5-minute Claude cache TTL override on subagents) and `/kb-lead` can brief an interactive `kb-lead` via `/handoff` when requested while keeping background spawn as the default. ([#48](https://github.com/haowjy/meridian-base/pull/48))
+- `/llm-writing` now appears in user `/` menus while staying `model-invocable: false`. ([#48](https://github.com/haowjy/meridian-base/pull/48))
+
 ## [0.35.30] - 2026-12-29
 
 ### Changed
