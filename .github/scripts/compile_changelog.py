@@ -80,8 +80,11 @@ def bundled_updates(resolved_manifest: Path | None = None) -> list[str]:
                     lines.append(f"- The plugin bundles {name} {new_ver}.")
                 elif new_commit:
                     lines.append(f"- The plugin bundles {name} ({new_commit[:8]}).")
-            elif new_ver and old_ver and version(new_ver) != version(old_ver):
-                verb = "up from" if version(new_ver) > version(old_ver) else "changed from"
+            elif new_ver and old_ver and new_ver != old_ver:
+                try:
+                    verb = "up from" if version(new_ver) > version(old_ver) else "changed from"
+                except ValueError:
+                    verb = "changed from"
                 if name in direct:
                     lines.append(
                         f"- The plugin bundles [{name} {new_ver}]({direct[name]['url']}/blob/v{new_ver}/CHANGELOG.md), "
