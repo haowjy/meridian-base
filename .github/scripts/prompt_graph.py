@@ -48,18 +48,19 @@ USED_BY = {
 COLORS = {"added": "#2da44e", "removed": "#cf222e"}
 LOOKS = (
     "  classDef lead fill:#8250df,stroke:#3c1e70,color:#fff",
-    "  classDef agent fill:#0969da,stroke:#0a3069,color:#fff",
+    "  classDef agent fill:#0969da,stroke:#0a3069,color:#fff,text-align:left",
     "  classDef menu fill:#dafbe1,stroke:#1a7f37,color:#000",
     "  classDef hidden fill:#eaeef2,stroke:#57606a,color:#000,stroke-dasharray:4",
 )
 KEY = (
     "Each diagram is an agent as it is now: a lead is purple, any other agent blue. Each thing it gets is drawn from what brings it, "
-    "and the agents a lead can launch have the skills they start with. "
+    "and the agents a lead can launch are listed with the skills they start with. "
     "Thick arrow: always loaded. Dotted: loaded when needed. Thin: an agent it can launch. Round end: a model it can run on, drawn only where that changed. Green box: a skill in the `/` menu, for people to start. "
     "Gray, dashed: a skill hidden from that menu. Things that arrive the same way share a box. "
     "Under *What changed*, a green arrow is new, a red one is gone, and *moved* means it still has it, through something else."
 )
-WIDE = '%%{init: {"flowchart": {"wrappingWidth": 400}}}%%'  # keeps a name on one line
+WIDE = '%%{init: {"flowchart": {"wrappingWidth": 700}}}%%'  # lines break only where `packed` breaks them
+PER_LINE = 3  # names; diagrams are scaled to the width of a comment, so long lists cost height
 KEEP = "..."  # in an overlay's list: what the layers below have
 
 # An agent is one file; everything in a skill's folder belongs to it.
@@ -341,13 +342,17 @@ def fold(title: str, *body: str, start_open: bool = False) -> str:
     return "\n\n".join([f"<details{' open' if start_open else ''}><summary>{title}</summary>", *body, "</details>"])
 
 
+def packed(names: list[str]) -> str:
+    return "<br/>".join(", ".join(names[start : start + PER_LINE]) for start in range(0, len(names), PER_LINE))
+
+
 def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
     """Everything one agent gets, each thing drawn from what brings it, with what differs in color.
 
     Things that arrive the same way and bring nothing themselves share a box, so a lead's forty
-    don't make forty arrows. A lead's agents each have their own, with the skills they start with.
+    don't make forty arrows. A lead's agents share one too, each on a line with the skills it starts
+    with; one whose own skills changed has arrows to them.
     """
-
     old, new = compared(agent, before, after)
     hidden = after.hidden | (before.hidden - after.names.keys())
     shown = []
@@ -362,19 +367,28 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
             status = "added" if edge in new else "removed"
         if status and (edge.kind != RUNS_ON or status != "same"):
             shown.append((edge, status, teammate))
+    starts_with: dict[str, list[str]] = defaultdict(list)
+    changed = {edge.source for edge, status, teammate in shown if teammate and status != "same"}
+    for edge, _, teammate in shown:
+        if teammate and edge.source not in changed:
+            starts_with[edge.source].append(label(edge.item))
+    shown = [(edge, status, teammate) for edge, status, teammate in shown if edge.source not in starts_with]
     bringers = {edge.source for edge, _, _ in shown}
     boxes: dict[tuple, list[str]] = defaultdict(list)
     for edge, status, teammate in shown:
         look = "agent" if edge.item.startswith("agents/") else "hidden" if edge.item in hidden else "menu" if edge.item.startswith("skills/") else ""
         alone = edge.item if edge.item in bringers and not teammate else ""
-        boxes[edge.source, edge.kind, status, look, alone].append(label(edge.item))
+        text = label(edge.item)
+        if look == "agent":
+            text = f"<b>{text}</b>" + (f": {packed(starts_with[edge.item])}" if edge.item in starts_with else "")
+        boxes[edge.source, edge.kind, status, look, alone].append(text)
     ids = {agent: "n0"}
     lines = ["```mermaid", WIDE, "flowchart LR", f'  n0["{label(agent)}"]:::{"lead" if agent in (after if agent in after.names else before).leads else "agent"}']
     arrows, styles = [], []
     for number, ((source, kind, status, look, alone), names) in enumerate(boxes.items()):
         node = ids.setdefault(alone or f"box {number}", f"n{len(ids)}")
         style = f":::{look}" if look else ""
-        lines.append(f'  {node}["{"<br/>".join(names)}"]{style}')
+        lines.append(f'  {node}["{"<br/>".join(names) if look == "agent" else packed(names)}"]{style}')
         text = "" if status == "same" else f'|"{status}"|'
         arrows.append((source, f"{ARROWS[kind]}{text} {node}"))
         if status in COLORS:
