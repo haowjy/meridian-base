@@ -4,6 +4,14 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Added
+
+- research-note and `sources/` filing in `/kb-capture` and `/knowledge-layers` (even for open choices), settled-flag clearing, and safe work-dir cleanup of superseded scratch and media without deleting source code, build dirs, or worktrees. ([#49](https://github.com/haowjy/meridian-base/pull/49))
+
+### Changed
+
+- renamed `kb-lead` to `sweeper` (`agents/sweeper.md`, `/sweeper`, hidden `sweeper-skill`) to match its scope around the primary output (KB, research trees, colocated docs, and work dirs), keeping `mode: primary` and calm wrap-up timing. ([#49](https://github.com/haowjy/meridian-base/pull/49))
+
 ## [0.35.31] - 2026-12-30
 
 ### Changed
