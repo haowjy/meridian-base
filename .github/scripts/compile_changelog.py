@@ -80,6 +80,7 @@ def bundled_updates() -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="print the section; change nothing")
+    parser.add_argument("--skip-empty", action="store_true", help="exit 0 with no output when nothing changed since the last tag")
     args = parser.parse_args()
 
     git("fetch", "--quiet", "--tags", "origin", "main")
@@ -124,6 +125,8 @@ def main() -> None:
 
     section = "\n\n".join(f"### {name}\n\n" + "\n".join(lines) for name, lines in grouped.items() if lines)
     if not section:
+        if args.skip_empty:
+            return
         fail(f"nothing to report since {tag}, so there is nothing to release")
     print(section)
     if args.dry_run:
