@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-30
+
 ### Changed
 
 - `work-artifacts` and `knowledge-layers` now keep throwaway files (probe runtimes, temporary clones, logs, dumps, builds) in the runtime scratch or temp folder instead of the work directory, and name concrete durable homes for findings, reusable scripts, research, and costly data. ([#52](https://github.com/haowjy/meridian-base/pull/52))
