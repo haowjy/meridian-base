@@ -4,6 +4,8 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-30
+
 ### Added
 
 - research-note and `sources/` filing in `/kb-capture` and `/knowledge-layers` (even for open choices), settled-flag clearing, and safe work-dir cleanup of superseded scratch and media without deleting source code, build dirs, or worktrees. ([#49](https://github.com/haowjy/meridian-base/pull/49))
