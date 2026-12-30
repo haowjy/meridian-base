@@ -4,6 +4,11 @@ Be brief. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Vers
 
 ## [Unreleased]
 
+### Changed
+
+- `work-artifacts` and `knowledge-layers` now keep throwaway files (probe runtimes, temporary clones, logs, dumps, builds) in the runtime scratch or temp folder instead of the work directory, and name concrete durable homes for findings, reusable scripts, research, and costly data. ([#52](https://github.com/haowjy/meridian-base/pull/52))
+- `sweeper` now checks the work's scratch folders when work finishes or a PR is ready to save anything worth keeping, and fans out parallel `explorer` and `session-miner` helpers on multi-session, large-scratch, or large-tree sweeps while reading small finished changes directly. ([#52](https://github.com/haowjy/meridian-base/pull/52))
+
 ## [0.36.0] - 2026-12-30
 
 ### Added
