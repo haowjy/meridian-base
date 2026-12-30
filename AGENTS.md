@@ -24,8 +24,8 @@ a dependency here, so every package on top of this one gets them. Add a model or
 `subagents:` in a skill lets every agent that loads it start those agents, even one with `agent: deny`. That is allowed, but it can surprise: the graph on a PR lists, for you to confirm, each existing agent in the five packages that a skill newly lets start agents or that has `agent: deny`. To see it before pushing, or how agents and skills connect, set `PACKAGES` to a folder with up-to-date checkouts of all five and run:
 
 ```bash
-uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --show now    # everything
-uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --agent kb-lead muse    # one agent at a time
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES"    # everything
+uv run --no-project --with pyyaml python .github/scripts/prompt_graph.py . --packages "$PACKAGES" --agent kb-lead muse    # only these agents
 ```
 
 ## Watching
