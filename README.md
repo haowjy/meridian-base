@@ -26,7 +26,7 @@ Each agent's `description` says when to spawn it, what to pass, and what comes b
 | `explorer` | luna | Read-only facts from a project's files and git history |
 | `session-miner` | luna | Where past conversations discuss a question, for the caller to read |
 | `web-researcher` | deepseek | External facts: library docs, upstream issues, changelogs, papers, forums, model behavior |
-| `kb-lead` | opus | Writes durable knowledge to `.context/`, the KB, and `docs/` from the work; sweeps and restructures docs trees; deletes stale and misplaced docs; commits each repo it touches without pushing |
+| `sweeper` | opus | Owns the artifacts around the primary output: organizes decisions, research notes and primary sources into the KB, research trees, and `.context/`; sweeps and restructures docs trees; prunes stale pages and work-dir clutter; commits each repo it touches without pushing |
 | `cold-reader` | hy4-flash | Reads text meant to outlive the work as a reader who wasn't there; reports where that reader stalls, edits nothing |
 
 These are profile defaults. Ordered alternatives and effort settings live in
