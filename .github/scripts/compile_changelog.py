@@ -33,6 +33,8 @@ def fail(message: str) -> None:
 
 
 def merged_prs(commits: set[str]) -> list[dict]:
+    if not commits:
+        return []
     out = subprocess.run(
         ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", str(PR_LIMIT),
          "--json", "number,url,body,mergeCommit"],
@@ -56,13 +58,45 @@ def allowed(candidate: tuple[int, ...], constraint: str) -> bool:
     return True
 
 
-def bundled_updates() -> list[str]:
+def bundled_updates(resolved_manifest: Path | None = None) -> list[str]:
     """The dependencies whose newer release the plugin rebuild in `mars version` will pick up."""
     if not MANIFEST.exists():
         return []
-    bundled = json.loads(MANIFEST.read_text())["dependencies"]
+    bundled = json.loads(MANIFEST.read_text()).get("dependencies", {})
+    direct = tomllib.loads(Path("mars.toml").read_text()).get("dependencies", {})
     lines = []
-    for name, dep in tomllib.loads(Path("mars.toml").read_text()).get("dependencies", {}).items():
+    if resolved_manifest is not None:
+        resolved = json.loads(resolved_manifest.read_text()).get("dependencies", {})
+        for name, new_info in sorted(resolved.items()):
+            old_info = bundled.get(name)
+            new_ver = new_info.get("version")
+            old_ver = old_info.get("version") if old_info else None
+            new_commit = new_info.get("commit")
+            old_commit = old_info.get("commit") if old_info else None
+            if old_info is None:
+                if name in direct and new_ver:
+                    lines.append(f"- The plugin bundles [{name} {new_ver}]({direct[name]['url']}/blob/v{new_ver}/CHANGELOG.md).")
+                elif new_ver:
+                    lines.append(f"- The plugin bundles {name} {new_ver}.")
+                elif new_commit:
+                    lines.append(f"- The plugin bundles {name} ({new_commit[:8]}).")
+            elif new_ver and old_ver and new_ver != old_ver:
+                try:
+                    verb = "up from" if version(new_ver) > version(old_ver) else "changed from"
+                except ValueError:
+                    verb = "changed from"
+                if name in direct:
+                    lines.append(
+                        f"- The plugin bundles [{name} {new_ver}]({direct[name]['url']}/blob/v{new_ver}/CHANGELOG.md), "
+                        f"{verb} {old_ver}."
+                    )
+                else:
+                    lines.append(f"- The plugin bundles {name} {new_ver}, {verb} {old_ver}.")
+            elif new_commit and old_commit and new_commit != old_commit:
+                lines.append(f"- The plugin bundles {name} ({new_commit[:8]}), up from {old_commit[:8]}.")
+        return lines
+
+    for name, dep in direct.items():
         if name not in bundled:
             continue
         refs = git("ls-remote", "--tags", "--refs", dep["url"], "v*")
@@ -81,6 +115,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="print the section; change nothing")
     parser.add_argument("--skip-empty", action="store_true", help="exit 0 with no output when nothing changed since the last tag")
+    parser.add_argument("--resolved-manifest", type=Path, help="path to a freshly built .mars-plugin.json to diff direct and transitive bundled dependencies")
     args = parser.parse_args()
 
     git("fetch", "--quiet", "--tags", "origin", "main")
@@ -114,7 +149,7 @@ def main() -> None:
             grouped[category].append(f"- {text} ({link})")
     if problems:
         fail("fix these PR descriptions, then run this again:\n  " + "\n  ".join(problems))
-    grouped["Changed"] += bundled_updates()
+    grouped["Changed"] += bundled_updates(args.resolved_manifest)
 
     # A commit that reached main without a PR has no entry; say so instead of dropping it.
     merges = {pr["mergeCommit"]["oid"] for pr in prs}

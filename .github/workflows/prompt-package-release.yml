@@ -69,12 +69,13 @@ jobs:
 
       - uses: astral-sh/setup-uv@v7
 
-      - name: Check whether a release is needed
-        id: check
+      - name: Pre-check release state
+        id: precheck
         working-directory: package
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_WITH_MARS: ${{ inputs.tag-with-mars }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' mars.toml | head -1)
           tag=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
@@ -94,21 +95,47 @@ jobs:
             exit 0
           fi
 
-          if git describe --exact-match --tags --match 'v*' HEAD >/dev/null 2>&1; then
+          # On push, an already-tagged HEAD never needs a release. On schedule or
+          # workflow_dispatch, keep going so stale bundled plugin dependencies can still
+          # trigger a patch release.
+          if [ "$EVENT_NAME" = "push" ] && git describe --exact-match --tags --match 'v*' HEAD >/dev/null 2>&1; then
             echo "HEAD is already tagged; skipping."
             echo "action=skip" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          notes=$(python3 ../tools/.github/scripts/compile_changelog.py --dry-run --skip-empty)
+          echo "action=check" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Install Mars
+        if: steps.precheck.outputs.action == 'check'
+        run: |
+          uv tool install mars-agents
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check whether a release is needed
+        id: check
+        if: steps.precheck.outputs.action == 'check'
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_TAG: ${{ steps.precheck.outputs.tag }}
+        run: |
+          manifest_args=()
+          if [ -f plugin/.mars-plugin.json ]; then
+            mars build plugin . --out "$RUNNER_TEMP/plugin-check"
+            manifest_args=(--resolved-manifest "$RUNNER_TEMP/plugin-check/.mars-plugin.json")
+          fi
+
+          notes=$(python3 ../tools/.github/scripts/compile_changelog.py --dry-run --skip-empty "${manifest_args[@]}")
           if [ -z "$notes" ]; then
-            echo "Nothing to release since ${tag:-start}; skipping."
+            echo "Nothing to release since ${LAST_TAG:-start}; skipping."
             echo "action=skip" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           echo "action=bump" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=$LAST_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Resolve version bump
         id: bump
@@ -126,7 +153,11 @@ jobs:
           bump=$(python3 -c '
           import json, os, subprocess
           tag = os.environ["LAST_TAG"]
-          commits = set(subprocess.check_output(["git", "rev-list", f"{tag}..HEAD"], text=True).split())
+          rev_range = f"{tag}..HEAD" if tag else "HEAD"
+          commits = set(subprocess.check_output(["git", "rev-list", rev_range], text=True).split())
+          if not commits:
+              print("patch")
+              raise SystemExit(0)
           prs = json.loads(subprocess.check_output(
               ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "500",
                "--json", "labels,mergeCommit"], text=True))
@@ -135,38 +166,37 @@ jobs:
           ')
           echo "bump=$bump" >> "$GITHUB_OUTPUT"
 
-      - name: Install Mars
-        if: steps.check.outputs.action == 'bump'
-        run: |
-          uv tool install mars-agents
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
       - name: Compile changelog, rebuild plugin, and bump version
         id: prepare
         working-directory: package
         env:
           GH_TOKEN: ${{ github.token }}
-          ACTION: ${{ steps.check.outputs.action }}
+          PRECHECK_ACTION: ${{ steps.precheck.outputs.action }}
+          CHECK_ACTION: ${{ steps.check.outputs.action }}
           BUMP: ${{ steps.bump.outputs.bump }}
           TAG_WITH_MARS: ${{ inputs.tag-with-mars }}
-          REUSE_VERSION: ${{ steps.check.outputs.version }}
-          REUSE_SHA: ${{ steps.check.outputs.sha }}
+          REUSE_VERSION: ${{ steps.precheck.outputs.version }}
+          REUSE_SHA: ${{ steps.precheck.outputs.sha }}
         run: |
-          if [ "$ACTION" = "skip" ]; then
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "$ACTION" = "reuse" ]; then
+          if [ "$PRECHECK_ACTION" = "reuse" ]; then
             echo "needed=true" >> "$GITHUB_OUTPUT"
             echo "version=$REUSE_VERSION" >> "$GITHUB_OUTPUT"
             echo "sha=$REUSE_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$PRECHECK_ACTION" = "skip" ] || [ "$CHECK_ACTION" != "bump" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          python3 ../tools/.github/scripts/compile_changelog.py
+          manifest_args=()
+          if [ -f "$RUNNER_TEMP/plugin-check/.mars-plugin.json" ]; then
+            manifest_args=(--resolved-manifest "$RUNNER_TEMP/plugin-check/.mars-plugin.json")
+          fi
+          python3 ../tools/.github/scripts/compile_changelog.py "${manifest_args[@]}"
 
           if [ "$TAG_WITH_MARS" = "true" ]; then
             mars version "$BUMP" --push
