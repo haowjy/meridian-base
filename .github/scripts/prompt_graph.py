@@ -34,6 +34,7 @@ import yaml
 
 PARTS = ("now", "before", "changes")
 MAX_NODES = 12
+COMMENT_LIMIT = 65_000  # GitHub refuses one over 65,536 characters
 
 LOADS, AVAILABLE, LAUNCHES, RUNS_ON = "always loads", "loads when needed", "can launch", "can run on"
 KINDS = (LOADS, AVAILABLE, LAUNCHES, RUNS_ON)
@@ -96,6 +97,7 @@ class Graph:
         self.home: dict[str, str] = {}
         self.names: dict[str, dict[str, list[str]]] = {}  # item -> kind -> what its own lists name
         self.edges: dict[Edge, str | None] = {}  # -> the loaded skill that brings it, None when listed directly
+        self.gets: dict[str, dict[Edge, str | None]] = defaultdict(dict)  # the same, by the agent or skill that gets them
         self.mentions: dict[str, set[str]] = defaultdict(set)
         self.models: dict[str, dict] = {}
         self.words: dict[str, int] = {}
@@ -165,11 +167,12 @@ class Graph:
                 (kind, name): None for kind in KINDS for name in names[kind]
             }
             for (kind, name), via in found.items():
-                self.edges[Edge(item, f"{FOLDERS[kind]}/{name}", kind)] = via
+                edge = Edge(item, f"{FOLDERS[kind]}/{name}", kind)
+                self.edges[edge] = self.gets[item][edge] = via
 
     def words_at_start(self, agent: str) -> int:
         """The agent's own text, what mars.toml appends to it, and every skill it starts with; their resources load later."""
-        loaded = [edge.item for edge in self.edges if edge.source == agent and edge.kind == LOADS]
+        loaded = [edge.item for edge in self.gets[agent] if edge.kind == LOADS]
         appended = sum(len(line.split()) for line in self.appended.get(agent, []))
         return self.words[agent] + appended + sum(self.words.get(item, 0) for item in loaded)
 
@@ -186,8 +189,14 @@ class Graph:
 
         Its tools' `agent: deny` doesn't count there; other apps go by that.
         """
-        has_subagents = any(edge.source == agent and edge.kind == LAUNCHES for edge in self.edges)
+        has_subagents = any(edge.kind == LAUNCHES for edge in self.gets[agent])
         return self.may_spawn.get(agent, has_subagents)
+
+    def drawn(self, agent: str) -> set[Edge]:
+        """The arrows of an agent's diagram: each thing it gets, from what brings it. A lead's agents bring the skills they start with."""
+        own = {Edge(via or agent, edge.item, edge.kind) for edge, via in self.gets[agent].items()}
+        team = [edge.item for edge in own if edge.kind == LAUNCHES] if agent in self.leads else []
+        return own | {edge for member in team for edge in self.gets[member] if edge.kind == LOADS}
 
 
 def expand(own: dict[str, list[str]], skills: dict[str, dict[str, list[str]]]) -> dict[tuple[str, str], str | None]:
@@ -412,8 +421,8 @@ def section(item: str, state: str, before: Graph, after: Graph, home: dict[str, 
 def lists(graph: Graph, item: str, kind: str) -> str:
     """What `item` gets of one kind, as a table cell, grouped by the skill that brings it."""
     groups: dict[str | None, list[str]] = defaultdict(list)
-    for edge, via in graph.edges.items():
-        if edge.source == item and edge.kind == kind:
+    for edge, via in graph.gets[item].items():
+        if edge.kind == kind:
             groups[via].append(f"`{label(edge.item)}`")
     return "<br>".join((f"via `{label(via)}`: " if via else "") + ", ".join(names) for via, names in groups.items())
 
@@ -437,12 +446,7 @@ def agent_diagram(agent: str, before: Graph, after: Graph) -> str:
     don't make forty arrows. A lead's agents each have their own, with the skills they start with.
     """
 
-    def steps(graph: Graph) -> set[Edge]:
-        own = {Edge(via or agent, edge.item, edge.kind) for edge, via in graph.edges.items() if edge.source == agent}
-        team = {edge.item for edge in own if edge.kind == LAUNCHES} if agent in graph.leads else set()
-        return own | {edge for edge in graph.edges if edge.source in team and edge.kind == LOADS}
-
-    old, new = steps(before), steps(after)
+    old, new = before.drawn(agent), after.drawn(agent)
     bringers = {edge.source for edge in old | new}
     hidden = after.hidden | (before.hidden - after.names.keys())
     boxes: dict[tuple, list[str]] = defaultdict(list)
@@ -484,10 +488,9 @@ def agent_report(agent: str, before: Graph, after: Graph, show: list[str]) -> st
             out += [f"### {title}", *([summary(graph, agent) + ".", agent_diagram(agent, graph, graph)] if exists else ["It doesn't exist."])]
     if "changes" in show:
         out.append("### Changes")
-        diff = agent_diagram(agent, before, after)
-        same = diff == agent_diagram(agent, before, before) == agent_diagram(agent, after, after)
+        same = before.drawn(agent) == after.drawn(agent)
         if not same:
-            out.append(diff)
+            out.append(agent_diagram(agent, before, after))
         tables = [table for table in (moves(before, after, [agent]), sizes(before, after, [agent])) if table]
         out += tables or (["None in what it gets or how many words it starts with."] if same else [])
     return "\n\n".join(out)
@@ -496,21 +499,21 @@ def agent_report(agent: str, before: Graph, after: Graph, show: list[str]) -> st
 def state(graph: Graph, other: Graph | None = None) -> str:
     """Every lead's diagram, then the other agents and the skills by package; with `other`, only what is connected differently there."""
 
-    def connections(graph: Graph, item: str) -> str:
-        if item.startswith("agents/"):
-            return agent_diagram(item, graph, graph)
-        menu = "hidden" if item in graph.hidden else "yes"
-        cells = " | ".join(lists(graph, item, kind) for kind in (LOADS, AVAILABLE, LAUNCHES))
-        return f"| `{label(item)}` | {menu} | {cells} |"
+    def facts(graph: Graph, item: str) -> tuple:
+        return (graph.drawn(item), item in graph.leads, item in graph.hidden)
+
+    def row(skill: str) -> str:
+        cells = " | ".join(lists(graph, skill, kind) for kind in (LOADS, AVAILABLE, LAUNCHES))
+        return f"| `{label(skill)}` | {'hidden' if skill in graph.hidden else 'yes'} | {cells} |"
 
     def folded(item: str, view: str) -> str:
         return fold(f"<code>{label(item)}</code>: {summary(graph, item)}", view)
 
     leads, packages = [], defaultdict(dict)
     for item in sorted(graph.names):
-        view = connections(graph, item)
-        if other and item in other.names and connections(other, item) == view:
+        if other and item in other.names and facts(other, item) == facts(graph, item):
             continue
+        view = agent_diagram(item, graph, graph) if item.startswith("agents/") else row(item)
         if item in graph.leads:
             leads.append(folded(item, view))
         else:
@@ -554,7 +557,7 @@ def moves(before: Graph, after: Graph, agents: list[str]) -> str:
     for agent in agents:
         if agent not in before.names or agent not in after.names:
             continue
-        old, new = ({edge: via for edge, via in graph.edges.items() if edge.source == agent} for graph in (before, after))
+        old, new = before.gets[agent], after.gets[agent]
 
         def cell(edges: dict[Edge, str | None], other: dict[Edge, str | None]) -> str:
             groups: dict[str, list[str]] = defaultdict(list)
@@ -646,6 +649,16 @@ def changes(repo: Path, base: str, head: str, before: Graph, after: Graph) -> st
     return "\n\n".join(["### Changes", *tables, intro, *drawn])
 
 
+def comment(full: str, confirm: str, changed: str, run: str) -> str:
+    """As much of the report as a GitHub comment holds, with a link to the rest."""
+    moved = f"[See every connection now and before on the run page]({run}); they are too long for a comment."
+    cut = f"### Changes\n\nToo many diagrams for a comment: [see them on the run page]({run})."
+    # What needs confirming always stays.
+    versions = [[full], [moved, confirm, changed], [moved, confirm, cut]]
+    texts = ["\n\n".join(["<!-- prompt-graph -->", *filter(None, version)]) for version in versions]
+    return next((text for text in texts if len(text) <= COMMENT_LIMIT), texts[-1]) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("package", type=Path)
@@ -654,7 +667,11 @@ def main() -> None:
     parser.add_argument("--packages", type=Path, help="folder of the other packages' checkouts")
     parser.add_argument("--show", nargs="+", choices=PARTS, default=PARTS, help="the parts of the report to print")
     parser.add_argument("--agent", nargs="+", default=[], metavar="NAME", help="draw only these agents, one by one; `all` for every agent")
+    parser.add_argument("--comment", type=Path, help="also write the report here, shortened to fit a GitHub comment")
+    parser.add_argument("--run", default="", help="link to the full report, for --comment")
     args = parser.parse_args()
+    if args.comment and (args.agent or args.show != PARTS):
+        parser.error("--comment takes the whole report, without --agent or --show")
 
     name = package_name(args.package, args.head)
     others = {}
@@ -673,14 +690,20 @@ def main() -> None:
     if args.agent:
         print("\n\n".join(filter(None, [confirm, KEY, *(agent_report(agent, before, after, args.show) for agent in chosen)])))
         return
-    was = state(before, after)
-    parts = {
-        "now": lambda: f"### Now\n\n{KEY}\n\n{state(after)}",
-        "before": lambda: "### Before\n\n"
-        + (f"Only what was connected differently.\n\n{was}" if was else "Every agent and skill that existed had the same connections."),
-        "changes": lambda: changes(args.package, args.base, args.head, before, after),
-    }
-    print("\n\n".join(filter(None, [confirm, *(parts[part]() for part in PARTS if part in args.show)])))
+    report = {}
+    if "now" in args.show:
+        report["now"] = f"### Now\n\n{KEY}\n\n{state(after)}"
+    if "before" in args.show:
+        was = state(before, after)
+        report["before"] = "### Before\n\n" + (
+            f"Only what was connected differently.\n\n{was}" if was else "Every agent and skill that existed had the same connections."
+        )
+    if "changes" in args.show:
+        report["changes"] = changes(args.package, args.base, args.head, before, after)
+    full = "\n\n".join(filter(None, [confirm, *report.values()]))
+    print(full)
+    if args.comment:
+        args.comment.write_text(comment(full, confirm, report["changes"], args.run))
 
 
 if __name__ == "__main__":

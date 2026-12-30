@@ -88,23 +88,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          graph() {
-            uv run --quiet --no-project --with pyyaml python tools/.github/scripts/prompt_graph.py package \
-              --packages packages --base "origin/$BASE_REF" --head "$HEAD_SHA" "$@"
-          }
-          graph > full.md
-          cat full.md >> "$GITHUB_STEP_SUMMARY"
-          # GitHub refuses a comment over 65,536 characters.
-          fits() { [ "$(wc -m < "$1")" -le 65000 ]; }
-          if ! fits full.md; then
-            { printf '[See every connection now and before on the run page](%s); they are too long for a comment.\n\n' "$RUN"; graph --show changes; } > full.md
-          fi
-          if ! fits full.md; then
-            # What needs confirming comes before the changes, and stays.
-            { sed '/^### Changes/,$d' full.md; printf '### Changes\n\nToo many diagrams for a comment: [see them on the run page](%s).\n' "$RUN"; } > short.md
-            mv short.md full.md
-          fi
-          { echo '<!-- prompt-graph -->'; cat full.md; } > graph.md
+          uv run --quiet --no-project --with pyyaml python tools/.github/scripts/prompt_graph.py package \
+            --packages packages --base "origin/$BASE_REF" --head "$HEAD_SHA" --comment graph.md --run "$RUN" >> "$GITHUB_STEP_SUMMARY"
       # A fork's token can't comment; its graph is on the run's summary page.
       - name: Post it on the PR, replacing the last one
         if: github.event.pull_request.head.repo.full_name == github.repository
