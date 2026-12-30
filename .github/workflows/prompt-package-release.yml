@@ -1,0 +1,197 @@
+name: Prompt package release
+
+# Shared auto-release workflow for prompt packages. Called on push to main (and
+# workflow_dispatch) from each package's .github/workflows/release.yml.
+#
+# When tag-with-mars is true (default), compiles CHANGELOG.md from merged PRs,
+# runs `mars version <bump> --push` (rebuilding plugin/ where configured, checking,
+# committing, tagging, and pushing), and creates a GitHub Release.
+# When tag-with-mars is false, pushes the bumped commit without a tag (`--no-tag`)
+# and outputs `version` and `sha` so the caller can run extra release checks before
+# tagging and publishing assets.
+
+on:
+  workflow_call:
+    inputs:
+      bump:
+        description: Version bump (auto reads release:minor / release:major labels, defaulting to patch)
+        type: string
+        default: auto
+      tools-ref:
+        description: The meridian-base ref to take compile_changelog.py from.
+        type: string
+        default: main
+      tag-with-mars:
+        description: Let `mars version` tag and publish the release immediately; set false when the caller runs extra checks before tagging.
+        type: boolean
+        default: true
+      create-release:
+        description: Create a GitHub Release for the new tag (only applies when tag-with-mars is true).
+        type: boolean
+        default: true
+    outputs:
+      needed:
+        description: Whether a release commit was prepared (or awaits tagging)
+        value: ${{ jobs.release.outputs.needed }}
+      version:
+        description: Target version without leading v
+        value: ${{ jobs.release.outputs.version }}
+      sha:
+        description: Commit SHA to check and tag
+        value: ${{ jobs.release.outputs.sha }}
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      needed: ${{ steps.prepare.outputs.needed }}
+      version: ${{ steps.prepare.outputs.version }}
+      sha: ${{ steps.prepare.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: package
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/checkout@v7
+        with:
+          repository: haowjy/meridian-base
+          ref: ${{ inputs.tools-ref }}
+          path: tools
+          sparse-checkout: .github/scripts
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Check whether a release is needed
+        id: check
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_WITH_MARS: ${{ inputs.tag-with-mars }}
+        run: |
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' mars.toml | head -1)
+          tag=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+
+          # When the caller owns tagging, a pre-bumped untagged commit (or retry after
+          # a failed check) skips re-bumping and proceeds straight to the caller's checks.
+          if [ "$TAG_WITH_MARS" = "false" ] && [ "$tag" != "v$version" ]; then
+            if gh release view "v$version" >/dev/null 2>&1; then
+              echo "v$version release already exists: nothing to release"
+              echo "action=skip" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Unpublished pre-bumped version v$version at HEAD; handing off to caller checks."
+            echo "action=reuse" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git describe --exact-match --tags --match 'v*' HEAD >/dev/null 2>&1; then
+            echo "HEAD is already tagged; skipping."
+            echo "action=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          notes=$(python3 ../tools/.github/scripts/compile_changelog.py --dry-run --skip-empty)
+          if [ -z "$notes" ]; then
+            echo "Nothing to release since ${tag:-start}; skipping."
+            echo "action=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "action=bump" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve version bump
+        id: bump
+        if: steps.check.outputs.action == 'bump'
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_BUMP: ${{ inputs.bump }}
+          LAST_TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          if [ "$REQUESTED_BUMP" != "auto" ] && [ -n "$REQUESTED_BUMP" ]; then
+            echo "bump=$REQUESTED_BUMP" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bump=$(python3 -c '
+          import json, os, subprocess
+          tag = os.environ["LAST_TAG"]
+          commits = set(subprocess.check_output(["git", "rev-list", f"{tag}..HEAD"], text=True).split())
+          prs = json.loads(subprocess.check_output(
+              ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "500",
+               "--json", "labels,mergeCommit"], text=True))
+          labels = {l["name"] for pr in prs if (pr.get("mergeCommit") or {}).get("oid") in commits for l in pr.get("labels", [])}
+          print("major" if "release:major" in labels else "minor" if "release:minor" in labels else "patch")
+          ')
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+
+      - name: Install Mars
+        if: steps.check.outputs.action == 'bump'
+        run: |
+          uv tool install mars-agents
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Compile changelog, rebuild plugin, and bump version
+        id: prepare
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ steps.check.outputs.action }}
+          BUMP: ${{ steps.bump.outputs.bump }}
+          TAG_WITH_MARS: ${{ inputs.tag-with-mars }}
+          REUSE_VERSION: ${{ steps.check.outputs.version }}
+          REUSE_SHA: ${{ steps.check.outputs.sha }}
+        run: |
+          if [ "$ACTION" = "skip" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$ACTION" = "reuse" ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$REUSE_VERSION" >> "$GITHUB_OUTPUT"
+            echo "sha=$REUSE_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          python3 ../tools/.github/scripts/compile_changelog.py
+
+          if [ "$TAG_WITH_MARS" = "true" ]; then
+            mars version "$BUMP" --push
+          else
+            mars version "$BUMP" --no-tag --push
+          fi
+
+          version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' mars.toml | head -1)
+          sha=$(git rev-parse HEAD)
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        if: steps.prepare.outputs.needed == 'true' && inputs.tag-with-mars && inputs.create-release
+        working-directory: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          awk -v h="## [$VERSION]" '
+            index($0, h) == 1 { on = 1; next }
+            on && /^## / { exit }
+            on
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
